@@ -1562,7 +1562,7 @@ A2.fixFromRecord = async items => { const fix = []; items.forEach(({ c, r }) => 
     fix.push(x); }); if (fix.length) await A2.save("cards", fix); return fix.length; };
 /* 記録が正:カードの状態が復習の記録と食い違っていたら、記録どおりに直す(全部の端末で自動に) */
 A2.healFromRecords = async () => { const au = A2.audit(); if (!au.bad.length) return 0; return await A2.fixFromRecord(au.bad); };
-A2.VER = "r6.21";
+A2.VER = "r6.22";
 window.A2 = A2;
 
 </script>
@@ -1570,7 +1570,7 @@ window.A2 = A2;
 /* ── app.js ── */
 /* Anki2 r1 — 画面。データは core.js の A2.S にある */
 "use strict";
-const APP_VERSION = "r6.21"; window.APP_VER_APP = APP_VERSION;
+const APP_VERSION = "r6.22"; window.APP_VER_APP = APP_VERSION;
 const $ = id => document.getElementById(id), esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const CATS = [ { id: "study", name: "学習系" }, { id: "regime", name: "体制系" }, { id: "culture", name: "教養系" } ];
 const FL = ["", "#D9534F", "#F0AD4E", "#5CB85C", "#5BC0DE", "#E87DB4", "#8FD3E8", "#9B7BD4"];
@@ -1864,18 +1864,17 @@ window.pycmd = window.bridgeCommand = function () {}; window.onUpdateHook = []; 
   err = err.filter(function (x, i) { return err.indexOf(x) === i; });
   return { steps: steps, err: err, order: nonbg.length >= 4 && Object.keys(ys).length >= 4 };
 };
-  var SYM = { '＞': ['原因', 'c'], '!': ['ねらい', 'n'], '×': ['反発', 'h'], '＋': ['外から', 'g'] }, KIND = { '#': ['背景', 'bg'], '-': ['出来事', 'ev'], '=': ['成立', 'est'] };
+  /* 見た目は「歴史の流れカードの見本.html」に合わせる */
+  var SYM = { '＞': ['原因', 'cause'], '!': ['ねらい', 'aim'], '×': ['反発', 'anti'], '＋': ['外から', 'plus'] }, KIND = { '#': ['背景', 'bg'], '-': ['出来事', 'ev'], '=': ['成立', 'eq'] };
   var esc = function (t) { var d = document.createElement('div'); d.textContent = String(t == null ? '' : t); return d.innerHTML; };
   var symShow = function () { var c = window.A2CARD || {}; return c.flowSym === 'show'; };
   var stepHtml = function (x, o) {
-    var hole = o.hole === x.i, hid = hole && !o.reveal, k = KIND[x.kind] || KIND['-'], cls = 'rkf-s rkf-' + k[1] + (hole ? ' rkf-hole' : '') + (o.mark && o.mark.indexOf(x.i) >= 0 ? ' rkf-pick' : '');
-    var h = '<div class="' + cls + '"><div class="rkf-y">' + (x.year || '') + '</div><div class="rkf-b">' + (hid ? '<b class="rkf-q">？</b>' : (x.actor ? '<span class="rkf-a">' + x.actor + '</span>' : '') + x.text) + '</div></div>';
-    if (x.mean.length && !hid) h += x.mean.map(function (m) { return '<div class="rkf-m">意義：' + m + '</div>'; }).join('');
-    return h;
+    var hole = o.hole === x.i, hid = hole && !o.reveal, now = hole && o.reveal, k = KIND[x.kind] || KIND['-'];
+    return '<div class="rkf-st rkf-k-' + k[1] + (hid ? ' rkf-hole' : now ? ' rkf-now' : '') + '"><div class="rkf-y">' + (x.year || '') + '</div><div class="rkf-e">' + (hid ? '？' : '<span class="rkf-kind">' + k[0] + '</span>' + (x.actor ? '<span class="rkf-who">' + x.actor + '</span>' : '') + x.text + x.mean.map(function (m) { return '<span class="rkf-imi">意義：' + m + '</span>'; }).join('')) + '</div></div>';
   };
   var connHtml = function (c, x, o) {
-    var hole = o.hole === x.i, hid = hole && !o.reveal, s = SYM[c.sym] || SYM['＞'], show = symShow();
-    return '<div class="rkf-c rkf-t-' + s[1] + (hole ? ' rkf-hole' : '') + (hid ? ' rkf-hid' : '') + '"><span class="rkf-d">' + (hid && !show ? '?' : c.sym) + '</span><span class="rkf-ct">' + (hid ? (show ? s[0] + '：？' : '？') : c.text) + '</span></div>';
+    var hole = o.hole === x.i, hid = hole && !o.reveal, now = hole && o.reveal, s = SYM[c.sym] || SYM['＞'], show = symShow(), q = hid && !show;
+    return '<div class="rkf-ar' + (now ? ' rkf-now' : '') + '"><div class="rkf-l rkf-c-' + (q ? 'x' : s[1]) + '"><b>' + (q ? '?' : c.sym) + '</b></div><div class="rkf-t rkf-c-' + s[1] + (hid ? ' rkf-hole' : '') + '">' + (hid ? '<span>' + (show ? s[0] + '：' : '') + '？</span>' : '<span class="rkf-kn">' + s[0] + '</span>' + c.text) + '</div></div>';
   };
   R.flowView = function (P, o) { o = o || {}; var h = '<div class="rkf">';
     P.steps.slice(0, 30).forEach(function (x) { x.ins.forEach(function (c) { h += connHtml(c, x, o); }); if (!x.ins.length && x.i > 0) h += '<div class="rkf-gap"></div>'; h += stepHtml(x, o); });
@@ -1884,32 +1883,36 @@ window.pycmd = window.bridgeCommand = function () {}; window.onUpdateHook = []; 
   var put = function (id, h) { var e = document.getElementById(id); if (e) e.innerHTML = h; return e; };
   var errs = function (P) { return P.err.length ? '<div class="rkf-err">記法のまちがい：' + P.err.map(esc).join('／') + '</div>' : ''; };
   var shuffle = function (a) { for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; } return a; };
+  var chip = function (y, n, cls, yr) { return '<button type="button" class="rkf-chip' + (cls || '') + '" data-i="' + y.i + '"><span class="rkf-n">' + (n || '') + '</span><span class="rkf-ct">' + (y.actor ? '<span class="rkf-who">' + y.actor + '</span>' : '') + y.text + '</span>' + (yr ? '<span class="rkf-yy">' + (y.year || '') + '</span>' : '') + '</button>'; };
   R.fl = function (mode, k) {
     var P = R.flowParse(src()), back = R.back(), st = P.steps, N = Math.min(st.length, 30);
     if (mode === 'hole') { var i = k - 1, x = st[i]; if (!x) return;
       put('rkFlowView', R.flowView(P, { hole: i, reveal: back }));
-      var nin = x.ins.length; put('rkFlowAsk', i === 0 ? '最初の段を言う' : nin ? '穴の段と、前の段からのつなぎ（' + nin + '本）を言う' : '穴の段を言う');
-      if (back) { var kd = KIND[x.kind] || KIND['-'], a = '<div class="rkf-big">' + x.text + '</div><div class="rkf-meta">' + kd[0] + (x.actor ? '・【' + x.actor + '】' : '') + (x.year ? '・' + x.year : '') + '</div>';
-        x.ins.forEach(function (c) { var s = SYM[c.sym] || SYM['＞']; a += '<div class="rkf-al rkf-t-' + s[1] + '"><span class="rkf-d">' + c.sym + '</span><b>' + s[0] + '</b>：' + c.text + '</div>'; });
-        x.mean.forEach(function (m) { a += '<div class="rkf-m">意義：' + m + '</div>'; });
-        put('rkFlowAns', a + errs(P)); var hv = document.querySelector('.rkf-s.rkf-hole'); if (hv && hv.scrollIntoView && st.length > 6) try { hv.scrollIntoView({ block: 'center' }); } catch (e) {} }
+      var nin = x.ins.length, kd = KIND[x.kind] || KIND['-'];
+      put('rkFlowAsk', back ? '' : nin ? '穴の段と、前の段からのつなぎ（' + nin + '本）を言う' : i === 0 ? '最初の段（' + kd[0] + '）を言う' : '穴の段を言う');
+      if (back) { var a = '<div class="rkf-back"><div class="rkf-big">' + x.text + '</div><div class="rkf-line">' + kd[0] + (x.actor ? '・【' + x.actor + '】' : '') + (x.year ? '・' + x.year : '') + '</div>';
+        x.ins.forEach(function (c) { var s = SYM[c.sym] || SYM['＞']; a += '<div class="rkf-line rkf-c-' + s[1] + '"><b>' + c.sym + ' ' + s[0] + '</b>：' + c.text + '</div>'; });
+        x.mean.forEach(function (m) { a += '<div class="rkf-line rkf-c-imi"><b>~ 意義</b>：' + m + '</div>'; });
+        put('rkFlowAns', a + '</div>' + errs(P)); var hv = document.querySelector('.rkf-st.rkf-now'); if (hv && hv.scrollIntoView && st.length > 6) try { hv.scrollIntoView({ block: 'center' }); } catch (e) {} }
       return; }
-    if (mode === 'all') { put('rkFlowAsk', 'この流れを、つなぎの記号も入れて、最初から通して言う（' + N + ' 段）'); if (back) put('rkFlowAns', R.flowView(P, {}) + errs(P)); return; }
+    if (mode === 'all') { put('rkFlowAsk', back ? '' : '<span class="rkf-allq">この流れを、つなぎの記号も入れて、最初から通して言う<br><small>（' + N + ' 段）</small></span>'); if (back) put('rkFlowAns', R.flowView(P, {}) + errs(P)); return; }
     if (mode === 'order') { var key = 'FO_' + R.key(), saved = null; try { saved = JSON.parse(R.load(key) || 'null'); } catch (e) {}
       if (!back || !saved) { var nb = shuffle(st.slice(0, 30).filter(function (y) { return y.kind !== '#'; })), pick = [], ys = {};
         nb.forEach(function (y) { var yy = String(y.year || '').trim(); if (pick.length < 4 && !ys[yy]) { ys[yy] = 1; pick.push(y.i); } });
         saved = { pick: pick, show: shuffle(pick.slice()), taps: [] }; R.save(key, JSON.stringify(saved)); }
-      if (!back) { var box = put('rkFlowView', '<div class="rkf-ord">' + saved.show.map(function (ix) { var y = st[ix]; return '<button type="button" class="rkf-o" data-i="' + ix + '"><i></i><span>' + (y.actor ? '<span class="rkf-a">' + y.actor + '</span>' : '') + y.text + '</span></button>'; }).join('') + '</div>');
-        put('rkFlowAsk', '起きた順に4つを押す（押し直すと、そこから後を消す）');
-        var taps = [], draw = function () { Array.prototype.forEach.call(box.querySelectorAll('.rkf-o'), function (b) { var p = taps.indexOf(+b.getAttribute('data-i')); b.classList.toggle('on', p >= 0); b.querySelector('i').textContent = p >= 0 ? p + 1 : ''; }); };
-        box.addEventListener('click', function (e) { var b = e.target.closest('.rkf-o'); if (!b) return; var ix = +b.getAttribute('data-i'), p = taps.indexOf(ix);
+      var right = saved.pick.slice().sort(function (a, b) { return a - b; });
+      if (!back) { var box = put('rkFlowView', '<div class="rkf-oq">早い順に押す</div><div class="rkf-chips">' + saved.show.map(function (ix) { return chip(st[ix]); }).join('') + '</div>');
+        put('rkFlowAsk', '押し直すと、そこから後を消す');
+        var taps = [], draw = function () { Array.prototype.forEach.call(box.querySelectorAll('.rkf-chip'), function (b) { var p = taps.indexOf(+b.getAttribute('data-i')); b.classList.toggle('on', p >= 0); b.querySelector('.rkf-n').textContent = p >= 0 ? p + 1 : ''; }); };
+        box.addEventListener('click', function (e) { var b = e.target.closest('.rkf-chip'); if (!b) return; var ix = +b.getAttribute('data-i'), p = taps.indexOf(ix);
           if (p >= 0) taps = taps.slice(0, p); else taps.push(ix); draw(); saved.taps = taps.slice(); R.save(key, JSON.stringify(saved));
           if (taps.length === saved.pick.length) setTimeout(function () { if (window.a2 && a2.flip) a2.flip(); }, 350); });
         return; }
-      var right = saved.pick.slice().sort(function (a, b) { return a - b; }), done = saved.taps && saved.taps.length === right.length, ok = done && saved.taps.join() === right.join(), v = '';
-      if (done) { v = '<div class="verdict ' + (ok ? 'v-yes' : 'v-no') + '">' + (ok ? '⭕ 正しい順' : '❌ 順がちがう') + '</div>'; if (!ok && window.a2 && a2.suggest) a2.suggest(1); }
-      v += '<ol class="rkf-right">' + right.map(function (ix) { var y = st[ix], p = saved.taps ? saved.taps.indexOf(ix) : -1; return '<li><span class="rkf-y2">' + (y.year || '') + '</span>' + y.text + (done && p >= 0 && saved.taps[right.indexOf(ix)] !== ix ? '<small>（あなたは ' + (p + 1) + ' 番）</small>' : '') + '</li>'; }).join('') + '</ol>';
-      put('rkFlowAns', v + R.flowView(P, { mark: right }) + errs(P)); }
+      var taps2 = saved.taps || [], done = taps2.length === right.length, ok = done && taps2.join() === right.join(), v = '';
+      v += '<div class="rkf-chips">' + saved.show.map(function (ix) { var p = taps2.indexOf(ix); return chip(st[ix], p >= 0 ? p + 1 : '', p < 0 ? '' : right[p] === ix ? ' good' : ' bad', true); }).join('') + '</div>';
+      v += '<div class="rkf-back"><div class="rkf-big ' + (!done ? '' : ok ? 'rkf-ok' : 'rkf-ng') + '">' + (!done ? '正しい順は下' : ok ? '⭕ 正しい順' : '❌ 正しい順は下') + '</div>' + R.flowView(P, {}) + '</div>';
+      if (done && !ok && window.a2 && a2.suggest) a2.suggest(1);
+      put('rkFlowAns', v + errs(P)); }
   };
 })();
 window.a2show = function (html, css, cls) { document.getElementById("a2css").textContent = css; document.body.className = cls; var qa = document.getElementById("qa"); window.onUpdateHook = []; window.onShownHook = []; try { window.__a2stopAll && window.__a2stopAll(); } catch (x) {} qa.innerHTML = html;
@@ -4061,7 +4064,7 @@ if (document.readyState === "complete") boot1(); else { document.addEventListene
 /* ── exercise.js ── */
 /* Anki2 演習 — 材料(問題集・ばらの問題)・解法の地図・結果・画面いっぱいの演習。データは分野ごとに A2.S.exsub */
 "use strict";
-window.APP_VER_EX = "r6.21";
+window.APP_VER_EX = "r6.22";
 const EXK = [ ["常に", "常に意識", "読んでいるあいだ、ずっと意識すること"], ["もし", "もし〜なら", "何かに出会ったら、こうする"], ["型", "問題の型", "この型の問題が出たら、こう解く"], ["手順", "手順", "この順番で進める"] ];
 let EXV = { fview: "flow", fopen: [], flink: null, fsx: {}, sub: null, tab: "材料", area: null, kind: "常に", mat: null, run: null, mopen: {}, mstep: {}, adding: false };
 /* r5.17 お試し:EXV.trial = { sid, doc(写し), subj?, ent? } のあいだは、その分野の記録を写しに向ける。写しは保存しない */
@@ -5913,7 +5916,7 @@ window.exView = exView; window.exSheet = exSheet; window.exDrawMermaid = exDrawM
 /* ── 理社国(r6.16):デッキの使うノートタイプ・デッキの表・網羅マップ・国語/理科/社会のノートタイプを入れる ── */
 const RSK = window.RSK = { data: null };
 /* 依頼書で決めたもの(ノートタイプ・デッキの表・置き場所の表)は rishakoku.json に置き、使うときだけ読む */
-RSK.VER = 4;
+RSK.VER = 5;
 RSK.NAMES = ["古文単語", "古文文法", "古文の訳", "古文一覧", "和歌", "漢文重要語", "句法", "漢文の訳", "漢文一覧", "漢詩", "漢字", "用語", "読み方", "現代文一覧", "一覧", "原理", "歴史の事項", "歴史の論述", "地理の地域", "社会の資料", "政経の制度", "倫理の思想", "倫理の論点", "歴史の流れ"]; /* rishakoku.json の ver。上げると、前に入れたノートタイプを開いたときに自動で直す(カードが増える直しは「入れる」で) */
 RSK.load = async () => { if (RSK.data) return RSK.data; const r = await fetch("rishakoku.json", { cache: "no-cache" }); if (!r.ok) throw new Error("rishakoku.json を読めない(" + r.status + ")"); return RSK.data = await r.json(); };
 RSK.cfg = (id, fb) => { const x = A2.S.cfg.get(id); return x && x.v != null ? x.v : fb; };
@@ -6068,7 +6071,7 @@ document.addEventListener("input", e => { const t = e.target; if (!V.sheet) retu
    ・変わった分のファイルがたまったら、どれかの端末が全体のファイル(sync/notes/… など)にまとめ直し、古いものを片づける
    ・記録は1件ずつ見比べて、新しいほうを残す。消した印も伝える。復習の記録は足すだけ */
 "use strict";
-window.APP_VER_SYNC = "r6.21";
+window.APP_VER_SYNC = "r6.22";
 const SYNC = { busy: false, err: "", last: 0, timer: null, note: "", again: false, p: null };
 const STORES_SYNC = ["notetypes", "decks", "subjects", "stages", "notes", "cards", "revlog", "exsub", "memos", "wh", "cfg"];   // 先に入れ物(ノートタイプ・デッキ)、次にノート、それからカードと記録
 const conn = () => A2.S.meta.conn || null;
