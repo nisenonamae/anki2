@@ -355,6 +355,7 @@ body.rvmode .wrap{max-width:none;padding:0}
 pre.mermaid{background:#fff;text-align:center}pre.mermaid svg{max-width:100%;height:auto}pre.mermaid.mmerr{color:var(--shu)}
 
 .links{display:flex;flex-direction:column;gap:.45rem}
+.lkh{font-size:.74rem;font-weight:700;color:var(--sub);margin:.4rem 0 -.15rem;letter-spacing:.05em}.rk-mk{display:flex;gap:1rem;align-items:center;margin:.35rem 0 .2rem;font-size:.85rem}
 .lk{display:flex;align-items:center;gap:.3rem;background:var(--white);border:1px solid var(--rule);border-left:4px solid var(--wave);border-radius:10px;padding:.2rem .4rem .2rem 0}
 .lka{flex:1;min-width:0;display:grid;grid-template-columns:1fr auto;gap:.1rem .6rem;padding:.5rem .7rem;text-decoration:none;color:var(--ink)}
 .lka b{font-size:.98rem}.lka span{grid-column:1;font-size:.76rem;color:var(--sub);overflow:hidden;text-overflow:ellipsis}.lka i{grid-row:1/span 2;grid-column:2;align-self:center;font-style:normal;font-size:.8rem;font-weight:700;color:var(--wave);white-space:nowrap}
@@ -1512,7 +1513,7 @@ A2.fixFromRecord = async items => { const fix = []; items.forEach(({ c, r }) => 
     fix.push(x); }); if (fix.length) await A2.save("cards", fix); return fix.length; };
 /* 記録が正:カードの状態が復習の記録と食い違っていたら、記録どおりに直す(全部の端末で自動に) */
 A2.healFromRecords = async () => { const au = A2.audit(); if (!au.bad.length) return 0; return await A2.fixFromRecord(au.bad); };
-A2.VER = "r6.19";
+A2.VER = "r6.20";
 window.A2 = A2;
 
 </script>
@@ -1520,7 +1521,7 @@ window.A2 = A2;
 /* ── app.js ── */
 /* Anki2 r1 — 画面。データは core.js の A2.S にある */
 "use strict";
-const APP_VERSION = "r6.19"; window.APP_VER_APP = APP_VERSION;
+const APP_VERSION = "r6.20"; window.APP_VER_APP = APP_VERSION;
 const $ = id => document.getElementById(id), esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const CATS = [ { id: "study", name: "学習系" }, { id: "regime", name: "体制系" }, { id: "culture", name: "教養系" } ];
 const FL = ["", "#D9534F", "#F0AD4E", "#5CB85C", "#5BC0DE", "#E87DB4", "#8FD3E8", "#9B7BD4"];
@@ -1608,7 +1609,7 @@ function cardHome(){
   return auditBox + catTabs() + `<div class="today"><div class="tb"><div class="k">今日の復習</div><div class="v">${due}<small>枚</small></div></div><div class="tb"><div class="k">新しいカード</div><div class="v">${nw}<small>枚</small></div></div><div class="tb"><div class="k">見込み</div><div class="v">${Math.round(mins)}<small>分</small></div></div></div>
     <div class="row" style="justify-content:space-between;margin:.8rem 0 .3rem"><span class="note"><span style="color:var(--wave)">新規</span>・<span style="color:var(--shu)">学習中</span>・<span style="color:var(--ok)">復習</span></span><span class="row" style="gap:.7rem"><button class="linkx" data-newsub>+ 分野</button><button class="linkx" data-newdeck="">+ デッキ</button><button class="linkx" data-rkopen="rkdeck">デッキの表</button><button class="linkx" data-rkopen="rkcov">網羅マップ</button><button class="linkx" data-custom>カスタム学習</button></span></div>
     ${subs.map(s => { const k = A2.counts(s.name); return `<div class="sframe${k.n + k.l + k.r === 0 ? " isdone" : ""}" style="--c:${s.c}"><div class="sfh"><div class="nm"><b>${esc(s.name)}</b>${deckToday(s.name)}</div>${cntHtml(k)}<button class="btn sm" data-study="${esc(s.name)}">まとめて復習</button><button class="gear" data-subedit="${s.id}" aria-label="分野">⚙</button></div><div class="dtree">${deckRows(s)}</div>
-      <div class="sff">${window.RSK && RSK.covTables()[s.name] ? `<button class="linkx" data-rkcovsub="${esc(s.name)}">網羅マップ</button>` : ""}<button class="linkx" data-oldstudy="${esc(s.name)}">今日より前に足した分だけ</button><button class="linkx" data-newdeck="${s.id}">+ デッキ</button></div></div>`; }).join("") || '<p class="note">この分類には、まだ分野がない。分野の⚙で分類を変えられる。</p>'}`;
+      <div class="sff">${lkMake(s.name)}${window.RSK && RSK.covTables()[s.name] ? `<button class="linkx" data-rkcovsub="${esc(s.name)}">網羅マップ</button>` : ""}<button class="linkx" data-oldstudy="${esc(s.name)}">今日より前に足した分だけ</button><button class="linkx" data-newdeck="${s.id}">+ デッキ</button></div></div>`; }).join("") || '<p class="note">この分類には、まだ分野がない。分野の⚙で分類を変えられる。</p>'}`;
 }
 
 /* ───── 復習:1回の復習のあいだ、同じページのまま表と裏を差し替える(Ankiと同じ) ───── */
@@ -2962,6 +2963,7 @@ let ADD = { nt: null, deck: null, f: {}, tags: "", side: "表", use: "暗記" };
 const memNts = () => [...A2.S.notetypes.values()].filter(t => (t.use || "暗記") === "暗記").sort((a, b) => a.name.localeCompare(b.name, "ja"));
 const mkTop = () => `<div class="kseg">${[["暗記", "カードを作る", "ノートタイプを選んで書く"], ["問題", "問題を作る", "取り込む・問題集・ノートタイプ"], ["AI", "AIのツール", "ツールを開く・出したものを取り込む"]].map(([u, t, sm]) => `<button data-adduse="${u}" aria-pressed="${(ADD.use || "暗記") === u}">${t}<small>${sm}</small></button>`).join("")}</div>`;
 function make(){ if (ADD.use === "問題") return mkTop() + pcMakeHtml(); if (!A2.S.decks.size) return '<div class="empty-big"><b>まだデッキがない</b>復習の「+ 分野」でデッキを作るか、その他 › 読み込みで Ankiの書き出しを読み込む。</div>';
+  if (ADD.use === "AI") return mkTop() + aiHtml();   // r6.20 国語・理科・社会のノートタイプは取り込むときに入るので、ノートタイプがなくても開ける
   if (!A2.S.notetypes.size) return '<div class="empty-big"><b>まだノートタイプがない</b>先に Ankiの書き出しを読み込む(その他 › 読み込み)と、そのノートタイプで作れます。</div>';
   const top = mkTop();
   if (ADD.use === "AI") return top + aiHtml();
@@ -3009,7 +3011,38 @@ function addPreview(){ draftMediaDiag(); const fr = $("ad-frame"); if (!fr) retu
     ob.innerHTML = list.length > 1 ? list.map(x => `<button data-mkord="${x.o}" aria-pressed="${x.o === pick}" class="${x.made ? "" : "nomake"}" title="${x.made ? "このカードは作られる" : "今の欄では作られない"}">${esc(x.name)}${x.made ? "" : "(作られない)"}</button>`).join("") : ""; } const sb = $("ad-stage"); if (sb) sb.innerHTML = stageBand(fake); showInFrame(fr, fake, ADD.side === "裏").then(() => { A2.S.notes.delete("pvn"); });
   const need = $("ad-need"); if (need) need.textContent = ords.length ? (ords.length > 1 ? "カードが " + ords.length + " 枚できる" : "") : "まだ表が空なので、カードができない(欄を入れると出る)"; }
 /* AIのツール:リンクと、出したもの(Ankiに読み込む形)の取り込み */
-const links = () => A2.S.meta.links || [ { id: "L1", name: "英単語カードづくり2", url: "https://claude.ai/artifact/2d5kf3gHiWHd25vmR6W7dF", memo: "英単語・瞬間英作文・文法。「全部コピー」して下に貼る" }, { id: "L2", name: "数学カードづくり", url: "https://claude.ai/artifact/BMVT7jZYvEozHWUNrQ9BUM", memo: "問題と解答の画像から、骨組みと dojo math。「全部コピー」して下に貼る" } ];
+/* r6.20 AIのツールのリンク:同期する cfg「links」に {list, added} で持つ。初めの値の id のうち added にないものだけを足す(消したものは戻さない) */
+const LINKS_DEF = [
+  { id: "L1", name: "英単語カードづくり2", url: "https://claude.ai/artifact/2d5kf3gHiWHd25vmR6W7dF", memo: "英単語・瞬間英作文・文法。「全部コピー」して下に貼る", kyouka: "英語", bunya: "English" },
+  { id: "L2", name: "数学カードづくり", url: "https://claude.ai/artifact/BMVT7jZYvEozHWUNrQ9BUM", memo: "問題と解答の画像から、骨組みと dojo math。「全部コピー」して下に貼る", kyouka: "数学", bunya: "数学" },
+  { id: "K1", name: "古文カードづくり", url: "https://claude.ai/artifact/Y6LUSfedDLBi7LgRWBccCE", memo: "古文の教材の写真から。④の「コピーする」を下に貼る", kyouka: "国語", bunya: "古文" },
+  { id: "K2", name: "漢文カードづくり", url: "https://claude.ai/artifact/XB5fPvmseSy4aY3U4bBpWM", memo: "漢文の教材の写真から。④の「コピーする」を下に貼る", kyouka: "国語", bunya: "漢文" },
+  { id: "K3", name: "現代文カードづくり", url: "https://claude.ai/artifact/W51YYCT7umhuZj3m4R1Jdo", memo: "現代文の教材の写真から。④の「コピーする」を下に貼る", kyouka: "国語", bunya: "現代文" },
+  { id: "R1", name: "化学カードづくり", url: "https://claude.ai/artifact/3qdkLrWPDs8XC9EuSoeLcP", memo: "化学の教材の写真から。④の「コピーする」を下に貼る", kyouka: "理科", bunya: "化学" },
+  { id: "R2", name: "物理カードづくり", url: "https://claude.ai/artifact/Jkcu3RSAjnkXAW4u1HPGNi", memo: "物理の教材の写真から。④の「コピーする」を下に貼る", kyouka: "理科", bunya: "物理" },
+  { id: "R3", name: "生物カードづくり", url: "https://claude.ai/artifact/FTKyxptRs3AV8THAuYAaQu", memo: "生物の教材の写真から。④の「コピーする」を下に貼る", kyouka: "理科", bunya: "生物" },
+  { id: "R4", name: "地学カードづくり", url: "https://claude.ai/artifact/TuyWbtAfpYzNDmt2YcGip7", memo: "地学の教材の写真から。④の「コピーする」を下に貼る", kyouka: "理科", bunya: "地学" },
+  { id: "S1", name: "世界史カードづくり", url: "https://claude.ai/artifact/RFDXDmvEDxJuNABLvFLAWj", memo: "世界史の教材の写真から。④の「コピーする」を下に貼る", kyouka: "社会", bunya: "世界史" },
+  { id: "S2", name: "日本史カードづくり", url: "https://claude.ai/artifact/8RxbCoihmwPMPVpCno3XUM", memo: "日本史の教材の写真から。④の「コピーする」を下に貼る", kyouka: "社会", bunya: "日本史" },
+  { id: "S3", name: "地理カードづくり", url: "https://claude.ai/artifact/Bo2HB4aQG3tvsZctyyuAfH", memo: "地理の教材の写真から。④の「コピーする」を下に貼る", kyouka: "社会", bunya: "地理" },
+  { id: "S4", name: "政経カードづくり", url: "https://claude.ai/artifact/5svGkuHin9UJxvSoPk9ret", memo: "政経の教材の写真から。④の「コピーする」を下に貼る", kyouka: "社会", bunya: "政経" },
+  { id: "S5", name: "倫理カードづくり", url: "https://claude.ai/artifact/KG6G5Rm2S9NnaZkdM8rz2M", memo: "倫理の教材の写真から。④の「コピーする」を下に貼る", kyouka: "社会", bunya: "倫理" },
+];
+const LK_KYOUKA = ["英語", "数学", "国語", "理科", "社会", "その他"];
+const links = () => { const x = A2.S.cfg.get("links"); return x && x.v && Array.isArray(x.v.list) ? x.v.list : (A2.S.meta.links || LINKS_DEF); };
+const lkDef = l => LINKS_DEF.find(d => d.id === l.id) || {};
+const lkKyouka = l => l.kyouka || lkDef(l).kyouka || "その他";
+const lkBunya = l => l.bunya != null && l.bunya !== "" ? l.bunya : lkDef(l).bunya || ((/^(.+?)カードづくり/.exec(l.name || "") || [])[1] || "");
+const lkFor = sub => links().find(l => l.url && lkBunya(l) === sub);
+const lkSave = list => { const x = A2.S.cfg.get("links"); const added = (x && x.v && x.v.added) || ["L1", "L2"].concat(list.map(l => l.id)); return A2.save("cfg", [{ id: "links", v: { list, added } }]); };
+async function lkMerge(){ const x = A2.S.cfg.get("links"); let list, added, ch = false;
+  if (x && x.v && Array.isArray(x.v.list)) { list = x.v.list.slice(); added = (x.v.added || []).slice(); }
+  else { list = (A2.S.meta.links || LINKS_DEF).slice(); added = ["L1", "L2"].concat(list.map(l => l.id)); ch = true; }
+  if (A2.S.meta.links && !A2.S.meta.linksMig) { A2.S.meta.links.forEach(l => { if (!list.some(y => y.id === l.id)) { list.push(l); ch = true; } if (!added.includes(l.id)) added.push(l.id); }); await A2.setMeta("linksMig", 1); }
+  LINKS_DEF.forEach(d => { if (!added.includes(d.id)) { added.push(d.id); if (!list.some(y => y.id === d.id)) list.push(d); ch = true; } });
+  if (ch) await A2.save("cfg", [{ id: "links", v: { list, added } }]); return ch; }
+const lkHtml = l => `<div class="lk"><a class="lka" href="${esc(l.url)}" target="_blank" rel="noopener"><b>${esc(l.name)}</b><span>${esc(l.memo || l.url)}</span><i>開く ↗</i></a><button class="mmore" data-lkedit="${l.id}" aria-label="直す">⋯</button></div>`;
+const lkMake = (sub, txt) => { const l = lkFor(sub); return l ? `<a class="linkx" href="${esc(l.url)}" target="_blank" rel="noopener">${txt || "カードを作る ↗"}</a>` : ""; };
 let AI = { out: "", deck: null };
 function parseImport(text){ const SEP = { pipe: "|", tab: "\t", comma: ",", semicolon: ";", space: " " }; const blocks = []; let cur = null;
   String(text || "").replace(/```[a-z]*/gi, "").split(/\r?\n/).forEach(l => { const line = l.replace(/\s+$/, ""); if (!line.trim()) return; const m = /^#([a-z ]+):(.*)$/i.exec(line);
@@ -3031,7 +3064,7 @@ function parseImport(text){ const SEP = { pipe: "|", tab: "\t", comma: ",", semi
     if (!b.deck && window.RSK) notes.forEach(x => { const dd = RSK.deckFor(nt.name, x.f); if (dd) x.deckTo = dd; });
     return { nt, deck, ntName: b.nt, deckName: b.deck, deckNew, why, notes, warn, mk, willInstall }; }); }
 function aiHtml(){ const ims = AI.out.trim() ? parseImport(AI.out) : [];
-  return `<h2 style="margin-top:.6rem">AIのツール<small>claude.ai で自動で作ってくれるもの</small></h2><div class="links">${links().map(l => `<div class="lk"><a class="lka" href="${esc(l.url)}" target="_blank" rel="noopener"><b>${esc(l.name)}</b><span>${esc(l.memo || l.url)}</span><i>開く ↗</i></a><button class="mmore" data-lkedit="${l.id}" aria-label="直す">⋯</button></div>`).join("")}<button class="madd" data-lknew>+ ツールを足す</button></div>
+  return `<h2 style="margin-top:.6rem">AIのツール<small>claude.ai で自動で作ってくれるもの</small></h2><div class="links">${(ls => LK_KYOUKA.map(k => [k, ls.filter(l => (LK_KYOUKA.includes(lkKyouka(l)) ? lkKyouka(l) : "その他") === k)]).filter(g => g[1].length).map(([k, arr]) => `<div class="lkh">${k}</div>` + arr.map(lkHtml).join("")).join(""))(links())}<button class="madd" data-lknew>+ ツールを足す</button></div>
     <h2>取り込む<small>ツールが出したもの(Ankiに読み込む形)を、そのまま貼る</small></h2><div class="aibox"><div class="f"><label>入れる先のデッキ(貼ったものにデッキが書いていないとき)</label><select id="ai-dk">${[...A2.S.decks.values()].sort((a, b) => a.name.localeCompare(b.name, "ja")).map(d => `<option value="${d.id}"${d.id === AI.deck ? " selected" : ""}>${esc(d.name)}</option>`).join("")}</select></div>
     <div class="f"><label>入れる場所</label><div class="seg2" role="group"><button data-aidest="deck" aria-pressed="${AI.dest !== "wh"}">デッキ(すぐ新規カードに)</button><button data-aidest="wh" aria-pressed="${AI.dest === "wh"}">倉庫(あとで取り出す)</button></div></div>
     <textarea id="ai-out" rows="6" placeholder="#separator:Pipe&#10;#notetype:和訳&#10;#deck:…&#10;#columns:…">${esc(AI.out)}</textarea>
@@ -3425,7 +3458,7 @@ function sheetHtml(){ const sh = V.sheet; if (!sh) return "";
       <h2>テンプレート<small>${t.tmpls.length}つ</small></h2><div class="ctabs sm">${t.tmpls.map((x, i) => `<button data-nti="${i}" aria-pressed="${ti === i}">${esc(x.name)}</button>`).join("")}</div><div class="kseg">${["表", "裏", "CSS"].map(k => `<button data-ntside="${k}" aria-pressed="${side === k}">${k}</button>`).join("")}</div>
       <textarea class="codeta" id="nt-code" rows="12">${esc(side === "表" ? tm.q : side === "裏" ? tm.a : t.css)}</textarea><div class="row" style="margin-top:.4rem"><button class="btn sm" data-ntsave>直す</button></div>      ${ntDelHtml(t)}`; }
   if (sh.k === "link") { const l = links().find(x => x.id === sh.id) || { id: sh.id, name: "", url: "", memo: "" }; const inp = (id, v, ph) => `<input id="${id}" value="${esc(v || "")}" placeholder="${ph}" style="width:100%;padding:.4rem .5rem;border:1px solid var(--rule);border-radius:3px">`;
-    return `<h3>ツール</h3><div class="f"><label>名前</label>${inp("lk-n", l.name, "例:古文単語カードづくり")}</div><div class="f"><label>URL</label>${inp("lk-u", l.url, "https://claude.ai/artifact/…")}</div><div class="f"><label>メモ</label>${inp("lk-m", l.memo, "")}</div><div class="row"><button class="btn" data-lksave>保存</button>${links().some(x => x.id === sh.id) ? '<button class="linkx" data-lkdel style="color:var(--shu);margin-left:auto">一覧から外す</button>' : ""}</div>`; }
+    return `<h3>ツール</h3><div class="f"><label>名前</label>${inp("lk-n", l.name, "例:古文単語カードづくり")}</div><div class="f"><label>URL</label>${inp("lk-u", l.url, "https://claude.ai/artifact/…")}</div><div class="f"><label>メモ</label>${inp("lk-m", l.memo, "")}</div><div class="f"><label>教科</label><select id="lk-k" style="width:100%;padding:.4rem .5rem;border:1px solid var(--rule);border-radius:3px">${LK_KYOUKA.map(k => `<option${k === lkKyouka(l) ? " selected" : ""}>${k}</option>`).join("")}</select></div><div class="f"><label>分野(この名前の分野の画面と網羅マップに「カードを作る ↗」を出す)</label>${inp("lk-b", lkBunya(l), "例:化学")}</div><div class="row"><button class="btn" data-lksave>保存</button>${links().some(x => x.id === sh.id) ? '<button class="linkx" data-lkdel style="color:var(--shu);margin-left:auto">一覧から外す</button>' : ""}</div>`; }
   if (sh.k === "ntpaste") { const t = A2.S.notetypes.get(sh.id), p = sh.text ? parseNtText(sh.text) : null, plan = p ? ntPastePlan(t, p) : null, U = A2.S.meta.ntUndo;
     const row = (cls, txt) => `<div class="ntp-r ${cls}">${txt}</div>`;
     let list = "";
@@ -3773,10 +3806,11 @@ document.addEventListener("click", async e => { if (e.target.closest(".lka")) re
     if (!items.length) return; const c = await whPull(items, V.sheet.deck); V.whsel = {}; se("add"); toast(items.length + "件を取り出した(" + c + "枚の新規カード)"); render(); return; }
   if (b.hasAttribute("data-whdel")) { const items = whOf(V.sheet.deck).filter(w => (V.whsel || {})[w.id]); if (!items.length || !confirm(items.length + "件を倉庫から消す?")) return; await A2.remove("wh", items.map(w => w.id), { why: "倉庫から消した" }); V.whsel = {}; toast(items.length + "件を消した"); render(); return; }
   if (b.hasAttribute("data-aiimport")) { if (window.RSK && parseImport(AI.out).some(im => im.willInstall)) { try { await RSK.install(); } catch (x) { toast("ノートタイプを入れられなかった:" + x.message); return; } } const ims = parseImport(AI.out), all = ($("ai-dup") || {}).checked; let n = 0; for (const im of ims) { const deck = im.deckNew && im.mk ? await ensureDeck(im.deckName) : im.deck; for (const x of im.notes) { if (x.dup && !all) continue; n += await addNoteNow(im.nt.id, (x.deckTo || deck).id, x.f, x.tags, x.sgo); } } AI.out = ""; se("done"); toast(n + "枚を取り込んだ"); render(); return; }
+  if (b.dataset.rkcpy != null) { try { await navigator.clipboard.writeText(b.dataset.rkcpy); toast("コピーした:" + b.dataset.rkcpy); } catch (x) { toast("コピーできなかった"); } return; }
   if (b.hasAttribute("data-lknew")) { V.sheet = { k: "link", id: "L" + Date.now() }; render(); return; }
   if (d.lkedit) { V.sheet = { k: "link", id: d.lkedit }; render(); return; }
-  if (b.hasAttribute("data-lksave")) { const n = $("lk-n").value.trim(), u = $("lk-u").value.trim(); if (!n || !/^https?:\/\//.test(u)) { toast("名前と、https:// で始まるURLを入れてください"); render(); return; } const ls = links().slice(), i = ls.findIndex(x => x.id === V.sheet.id), l = { id: V.sheet.id, name: n, url: u, memo: $("lk-m").value.trim() }; if (i >= 0) ls[i] = l; else ls.push(l); await A2.setMeta("links", ls); V.sheet = null; render(); return; }
-  if (b.hasAttribute("data-lkdel")) { await A2.setMeta("links", links().filter(x => x.id !== V.sheet.id)); V.sheet = null; render(); return; }
+  if (b.hasAttribute("data-lksave")) { const n = $("lk-n").value.trim(), u = $("lk-u").value.trim(); if (!n || !/^https?:\/\//.test(u)) { toast("名前と、https:// で始まるURLを入れてください"); render(); return; } const ls = links().slice(), i = ls.findIndex(x => x.id === V.sheet.id), l = { id: V.sheet.id, name: n, url: u, memo: $("lk-m").value.trim(), kyouka: $("lk-k").value, bunya: $("lk-b").value.trim() }; if (i >= 0) ls[i] = l; else ls.push(l); await lkSave(ls); V.sheet = null; render(); return; }
+  if (b.hasAttribute("data-lkdel")) { await lkSave(links().filter(x => x.id !== V.sheet.id)); V.sheet = null; render(); return; }
   /* ノートタイプ */
   if (d.ntopen) { V.sheet = { k: "nt", id: d.ntopen }; render(); return; }
   if (b.hasAttribute("data-ntcopy")) { const t = A2.S.notetypes.get(V.sheet.id), txt = ntToText(t), ok = () => { se("add"); toast("「" + t.name + "」を全部まとめてコピーした(" + txt.length.toLocaleString() + "文字)"); render(); };
@@ -3876,6 +3910,7 @@ async function boot(){ shownDay = null; const vers = { core: (window.A2 || {}).V
   try { if (!A2.S.cfg.get("roll") && Number.isFinite(A2.S.meta.roll) && A2.S.meta.roll !== 4) await A2.save("cfg", [{ id: "roll", v: A2.S.meta.roll }]); } catch (e) {}
   setTimeout(async () => { try { const h = await A2.healFromRecords(); if (h) toast("復習の記録と食い違っていた " + h + "枚を、記録どおりに直した"); } catch (e) { logErr(e.message); } }, 1500);
   setTimeout(async () => { try { await pruneSubjects(); await A2.autoBackup(); try { await A2.fixPlainFields(); } catch (e) {}; } catch (e) { logErr(e.message); } }, 3000);
+  { let n = 0; const go = async () => { try { if (window.SYNC && SYNC.busy && n++ < 15) { setTimeout(go, 4000); return; } if (await lkMerge() && document.querySelector(".links")) render(); } catch (e) { logErr(e.message); } }; setTimeout(go, 4000); }   // r6.20 AIのツールに初めの値の新しいリンクを足す(同期のあと)
   setTimeout(async () => { try { if (!window.RSK || (window.SYNC && SYNC.busy) || ![...A2.S.notetypes.values()].some(t => t.rkv && t.rkv < RSK.VER)) return; const r = await RSK.install(true); if (r.upd) { toast("国語・理科・社会のノートタイプを新しい版にした(" + r.upd + ")"); render(); } } catch (e) { logErr(e.message); } }, 5000);
   setTimeout(async () => { try { if (window.SYNC && SYNC.busy) return; const p = await A2.check(false); if (p.length) { toast("データの点検で気になるところがある(その他 › データの点検)"); render(); } } catch (e) { logErr(e.message); } }, 60000);
   if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => {}); }
@@ -3888,7 +3923,7 @@ if (document.readyState === "complete") boot1(); else { document.addEventListene
 /* ── exercise.js ── */
 /* Anki2 演習 — 材料(問題集・ばらの問題)・解法の地図・結果・画面いっぱいの演習。データは分野ごとに A2.S.exsub */
 "use strict";
-window.APP_VER_EX = "r6.19";
+window.APP_VER_EX = "r6.20";
 const EXK = [ ["常に", "常に意識", "読んでいるあいだ、ずっと意識すること"], ["もし", "もし〜なら", "何かに出会ったら、こうする"], ["型", "問題の型", "この型の問題が出たら、こう解く"], ["手順", "手順", "この順番で進める"] ];
 let EXV = { fview: "flow", fopen: [], flink: null, fsx: {}, sub: null, tab: "材料", area: null, kind: "常に", mat: null, run: null, mopen: {}, mstep: {}, adding: false };
 /* r5.17 お試し:EXV.trial = { sid, doc(写し), subj?, ent? } のあいだは、その分野の記録を写しに向ける。写しは保存しない */
@@ -5819,9 +5854,10 @@ window.rkSheet = sh => {
     const st = RSK.covState(subj), sub = [...A2.S.subjects.values()].find(s => s.name === subj), col = (sub && sub.c) || "#2F4F8A";
     let html = `<h3>網羅マップ</h3><div class="rk-subs">${subs.map(n => `<button data-rkcovsub="${esc(n)}" aria-pressed="${n === subj}">${esc(n)}</button>`).join("")}</div>`;
     if (!st) return html + '<p class="note">表を読めない。</p>';
+    { const mk = lkMake(subj, subj + "カードづくりを開く ↗"); if (mk) html += `<div class="rk-mk">${mk}</div>`; }
     html += `<div class="rk-covtop" style="--c:${col}"><b>${st.full}</b>/${st.all}<small>全部が復習に入ったマス</small><span>カードがあるマス ${st.has}</span></div><div class="rk-leg" style="--c:${col}"><span><i class="l0"></i>まだカードなし</span><span><i class="l1"></i>カードあり(新規が残る)</span><span><i class="l2"></i>全部復習に入った</span></div>`;
     let lastBig = ""; st.T.groups.forEach(g => { if (g.big !== lastBig) { html += `<h2>${esc(g.big)}</h2>`; lastBig = g.big; } html += `${g.mid ? `<div class="rk-mid">${esc(g.mid)}</div>` : ""}<div class="rk-grid" style="--c:${col}">${g.items.map(it => `<button class="rk-cell l${it.lv}" data-rkcell="${esc(it.name)}" title="${esc(it.name + " → " + it.place)}"><b>${esc(it.name.replace(/[（(].*$/, "").slice(0, 18))}</b><small>${esc(it.place.replace(/[（(][^）)]*[）)]/g, "").slice(0, 20))}</small>${it.s ? `<em>${it.s.notes.size}</em>` : ""}</button>`).join("")}</div>`; });
-    if (sh.cell) { const it = st.T.groups.flatMap(g => g.items).find(x => x.name === sh.cell); if (it) html += `<div class="rk-cellinfo"><b>${esc(it.name)}</b><div>置き場所:${esc(it.place)}</div><div>${it.s ? `ノート ${it.s.notes.size}・カード ${it.s.cards}(新規・学習中 ${it.s.nw})` : "まだカードがない(ノートの欄「項目」にこの名前を書くと、ここに入る)"}</div></div>`; }
+    if (sh.cell) { const it = st.T.groups.flatMap(g => g.items).find(x => x.name === sh.cell); if (it) html += `<div class="rk-cellinfo"><b>${esc(it.name)}</b><div>置き場所:${esc(it.place)}</div><div>${it.s ? `ノート ${it.s.notes.size}・カード ${it.s.cards}(新規・学習中 ${it.s.nw})` : "まだカードがない(ノートの欄「項目」にこの名前を書くと、ここに入る)"}</div><div class="rk-mk"><button class="linkx" data-rkcpy="${esc(it.name)}">名前をコピー</button>${lkMake(subj)}</div></div>`; }
     return html + `<div class="row" style="margin-top:.8rem"><button class="btn ghost sm" data-rkcovload>置き場所の表を読み込む</button></div>`; }
   if (sh.k === "rkcovload") { const txt = sh.text != null ? sh.text : "", got = RSK.parseCov(txt);
     return `<h3>置き場所の表を読み込む</h3><p class="note" style="margin-top:0">「# 化学の置き場所の表」で始まる表を貼る(いくつ続けてもよい)。同じ科目は置き換える。</p><textarea id="rk-cv" rows="10" style="width:100%;font-size:.8rem">${esc(txt)}</textarea>
@@ -5889,7 +5925,7 @@ document.addEventListener("input", e => { const t = e.target; if (!V.sheet) retu
    ・変わった分のファイルがたまったら、どれかの端末が全体のファイル(sync/notes/… など)にまとめ直し、古いものを片づける
    ・記録は1件ずつ見比べて、新しいほうを残す。消した印も伝える。復習の記録は足すだけ */
 "use strict";
-window.APP_VER_SYNC = "r6.19";
+window.APP_VER_SYNC = "r6.20";
 const SYNC = { busy: false, err: "", last: 0, timer: null, note: "", again: false, p: null };
 const STORES_SYNC = ["notetypes", "decks", "subjects", "stages", "notes", "cards", "revlog", "exsub", "memos", "wh", "cfg"];   // 先に入れ物(ノートタイプ・デッキ)、次にノート、それからカードと記録
 const conn = () => A2.S.meta.conn || null;
