@@ -1512,7 +1512,7 @@ A2.fixFromRecord = async items => { const fix = []; items.forEach(({ c, r }) => 
     fix.push(x); }); if (fix.length) await A2.save("cards", fix); return fix.length; };
 /* 記録が正:カードの状態が復習の記録と食い違っていたら、記録どおりに直す(全部の端末で自動に) */
 A2.healFromRecords = async () => { const au = A2.audit(); if (!au.bad.length) return 0; return await A2.fixFromRecord(au.bad); };
-A2.VER = "r6.16";
+A2.VER = "r6.17";
 window.A2 = A2;
 
 </script>
@@ -1520,7 +1520,7 @@ window.A2 = A2;
 /* ── app.js ── */
 /* Anki2 r1 — 画面。データは core.js の A2.S にある */
 "use strict";
-const APP_VERSION = "r6.16"; window.APP_VER_APP = APP_VERSION;
+const APP_VERSION = "r6.17"; window.APP_VER_APP = APP_VERSION;
 const $ = id => document.getElementById(id), esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const CATS = [ { id: "study", name: "学習系" }, { id: "regime", name: "体制系" }, { id: "culture", name: "教養系" } ];
 const FL = ["", "#D9534F", "#F0AD4E", "#5CB85C", "#5BC0DE", "#E87DB4", "#8FD3E8", "#9B7BD4"];
@@ -3868,6 +3868,7 @@ async function boot(){ shownDay = null; const vers = { core: (window.A2 || {}).V
   try { if (!A2.S.cfg.get("roll") && Number.isFinite(A2.S.meta.roll) && A2.S.meta.roll !== 4) await A2.save("cfg", [{ id: "roll", v: A2.S.meta.roll }]); } catch (e) {}
   setTimeout(async () => { try { const h = await A2.healFromRecords(); if (h) toast("復習の記録と食い違っていた " + h + "枚を、記録どおりに直した"); } catch (e) { logErr(e.message); } }, 1500);
   setTimeout(async () => { try { await pruneSubjects(); await A2.autoBackup(); try { await A2.fixPlainFields(); } catch (e) {}; } catch (e) { logErr(e.message); } }, 3000);
+  setTimeout(async () => { try { if (!window.RSK || (window.SYNC && SYNC.busy) || ![...A2.S.notetypes.values()].some(t => t.rkv && t.rkv < RSK.VER)) return; const r = await RSK.install(true); if (r.upd) { toast("国語・理科・社会のノートタイプを新しい版にした(" + r.upd + ")"); render(); } } catch (e) { logErr(e.message); } }, 5000);
   setTimeout(async () => { try { if (window.SYNC && SYNC.busy) return; const p = await A2.check(false); if (p.length) { toast("データの点検で気になるところがある(その他 › データの点検)"); render(); } } catch (e) { logErr(e.message); } }, 60000);
   if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => {}); }
 /* 全部のファイルを読み終えてから始める(版がそろっているかを確かめるため) */
@@ -3879,7 +3880,7 @@ if (document.readyState === "complete") boot1(); else { document.addEventListene
 /* ── exercise.js ── */
 /* Anki2 演習 — 材料(問題集・ばらの問題)・解法の地図・結果・画面いっぱいの演習。データは分野ごとに A2.S.exsub */
 "use strict";
-window.APP_VER_EX = "r6.16";
+window.APP_VER_EX = "r6.17";
 const EXK = [ ["常に", "常に意識", "読んでいるあいだ、ずっと意識すること"], ["もし", "もし〜なら", "何かに出会ったら、こうする"], ["型", "問題の型", "この型の問題が出たら、こう解く"], ["手順", "手順", "この順番で進める"] ];
 let EXV = { fview: "flow", fopen: [], flink: null, fsx: {}, sub: null, tab: "材料", area: null, kind: "常に", mat: null, run: null, mopen: {}, mstep: {}, adding: false };
 /* r5.17 お試し:EXV.trial = { sid, doc(写し), subj?, ent? } のあいだは、その分野の記録を写しに向ける。写しは保存しない */
@@ -5731,6 +5732,7 @@ window.exView = exView; window.exSheet = exSheet; window.exDrawMermaid = exDrawM
 /* ── 理社国(r6.16):デッキの使うノートタイプ・デッキの表・網羅マップ・国語/理科/社会のノートタイプを入れる ── */
 const RSK = window.RSK = { data: null };
 /* 依頼書で決めたもの(ノートタイプ・デッキの表・置き場所の表)は rishakoku.json に置き、使うときだけ読む */
+RSK.VER = 2; /* rishakoku.json の ver。上げると、前に入れたノートタイプを開いたときに自動で直す(カードが増える直しは「入れる」で) */
 RSK.load = async () => { if (RSK.data) return RSK.data; const r = await fetch("rishakoku.json", { cache: "no-cache" }); if (!r.ok) throw new Error("rishakoku.json を読めない(" + r.status + ")"); return RSK.data = await r.json(); };
 RSK.cfg = (id, fb) => { const x = A2.S.cfg.get(id); return x && x.v != null ? x.v : fb; };
 RSK.setCfg = (id, v) => A2.save("cfg", [{ id, v }]);
@@ -5818,8 +5820,9 @@ window.rkSheet = sh => {
       <div class="row" style="margin-top:.6rem"><button class="btn" data-rkinstgo${L.some(x => x.st === "new" || x.st === "old") ? "" : " disabled"}>入れる(${L.filter(x => x.st === "new" || x.st === "old").length})</button></div>`; }
   return null; };
 
-RSK.install = async () => { const D = await RSK.load(); let made = 0, upd = 0;
+RSK.install = async (auto) => { const D = await RSK.load(); let made = 0, upd = 0;
   for (const n of D.nts) { const t = [...A2.S.notetypes.values()].find(x => x.name === n.name);
+    if (auto && (!t || !t.rkv || t.rkv >= D.ver || n.tmpls.length > t.tmpls.length)) continue;
     if (!t) { const nt = { id: "NT" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), name: n.name, fields: n.fields.slice(), tmpls: n.tmpls.map(m => ({ name: m.name, q: m.q, a: m.a })), css: n.css, dupKeys: n.dupKeys || [n.fields[0]], use: "暗記", rkv: D.ver }; if (n.btn) nt.btn = n.btn; await A2.save("notetypes", [nt]); made++; continue; }
     if (!t.rkv || t.rkv >= D.ver) continue;
     const nt = JSON.parse(JSON.stringify(t)); n.fields.forEach(f => { if (!nt.fields.includes(f)) nt.fields.push(f); });
@@ -5872,7 +5875,7 @@ document.addEventListener("input", e => { const t = e.target; if (!V.sheet) retu
    ・変わった分のファイルがたまったら、どれかの端末が全体のファイル(sync/notes/… など)にまとめ直し、古いものを片づける
    ・記録は1件ずつ見比べて、新しいほうを残す。消した印も伝える。復習の記録は足すだけ */
 "use strict";
-window.APP_VER_SYNC = "r6.16";
+window.APP_VER_SYNC = "r6.17";
 const SYNC = { busy: false, err: "", last: 0, timer: null, note: "", again: false, p: null };
 const STORES_SYNC = ["notetypes", "decks", "subjects", "stages", "notes", "cards", "revlog", "exsub", "memos", "wh", "cfg"];   // 先に入れ物(ノートタイプ・デッキ)、次にノート、それからカードと記録
 const conn = () => A2.S.meta.conn || null;
