@@ -1312,7 +1312,42 @@ A2.waitIdx = () => { const key = A2.S.cards.size + ":" + A2.S.notes.size + ":" +
   const heads = new Map(); let any = false; for (const n of A2.S.notes.values()) { const nt = A2.S.notetypes.get(n.nt); if (!nt) continue; const hf = A2.HEAD_F.find(f => nt.fields.includes(f)); if (hf) { const k = A2.norm(n.f[hf]); if (k) (heads.get(k) || heads.set(k, []).get(k)).push(n.id); } if (nt.fields.includes("前提") && !A2.emptyField(n.f["前提"])) any = true; }
   const allRev = nid => (byNote.get(nid) || []).filter(c => !c.susp).every(A2.inReview);
   return A2._wi = { key, t: now, byNote, heads, allRev, any, memo: new Map() }; };
+/* r6.25 そろばん:段ごとのカード(全部言えるまで・制限時間)。id は決めておく(2つの端末で同時に入っても1つにまとまる) */
+const SRD_VER = 1, SRD_LV = [["kadd", "足し算の型"], ["ksub", "引き算の型"], ["m1", "見取り 1桁"], ["m2", "見取り 2桁"], ["x21", "かけ算 2桁×1桁"], ["w21", "わり算 2桁÷1桁"], ["m3", "見取り 3桁"], ["x22", "かけ算 2桁×2桁"], ["w31", "わり算 3桁÷1桁"], ["x32", "かけ算 3桁×2桁"], ["w42", "わり算 4桁÷2桁"], ["m4", "見取り 4桁10口"]];
+const SRD_CSS = `.card{font-family:"M PLUS Rounded 1c","Hiragino Sans","Noto Sans CJK JP",sans-serif;text-align:center}
+.srd-top{display:flex;align-items:center;gap:.5rem;justify-content:center;flex-wrap:wrap;font-size:.85rem;color:#6E665C}.srd-lv{font-weight:800;color:#26221E;font-size:1rem}.srd-how{border:1px solid #DCD5C7;border-radius:999px;padding:0 .6rem}.srd-pos{font-variant-numeric:tabular-nums}
+.srd-tbar{position:relative;height:8px;border-radius:4px;background:#E6E0D4;margin:.7rem auto .2rem;max-width:520px;overflow:visible}.srd-tbar i{display:block;height:100%;border-radius:4px;background:#3D7A55;width:0;transition:width .2s linear}.srd-tbar i.over{background:#B5432F}.srd-tbar b{position:absolute;top:-4px;width:3px;height:16px;background:#7B4F9A;border-radius:2px}
+.srd-time{font-size:.85rem;color:#6E665C;font-variant-numeric:tabular-nums}.srd-time small{color:#7B4F9A}
+.srd-q{margin:1.6rem 0 .6rem;min-height:5rem;display:flex;justify-content:center;align-items:center}.srd-big{font-size:3rem;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:.02em}.srd-big.ok{color:#3D7A55}.srd-big.ng{color:#B5432F}
+.srd-mit{font-size:1.9rem;font-weight:800;font-variant-numeric:tabular-nums;text-align:right;line-height:1.35;border-bottom:3px solid #26221E;padding:0 .4rem .2rem}.srd-mit .sg{display:inline-block;width:1.3em;text-align:left;color:#B5432F}
+.srd-a{min-height:3.4rem;font-size:2.4rem;font-weight:800;color:#2F4F8A;font-variant-numeric:tabular-nums}.srd-hint{font-size:.8rem;color:#6E665C;min-height:1.2em}
+.srd-row{margin-top:.6rem}.srd-undo{border:1px solid #DCD5C7;background:#fff;border-radius:999px;padding:.2rem .8rem;font-size:.8rem}
+.srd-own{display:flex;gap:.5rem;justify-content:center;margin-top:.8rem}.srd-btn{border:0;border-radius:12px;padding:.6rem 1.2rem;font-weight:800;font-size:1rem;color:#fff;background:#26221E}.srd-btn.ok{background:#3D7A55}.srd-btn.ng{background:#B5432F}
+.srd-res{border-radius:14px;padding:.7rem;margin:.6rem 0;color:#fff;display:flex;flex-direction:column;gap:.1rem}.srd-res.ok{background:#3D7A55}.srd-res.ng{background:#B5432F}.srd-res b{font-size:1.3rem}.srd-res span{font-size:1.1rem;font-weight:700;font-variant-numeric:tabular-nums}.srd-res small{opacity:.85}
+.srd-lab{font-size:.8rem;font-weight:800;color:#6E665C;margin:.8rem 0 .3rem}.srd-miss{max-width:420px;margin:0 auto}.srd-mi{display:flex;align-items:center;justify-content:space-between;gap:.6rem;border-bottom:1px dotted #DCD5C7;padding:.2rem .4rem}.srd-mi .q .srd-big{font-size:1.2rem}.srd-mi .q .srd-mit{font-size:.9rem;border-width:1px}.srd-mi .a{font-weight:800;color:#2F4F8A}
+.srd-hist{display:flex;align-items:flex-end;justify-content:center;gap:5px;height:70px}.srd-hist i{width:16px;border-radius:3px 3px 0 0;background:#3D7A55}.srd-hist i.ng{background:#B5432F}
+.srd-next{font-size:.8rem;color:#6E665C;margin-top:.9rem}`;
+async function srdSeed(){
+  const tm = SRD_LV.map((L, i) => ({ name: "段" + (i + 1) + " " + L[1], q: '<div class="srd" id="srd" data-lv="' + L[0] + '" data-how="{{やり方}}"></div><div id="srdLim" style="display:none">{{制限時間}}</div><script>window.SRD&&SRD.run();<\/script>', a: '<script>window.__srdBack=1;<\/script>{{FrontSide}}<div id="srdBack"></div>' }));
+  let nt = A2.S.notetypes.get("ntSoroban");
+  if (!nt) { nt = { id: "ntSoroban", name: "そろばん", fields: ["やり方", "制限時間", "メモ"], tmpls: tm, css: SRD_CSS, dupKeys: ["やり方"], use: "暗記", btn: { show: "hide", grade: "one", guard: false }, gen: "srd", srv: SRD_VER }; await A2.save("notetypes", [nt]); }
+  else if ((nt.srv || 0) < SRD_VER) { const t = JSON.parse(JSON.stringify(nt)), n0 = t.tmpls.length; tm.forEach((m, i) => { t.tmpls[i] = Object.assign(t.tmpls[i] || {}, m); }); t.css = SRD_CSS; t.srv = SRD_VER; await A2.save("notetypes", [t]);
+    if (tm.length > n0) { const add = []; let pos = Math.max(0, ...[...A2.S.cards.values()].map(c => c.pos || 0)) + 1;
+      [...A2.S.notes.values()].filter(n => n.nt === t.id).forEach(n => { const deck = ([...A2.S.cards.values()].find(c => c.nid === n.id) || {}).deck; if (!deck) return; for (let o = n0; o < tm.length; o++) add.push({ id: "c" + n.id + "_" + o, nid: n.id, deck, ord: o, st: "新規", pos: pos++, ivl: 0, reps: 0, lapses: 0, flag: 0, mod: Date.now() }); });
+      if (add.length) await A2.save("cards", add); } }
+  if (A2.S.cfg.get("srd_seed") || [...A2.S.notes.values()].some(n => n.nt === "ntSoroban")) return null;
+  const cat0 = ([...A2.S.subjects.values()].find(x => x.name === "English") || {}).cat || "study";
+  if (![...A2.S.subjects.values()].some(x => x.name === "そろばん")) await A2.save("subjects", [{ id: "sSoroban", name: "そろばん", cat: cat0, c: "#8A5A2B" }]);
+  const now = Date.now(); let pos = Math.max(0, ...[...A2.S.cards.values()].map(c => c.pos || 0)) + 1; const notes = [], cards = [], decks = [];
+  [["Hajiku", "弾く", "そろばん"], ["Anzan", "暗算", "暗算"]].forEach(([k, dn, how]) => {
+    let d = [...A2.S.decks.values()].find(x => x.name === "そろばん::" + dn); if (!d) { d = { id: "dSoro" + k, name: "そろばん::" + dn, opt: A2.defaultOpt() }; decks.push(d); }
+    const nid = "nSoro" + k; notes.push({ id: nid, guid: "soro-" + k, nt: "ntSoroban", f: { "やり方": how, "制限時間": "", "メモ": "" }, tags: [], mod: now });
+    tm.forEach((_, o) => cards.push({ id: "cSoro" + k + "_" + o, nid, deck: d.id, ord: o, st: "新規", pos: pos++, ivl: 0, reps: 0, lapses: 0, flag: 0, mod: now })); });
+  if (decks.length) await A2.save("decks", decks); await A2.save("notes", notes); await A2.save("cards", cards);
+  await A2.save("cfg", [{ id: "srd_seed", v: { at: now } }]); return { cards: cards.length };
+}
 A2.waitOf = c => { if (!c || c.st !== "新規") return null; const n = A2.S.notes.get(c.nid), nt = n && A2.S.notetypes.get(n.nt); if (!nt) return null;
+  if (nt.gen === "srd") { if (!c.ord) return null; const W0 = A2.waitIdx(), prev = (W0.byNote.get(n.id) || []).find(x => x.ord === c.ord - 1); return prev && !prev.susp && !A2.inReview(prev) ? "段:前の段(" + ((nt.tmpls[c.ord - 1] || {}).name || "") + ")がまだ" : null; }
   const tn = (nt.tmpls[c.ord] || {}).name || "", hasPre = nt.fields.includes("前提") && !A2.emptyField(n.f["前提"]); if (!/^(網羅|通し)/.test(tn) && !hasPre) return null;
   const W = A2.waitIdx(); if (W.memo.has(c.id)) return W.memo.get(c.id); let why = null;
   if (/^(網羅|通し)/.test(tn)) { const sib = (W.byNote.get(n.id) || []).filter(x => x.id !== c.id && !x.susp && !/^(網羅|通し)/.test((nt.tmpls[x.ord] || {}).name || "")); if (sib.some(x => !A2.inReview(x))) why = /^通し/.test(tn) ? "通し:穴と並べ替えのカードがまだ" : "網羅:個別のカードがまだ"; }
@@ -1577,7 +1612,7 @@ A2.fixFromRecord = async items => { const fix = []; items.forEach(({ c, r }) => 
     fix.push(x); }); if (fix.length) await A2.save("cards", fix); return fix.length; };
 /* 記録が正:カードの状態が復習の記録と食い違っていたら、記録どおりに直す(全部の端末で自動に) */
 A2.healFromRecords = async () => { const au = A2.audit(); if (!au.bad.length) return 0; return await A2.fixFromRecord(au.bad); };
-A2.VER = "r6.24";
+A2.VER = "r6.25";
 window.A2 = A2;
 
 </script>
@@ -1585,7 +1620,7 @@ window.A2 = A2;
 /* ── app.js ── */
 /* Anki2 r1 — 画面。データは core.js の A2.S にある */
 "use strict";
-const APP_VERSION = "r6.24"; window.APP_VER_APP = APP_VERSION;
+const APP_VERSION = "r6.25"; window.APP_VER_APP = APP_VERSION;
 const $ = id => document.getElementById(id), esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const CATS = [ { id: "study", name: "学習系" }, { id: "regime", name: "体制系" }, { id: "culture", name: "教養系" } ];
 const FL = ["", "#D9534F", "#F0AD4E", "#5CB85C", "#5BC0DE", "#E87DB4", "#8FD3E8", "#9B7BD4"];
@@ -1869,6 +1904,133 @@ window.pycmd = window.bridgeCommand = function () {}; window.onUpdateHook = []; 
     var la = +m[1], lo = +m[2], h = document.getElementById('rkKey'), nm = (h ? R.text(h.innerHTML) : '').replace(/["<>;]/g, '');
     b.innerHTML = '<svg data-map="' + R.region(la, lo) + '" data-pts="' + la + ',' + lo + ',' + nm + '"></svg>'; if (window.a2figs) window.a2figs(b); };
 })();
+/* r6.25 そろばん:段ごとに問題を作り、全部言えるまで続け、制限時間と比べる(カードの枠の中で動く) */
+(function () {
+  if (window.SRD) return;
+  var LV = {
+    kadd: { name: '足し算の型', unit: 1.5, kind: 'kata', note: '1桁の足し算90通り。今の珠(左)に足す' },
+    ksub: { name: '引き算の型', unit: 1.5, kind: 'kata', note: '1桁の引き算90通り。13−6 のような繰り下がりも' },
+    m1: { name: '見取り 1桁', unit: 5, kind: 'mitori', d: 1, k: 5, n: 10, note: '1桁を5口、足し引き' },
+    m2: { name: '見取り 2桁', unit: 8, kind: 'mitori', d: 2, k: 5, n: 10, note: '2桁を5口、足し引き' },
+    x21: { name: 'かけ算 2桁×1桁', unit: 3, kind: 'mul', a: 2, b: 1, n: 20, note: '両落とし' },
+    w21: { name: 'わり算 2桁÷1桁', unit: 3, kind: 'div', a: 2, b: 1, n: 20, note: '商除法。割り切れる' },
+    m3: { name: '見取り 3桁', unit: 12, kind: 'mitori', d: 3, k: 5, n: 10, note: '3桁を5口、足し引き' },
+    x22: { name: 'かけ算 2桁×2桁', unit: 6, kind: 'mul', a: 2, b: 2, n: 20, note: '両落とし' },
+    w31: { name: 'わり算 3桁÷1桁', unit: 5, kind: 'div', a: 3, b: 1, n: 20, note: '商除法。割り切れる' },
+    x32: { name: 'かけ算 3桁×2桁', unit: 10, kind: 'mul', a: 3, b: 2, n: 20, note: '両落とし' },
+    w42: { name: 'わり算 4桁÷2桁', unit: 10, kind: 'div', a: 4, b: 2, n: 20, note: '商除法。仮の商と修正' },
+    m4: { name: '見取り 4桁10口', unit: 30, kind: 'mitori', d: 4, k: 10, n: 10, note: '検定の見取算に近い形' }
+  };
+  var ORDER = ['kadd', 'ksub', 'm1', 'm2', 'x21', 'w21', 'm3', 'x22', 'w31', 'x32', 'w42', 'm4'];
+  var $ = function (id) { return document.getElementById(id); };
+  var rnd = function (a, b) { return a + Math.floor(Math.random() * (b - a + 1)); };
+  var shuffle = function (a) { for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; } return a; };
+  var nd = function (d) { return rnd(Math.pow(10, d - 1), Math.pow(10, d) - 1); };
+  var fmt = function (n) { return String(n).replace(/(?=(?:[0-9]{3})+$)(?!^)/g, ','); };
+  var MINUS = '−', PLUS = '＋', TIMES = '×', DIVS = '÷';
+  function items(L) {
+    var out = [], i, d, n;
+    if (L.kind === 'kata') {
+      for (d = 0; d < 10; d++) for (n = 1; n < 10; n++) {
+        if (L === LV.kadd) out.push({ q: '<span class="srd-big">' + d + ' ' + PLUS + ' ' + n + '</span>', a: String(d + n) });
+        else { var top = d >= n ? d : 10 + d; out.push({ q: '<span class="srd-big">' + top + ' ' + MINUS + ' ' + n + '</span>', a: String(top - n) }); }
+      }
+      return shuffle(out);
+    }
+    for (i = 0; i < L.n; i++) {
+      if (L.kind === 'mitori') {
+        var nums = [], tot = 0;
+        for (var k = 0; k < L.k; k++) { var v = nd(L.d), minus = k > 0 && Math.random() < 0.3 && tot - v >= 0; tot += minus ? -v : v; nums.push(minus ? -v : v); }
+        out.push({ q: '<div class="srd-mit">' + nums.map(function (v, k) { return '<div><span class="sg">' + (v < 0 ? MINUS : k ? PLUS : '') + '</span>' + fmt(Math.abs(v)) + '</div>'; }).join('') + '</div>', a: fmt(tot) });
+      } else if (L.kind === 'mul') { var a = nd(L.a), b = nd(L.b); if (b === 1) b = rnd(2, 9); out.push({ q: '<span class="srd-big">' + fmt(a) + ' ' + TIMES + ' ' + fmt(b) + '</span>', a: fmt(a * b) }); }
+      else if (L.kind === 'div') {
+        var dv, qt, dd, g = 0;
+        do { dv = nd(L.b); if (L.b === 1) dv = rnd(2, 9); var lo = Math.ceil(Math.pow(10, L.a - 1) / dv), hi = Math.floor((Math.pow(10, L.a) - 1) / dv); qt = rnd(Math.max(lo, 2), hi); dd = dv * qt; g++; } while ((String(dd).length !== L.a || hi < 2) && g < 50);
+        out.push({ q: '<span class="srd-big">' + fmt(dd) + ' ' + DIVS + ' ' + fmt(dv) + '</span>', a: fmt(qt) });
+      }
+    }
+    return out;
+  }
+  function limitOf(key, L, count) {
+    var src = String(($('srdLim') || {}).innerHTML || '').replace(/<br[^>]*>/gi, ',').replace(/<[^>]*>/g, ' '), lines = src.split(/[,、;；]/), sec = 0;
+    lines.forEach(function (t) { var m = t.match(/([0-9.]+)/); if (m && (t.indexOf(L.name) >= 0 || t.indexOf(key) >= 0)) sec = parseFloat(m[1]); });
+    return sec > 0 ? Math.round(sec) : Math.round(L.unit * count);
+  }
+  function hist(key) { var H = ((window.A2CARD || {}).history || []).map(function (h) { return h && h.x; }).filter(function (x) { return x && x.sr && x.lv === key && x.sec > 0; }); return H; }
+  var BAR = function () { return !!(window.a2 && typeof a2.bar === 'function' && typeof a2.onBar === 'function'); };
+
+  window.SRD = {
+    LV: LV, ORDER: ORDER, items: items,
+    run: function () {
+      var box = $('srd'); if (!box) return;
+      var key = box.getAttribute('data-lv'), L = LV[key]; if (!L) { box.textContent = '段が見つからない:' + key; return; }
+      var how = String(box.getAttribute('data-how') || '').indexOf('暗') >= 0 ? '暗算' : 'そろばん';
+      var CARD = window.A2CARD || {}, cid = CARD.id || 'card', back = !!CARD.back || !!window.__srdBack;
+      if (back) { window.__srdBack = 0; var run = window.SRD_RUN; SRD.back(key, L, run && run.cid === cid ? run : null); return; }
+      var IT = items(L), N = IT.length, LIM = limitOf(key, L, N), H = hist(key), best = H.length ? Math.min.apply(null, H.map(function (x) { return x.sec; })) : 0;
+      var queue = IT.map(function (_, i) { return i; }), pos = 0, shown = false, wrong = {}, missN = 0, t0 = 0, done = false, undo = [], tick = null;
+      box.innerHTML = '<div class="srd-top"><span class="srd-lv">' + L.name + '</span><span class="srd-how">' + how + '</span><span class="srd-pos" id="srdPos"></span></div>'
+        + '<div class="srd-tbar"><i id="srdT"></i><b id="srdBest"></b></div><div class="srd-time"><span id="srdSec">0</span> / ' + LIM + 's' + (best ? '<small>　自己ベスト ' + best + 's</small>' : '') + '</div>'
+        + '<div class="srd-q" id="srdQ"></div><div class="srd-a" id="srdA"></div>'
+        + '<div class="srd-hint" id="srdHint"></div>'
+        + '<div class="srd-row"><button type="button" class="srd-undo" id="srdUndo" hidden>↶ 1つ戻す</button></div>'
+        + '<div class="srd-own" id="srdOwn"></div>';
+      if (best) $('srdBest').style.left = Math.min(100, best / LIM * 100) + '%'; else $('srdBest').hidden = true;
+      var el = function () { return t0 ? (Date.now() - t0) / 1000 : 0; };
+      var bar = function (l) { if (BAR()) { try { a2.bar(l); } catch (e) {} } };
+      function setBar() { if (done) return; if (!shown) bar([{ id: 'show', label: '答えを見る', kind: 'main' }]); else bar([{ id: 'ok', label: '⭕ 合っていた', kind: 'ok' }, { id: 'ng', label: '❌ ちがった', kind: 'ng' }]);
+        var own = $('srdOwn'); if (BAR()) { own.innerHTML = ''; return; }
+        own.innerHTML = !shown ? '<button type="button" class="srd-btn main" data-srd="show">答えを見る</button>' : '<button type="button" class="srd-btn ng" data-srd="ng">❌ ちがった</button><button type="button" class="srd-btn ok" data-srd="ok">⭕ 合っていた</button>'; }
+      function draw() {
+        var it = IT[queue[pos]], left = queue.length - pos;
+        $('srdPos').textContent = (pos + 1) + ' / ' + queue.length + (missN ? '（やり直し ' + (queue.length - N) + '）' : '');
+        $('srdQ').innerHTML = it.q; $('srdA').innerHTML = shown ? '<span>' + it.a + '</span>' : '';
+        $('srdA').className = 'srd-a' + (shown ? ' on' : '');
+        $('srdHint').textContent = pos === 0 && !shown && !undo.length ? (how === '暗算' ? '頭の中の珠で計算して、答えを言ってから「答えを見る」' : 'そろばんで弾いて、答えを言ってから「答えを見る」') : '';
+        $('srdUndo').hidden = !undo.length; setBar();
+      }
+      function ticker() { var s = el(); $('srdSec').textContent = Math.floor(s); var p = Math.min(100, s / LIM * 100); $('srdT').style.width = p + '%'; $('srdT').className = s > LIM ? 'over' : ''; }
+      var lockT = 0;
+      function act(id) {
+        if (done || Date.now() < lockT) return;
+        if (id === 'show' && !shown) { shown = true; lockT = Date.now() + 200; draw(); return; }
+        if ((id === 'ok' || id === 'ng') && shown) {
+          undo.push({ pos: pos, qlen: queue.length, missN: missN, w: Object.assign({}, wrong) });
+          if (id === 'ng') { var ix = queue[pos]; queue.push(ix); missN++; wrong[ix] = (wrong[ix] || 0) + 1; }
+          pos++; shown = false; lockT = Date.now() + 200;
+          if (pos >= queue.length) { finish(); return; }
+          draw(); return; }
+        setBar();
+      }
+      function finish() {
+        done = true; clearInterval(tick); var sec = Math.round(el() * 10) / 10, ok = sec <= LIM;
+        var g = !ok ? 1 : sec <= LIM * 0.7 ? 4 : 3;
+        var miss = Object.keys(wrong).map(function (k) { return { q: IT[k].q, a: IT[k].a, n: wrong[k] }; });
+        window.SRD_RUN = { cid: cid, key: key, sec: sec, lim: LIM, ok: ok, n: N, missN: missN, miss: miss, best: best, how: how };
+        if (window.a2) { try { a2.record({ sr: 1, lv: key, sec: sec, lim: LIM, n: N, miss: missN }); a2.setTime(sec); a2.suggest(g); } catch (e) {} }
+        $('srdQ').innerHTML = '<span class="srd-big ' + (ok ? 'ok' : 'ng') + '">' + (ok ? '◯ ' : '× ') + sec + 's</span>'; $('srdA').innerHTML = ''; $('srdHint').textContent = ok ? '制限時間内' : '制限時間オーバー';
+        $('srdUndo').hidden = true; bar([{ id: 'flip', label: '結果へ', kind: 'main' }]); $('srdOwn').innerHTML = '';
+        setTimeout(function () { try { a2.flip(); } catch (e) {} }, 900);
+      }
+      $('srdUndo').addEventListener('click', function () { if (done || !undo.length) return; var u = undo.pop(); pos = u.pos; queue.length = u.qlen; missN = u.missN; wrong = u.w; shown = true; draw(); });
+      box.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-srd]'); if (b) act(b.getAttribute('data-srd')); });
+      if (BAR()) a2.onBar(function (id) { if (done) { if (id === 'flip') { try { a2.flip(); } catch (e) {} } return; } act(id); });
+      t0 = Date.now(); tick = setInterval(ticker, 200); draw();
+    },
+    back: function (key, L, run) {
+      var bk = $('srdBack'); if (!bk) return; var H = hist(key), idx = ORDER.indexOf(key), nx = LV[ORDER[idx + 1]];
+      var h = '';
+      if (run) h += '<div class="srd-res ' + (run.ok ? 'ok' : 'ng') + '"><b>' + (run.ok ? '◯ 制限時間内' : '× 制限時間オーバー') + '</b><span>' + run.sec + 's / ' + run.lim + 's' + (run.best && run.sec < run.best ? '　自己ベスト更新' : '') + '</span><small>' + run.n + '問・やり直し ' + run.missN + '回</small></div>'
+        + (run.miss.length ? '<div class="srd-miss"><div class="srd-lab">まちがえた問題</div>' + run.miss.map(function (m) { return '<div class="srd-mi"><span class="q">' + m.q + '</span><span class="a">' + m.a + '</span>' + (m.n > 1 ? '<small>×' + m.n + '</small>' : '') + '</div>'; }).join('') + '</div>' : '<div class="srd-lab">まちがいなし</div>');
+      var last = H.slice(-8);
+      if (last.length) { var mx = Math.max.apply(null, last.map(function (x) { return Math.max(x.sec, x.lim || 0); })) || 1;
+        h += '<div class="srd-lab">これまで(新しい順に右へ)</div><div class="srd-hist">' + last.map(function (x) { return '<i class="' + (x.sec <= (x.lim || 1e9) ? 'ok' : 'ng') + '" style="height:' + Math.max(8, x.sec / mx * 100) + '%" title="' + x.sec + 's"></i>'; }).join('') + '</div>'; }
+      h += '<div class="srd-next">' + (nx ? '制限時間内で「正解」を続けて、このカードが復習に入ると、次の段「' + nx.name + '」が出る' : 'これが最後の段') + '</div>';
+      bk.innerHTML = h;
+    }
+  };
+})();
+
 /* r6.21 歴史の流れ:記法を読み、流れの図・穴・並べ替え・通しを描く */
 (function () {
   var R = window.RKC; if (!R || R.fl) return;
@@ -4110,7 +4272,8 @@ async function boot(){ shownDay = null; const vers = { core: (window.A2 || {}).V
   try { if (!A2.S.cfg.get("roll") && Number.isFinite(A2.S.meta.roll) && A2.S.meta.roll !== 4) await A2.save("cfg", [{ id: "roll", v: A2.S.meta.roll }]); } catch (e) {}
   setTimeout(async () => { try { const h = await A2.healFromRecords(); if (h) toast("復習の記録と食い違っていた " + h + "枚を、記録どおりに直した"); } catch (e) { logErr(e.message); } }, 1500);
   setTimeout(async () => { try { await pruneSubjects(); await A2.autoBackup(); try { await A2.fixPlainFields(); } catch (e) {}; } catch (e) { logErr(e.message); } }, 3000);
-  { let n = 0; const go = async () => { try { if (window.SYNC && SYNC.busy && n++ < 15) { setTimeout(go, 4000); return; } if (window.RSK) { await RSK.migFlow(); const sd = await RSK.seed(); if (sd && (sd.made || sd.subs)) { toast(`国語・理科・社会の分野 ${sd.subs}・デッキ ${sd.made} を入れた`); render(); } } if (await lkMerge() && document.querySelector(".links")) render(); } catch (e) { logErr(e.message); } }; setTimeout(go, 4000); }   // r6.20 AIのツールに初めの値の新しいリンクを足す(同期のあと)
+  { let n = 0; const go = async () => { try { if (window.SYNC && SYNC.busy && n++ < 15) { setTimeout(go, 4000); return; } { const so = await srdSeed(); if (so) { toast("そろばんの分野とカードを入れた"); render(); } }
+      if (window.RSK) { await RSK.migFlow(); const sd = await RSK.seed(); if (sd && (sd.made || sd.subs)) { toast(`国語・理科・社会の分野 ${sd.subs}・デッキ ${sd.made} を入れた`); render(); } } if (await lkMerge() && document.querySelector(".links")) render(); } catch (e) { logErr(e.message); } }; setTimeout(go, 4000); }   // r6.20 AIのツールに初めの値の新しいリンクを足す(同期のあと)
   setTimeout(async () => { try { if (!window.RSK || (window.SYNC && SYNC.busy) || ![...A2.S.notetypes.values()].some(t => t.rkv && t.rkv < RSK.VER)) return; const r = await RSK.install(true); if (r.upd) { toast("国語・理科・社会のノートタイプを新しい版にした(" + r.upd + ")"); render(); } } catch (e) { logErr(e.message); } }, 5000);
   setTimeout(async () => { try { if (window.SYNC && SYNC.busy) return; const p = await A2.check(false); if (p.length) { toast("データの点検で気になるところがある(その他 › データの点検)"); render(); } } catch (e) { logErr(e.message); } }, 60000);
   if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => {}); }
@@ -4123,7 +4286,7 @@ if (document.readyState === "complete") boot1(); else { document.addEventListene
 /* ── exercise.js ── */
 /* Anki2 演習 — 材料(問題集・ばらの問題)・解法の地図・結果・画面いっぱいの演習。データは分野ごとに A2.S.exsub */
 "use strict";
-window.APP_VER_EX = "r6.24";
+window.APP_VER_EX = "r6.25";
 const EXK = [ ["常に", "常に意識", "読んでいるあいだ、ずっと意識すること"], ["もし", "もし〜なら", "何かに出会ったら、こうする"], ["型", "問題の型", "この型の問題が出たら、こう解く"], ["手順", "手順", "この順番で進める"] ];
 let EXV = { fview: "flow", fopen: [], flink: null, fsx: {}, sub: null, tab: "材料", area: null, kind: "常に", mat: null, run: null, mopen: {}, mstep: {}, adding: false };
 /* r5.17 お試し:EXV.trial = { sid, doc(写し), subj?, ent? } のあいだは、その分野の記録を写しに向ける。写しは保存しない */
@@ -6136,7 +6299,7 @@ document.addEventListener("input", e => { const t = e.target; if (!V.sheet) retu
    ・変わった分のファイルがたまったら、どれかの端末が全体のファイル(sync/notes/… など)にまとめ直し、古いものを片づける
    ・記録は1件ずつ見比べて、新しいほうを残す。消した印も伝える。復習の記録は足すだけ */
 "use strict";
-window.APP_VER_SYNC = "r6.24";
+window.APP_VER_SYNC = "r6.25";
 const SYNC = { busy: false, err: "", last: 0, timer: null, note: "", again: false, p: null };
 const STORES_SYNC = ["notetypes", "decks", "subjects", "stages", "notes", "cards", "revlog", "exsub", "memos", "wh", "cfg"];   // 先に入れ物(ノートタイプ・デッキ)、次にノート、それからカードと記録
 const conn = () => A2.S.meta.conn || null;
