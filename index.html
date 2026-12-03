@@ -1356,6 +1356,9 @@ async function srdSeed(){
   if (!A2.S.cfg.get("srd_mv1")) { const mv = []; [["dSoroHajiku", "数学::そろばん::基礎計算"], ["dSoroAnzan", "数学::そろばん::暗算"]].forEach(([id, nm]) => { const d = A2.S.decks.get(id); if (d && d.name !== nm && ![...A2.S.decks.values()].some(x => x.name === nm && x.id !== id)) { d.name = nm; mv.push(d); } });
     if (mv.length) { await A2.save("decks", mv); if (![...A2.S.subjects.values()].some(x => x.name === "数学")) await A2.save("subjects", [{ id: "sMath", name: "数学", cat: ([...A2.S.subjects.values()].find(x => x.name === "English") || {}).cat || "study", c: "#B5432F" }]); await pruneSubjects(); }
     await A2.save("cfg", [{ id: "srd_mv1", v: { at: Date.now() } }]); if (mv.length) return { moved: mv.length }; }
+  if (!A2.S.cfg.get("srd_unbury1")) { const nids = new Set([...A2.S.notes.values()].filter(n => n.nt === "ntSoroban").map(n => n.id)), ub = [];   // 前の版で兄弟として延期された段を、今日のうちに戻す
+    for (const c of A2.S.cards.values()) if (nids.has(c.nid) && c.bury) { const x = Object.assign({}, c); delete x.bury; delete x.buryDay; ub.push(x); }
+    if (ub.length) await A2.save("cards", ub); await A2.save("cfg", [{ id: "srd_unbury1", v: { at: Date.now(), n: ub.length } }]); }
   if (A2.S.cfg.get("srd_seed") || [...A2.S.notes.values()].some(n => n.nt === "ntSoroban")) return null;
   const cat0 = ([...A2.S.subjects.values()].find(x => x.name === "English") || {}).cat || "study";
   if (![...A2.S.subjects.values()].some(x => x.name === "数学")) await A2.save("subjects", [{ id: "sMath", name: "数学", cat: cat0, c: "#B5432F" }]);
@@ -1636,7 +1639,7 @@ A2.fixFromRecord = async items => { const fix = []; items.forEach(({ c, r }) => 
     fix.push(x); }); if (fix.length) await A2.save("cards", fix); return fix.length; };
 /* 記録が正:カードの状態が復習の記録と食い違っていたら、記録どおりに直す(全部の端末で自動に) */
 A2.healFromRecords = async () => { const au = A2.audit(); if (!au.bad.length) return 0; return await A2.fixFromRecord(au.bad); };
-A2.VER = "r6.32";
+A2.VER = "r6.33";
 window.A2 = A2;
 
 </script>
@@ -1644,7 +1647,7 @@ window.A2 = A2;
 /* ── app.js ── */
 /* Anki2 r1 — 画面。データは core.js の A2.S にある */
 "use strict";
-const APP_VERSION = "r6.32"; window.APP_VER_APP = APP_VERSION;
+const APP_VERSION = "r6.33"; window.APP_VER_APP = APP_VERSION;
 const $ = id => document.getElementById(id), esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const CATS = [ { id: "study", name: "学習系" }, { id: "regime", name: "体制系" }, { id: "culture", name: "教養系" } ];
 const FL = ["", "#D9534F", "#F0AD4E", "#5CB85C", "#5BC0DE", "#E87DB4", "#8FD3E8", "#9B7BD4"];
@@ -3006,7 +3009,8 @@ async function answer(k){ const r = V.rv, c = rvCur(); if (!c) return;
   if (c.st === "新規") delete c.pos;
   const opt = A2.optOf(c);
   if (o.lapse && c.lapses >= (+opt.leech || 8) && !note.tags.includes("leech")) { note.tags.push("leech"); toast("何度も忘れているので「leech」のタグを付けた(作り直しを考えるとよい)"); }
-  if (opt.burySib) for (const s of A2.S.cards.values()) if (s.nid === c.nid && s.id !== c.id && !s.susp && (s.st === "新規" || s.st === "復習")) { snap.sibs.push(JSON.parse(JSON.stringify(s))); s.bury = true; s.buryDay = today; }
+  const srdSib = (A2.S.notetypes.get((A2.S.notes.get(c.nid) || {}).nt) || {}).gen === "srd";   // そろばんの段は、同じノートでも別々の練習。1つやっても他の段は延期しない
+  if (opt.burySib && !srdSib) for (const s of A2.S.cards.values()) if (s.nid === c.nid && s.id !== c.id && !s.susp && (s.st === "新規" || s.st === "復習")) { snap.sibs.push(JSON.parse(JSON.stringify(s))); s.bury = true; s.buryDay = today; }
   const rl = { id: "r" + now, cid: c.id, t: now, g: k, ivl: o.st === "復習" ? o.ivl : -Math.round(o.wait * 60), last, ms: Math.round(sec * 1000), kind: snap.c.st === "新規" || snap.c.st === "学習中" ? 0 : snap.c.st === "再学習" ? 2 : 1 };
   rl.src = "a2"; if (r.px) rl.x = Object.assign({}, r.px); if (r.pSec) { rl.x = Object.assign(rl.x || {}, { shownSec: Math.round(sec) }); rl.ms = Math.round(r.pSec * 1000); } snap.px = r.px; snap.pSec = r.pSec; snap.sug = r.sug; r.px = null; r.pSec = null; r.sug = null;
   Object.values(nt.auto || {}).forEach(r0 => { const [rr, arg] = String(r0 || "").split("|"); if (rr === "pagelog") { const v = pageValue(arg).replace(/^[\s,、]+/, ""); if (v) rl.x = Object.assign(rl.x || {}, { page: v }); } });
@@ -4385,7 +4389,7 @@ if (document.readyState === "complete") boot1(); else { document.addEventListene
 /* ── exercise.js ── */
 /* Anki2 演習 — 材料(問題集・ばらの問題)・解法の地図・結果・画面いっぱいの演習。データは分野ごとに A2.S.exsub */
 "use strict";
-window.APP_VER_EX = "r6.32";
+window.APP_VER_EX = "r6.33";
 const EXK = [ ["常に", "常に意識", "読んでいるあいだ、ずっと意識すること"], ["もし", "もし〜なら", "何かに出会ったら、こうする"], ["型", "問題の型", "この型の問題が出たら、こう解く"], ["手順", "手順", "この順番で進める"] ];
 let EXV = { fview: "flow", fopen: [], flink: null, fsx: {}, sub: null, tab: "材料", area: null, kind: "常に", mat: null, run: null, mopen: {}, mstep: {}, adding: false };
 /* r5.17 お試し:EXV.trial = { sid, doc(写し), subj?, ent? } のあいだは、その分野の記録を写しに向ける。写しは保存しない */
@@ -6398,7 +6402,7 @@ document.addEventListener("input", e => { const t = e.target; if (!V.sheet) retu
    ・変わった分のファイルがたまったら、どれかの端末が全体のファイル(sync/notes/… など)にまとめ直し、古いものを片づける
    ・記録は1件ずつ見比べて、新しいほうを残す。消した印も伝える。復習の記録は足すだけ */
 "use strict";
-window.APP_VER_SYNC = "r6.32";
+window.APP_VER_SYNC = "r6.33";
 const SYNC = { busy: false, err: "", last: 0, timer: null, note: "", again: false, p: null };
 const STORES_SYNC = ["notetypes", "decks", "subjects", "stages", "notes", "cards", "revlog", "exsub", "memos", "wh", "cfg"];   // 先に入れ物(ノートタイプ・デッキ)、次にノート、それからカードと記録
 const conn = () => A2.S.meta.conn || null;
