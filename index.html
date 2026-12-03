@@ -1313,18 +1313,22 @@ A2.waitIdx = () => { const key = A2.S.cards.size + ":" + A2.S.notes.size + ":" +
   const allRev = nid => (byNote.get(nid) || []).filter(c => !c.susp).every(A2.inReview);
   return A2._wi = { key, t: now, byNote, heads, allRev, any, memo: new Map() }; };
 /* r6.25 そろばん:段ごとのカード(全部言えるまで・制限時間)。id は決めておく(2つの端末で同時に入っても1つにまとまる) */
-const SRD_VER = 1, SRD_LV = [["kadd", "足し算の型"], ["ksub", "引き算の型"], ["m1", "見取り 1桁"], ["m2", "見取り 2桁"], ["x21", "かけ算 2桁×1桁"], ["w21", "わり算 2桁÷1桁"], ["m3", "見取り 3桁"], ["x22", "かけ算 2桁×2桁"], ["w31", "わり算 3桁÷1桁"], ["x32", "かけ算 3桁×2桁"], ["w42", "わり算 4桁÷2桁"], ["m4", "見取り 4桁10口"]];
+const SRD_VER = 2, SRD_LV = [["kadd", "足し算の型"], ["ksub", "引き算の型"], ["m1", "見取り 1桁"], ["m2", "見取り 2桁"], ["x21", "かけ算 2桁×1桁"], ["w21", "わり算 2桁÷1桁"], ["m3", "見取り 3桁"], ["x22", "かけ算 2桁×2桁"], ["w31", "わり算 3桁÷1桁"], ["x32", "かけ算 3桁×2桁"], ["w42", "わり算 4桁÷2桁"], ["m4", "見取り 4桁10口"]];
 const SRD_CSS = `.card{font-family:"M PLUS Rounded 1c","Hiragino Sans","Noto Sans CJK JP",sans-serif;text-align:center}
 .srd-top{display:flex;align-items:center;gap:.5rem;justify-content:center;flex-wrap:wrap;font-size:.85rem;color:#6E665C}.srd-lv{font-weight:800;color:#26221E;font-size:1rem}.srd-how{border:1px solid #DCD5C7;border-radius:999px;padding:0 .6rem}.srd-pos{font-variant-numeric:tabular-nums}
 .srd-tbar{position:relative;height:8px;border-radius:4px;background:#E6E0D4;margin:.7rem auto .2rem;max-width:520px;overflow:visible}.srd-tbar i{display:block;height:100%;border-radius:4px;background:#3D7A55;width:0;transition:width .2s linear}.srd-tbar i.over{background:#B5432F}.srd-tbar b{position:absolute;top:-4px;width:3px;height:16px;background:#7B4F9A;border-radius:2px}
 .srd-time{font-size:.85rem;color:#6E665C;font-variant-numeric:tabular-nums}.srd-time small{color:#7B4F9A}
 .srd-q{margin:1.6rem 0 .6rem;min-height:5rem;display:flex;justify-content:center;align-items:center}.srd-big{font-size:3rem;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:.02em}.srd-big.ok{color:#3D7A55}.srd-big.ng{color:#B5432F}
 .srd-mit{font-size:1.9rem;font-weight:800;font-variant-numeric:tabular-nums;text-align:right;line-height:1.35;border-bottom:3px solid #26221E;padding:0 .4rem .2rem}.srd-mit .sg{display:inline-block;width:1.3em;text-align:left;color:#B5432F}
-.srd-a{min-height:3.4rem;font-size:2.4rem;font-weight:800;color:#2F4F8A;font-variant-numeric:tabular-nums}.srd-hint{font-size:.8rem;color:#6E665C;min-height:1.2em}
-.srd-row{margin-top:.6rem}.srd-undo{border:1px solid #DCD5C7;background:#fff;border-radius:999px;padding:.2rem .8rem;font-size:.8rem}
+.srd-pad{display:flex;justify-content:center;margin:.4rem 0}
+.srd-sb{position:relative;background:#5A3A22;border-radius:12px;touch-action:manipulation;user-select:none;-webkit-user-select:none;transition:box-shadow .15s}.srd-sb.good{box-shadow:0 0 0 4px #3D7A55}.srd-sb.bad{box-shadow:0 0 0 4px #B5432F}
+.srd-sb .in{position:absolute;background:#EFE6D6;border-radius:7px}.srd-sb .rod{position:absolute;width:3px;background:#B9A58A;border-radius:2px}.srd-sb .beam{position:absolute;height:6px;background:#5A3A22}.srd-sb .dot{position:absolute;width:5px;height:5px;border-radius:50%;background:#EFE6D6;z-index:1}
+.srd-sb .bd{position:absolute;border-radius:50%;background:#3A2A1E;transition:top .12s ease-out;cursor:pointer}.srd-sb.sm .bd{cursor:default}
+.srd-right{margin:.4rem 0}.srd-right .srd-lab{margin:.2rem 0}.srd-right>div:last-child{display:flex;justify-content:center}.srd-hint{font-size:.8rem;color:#6E665C;min-height:1.2em}
+.srd-row{margin-top:.6rem;display:flex;gap:.5rem;justify-content:center}.srd-undo{border:1px solid #DCD5C7;background:#fff;border-radius:999px;padding:.2rem .8rem;font-size:.8rem}
 .srd-own{display:flex;gap:.5rem;justify-content:center;margin-top:.8rem}.srd-btn{border:0;border-radius:12px;padding:.6rem 1.2rem;font-weight:800;font-size:1rem;color:#fff;background:#26221E}.srd-btn.ok{background:#3D7A55}.srd-btn.ng{background:#B5432F}
 .srd-res{border-radius:14px;padding:.7rem;margin:.6rem 0;color:#fff;display:flex;flex-direction:column;gap:.1rem}.srd-res.ok{background:#3D7A55}.srd-res.ng{background:#B5432F}.srd-res b{font-size:1.3rem}.srd-res span{font-size:1.1rem;font-weight:700;font-variant-numeric:tabular-nums}.srd-res small{opacity:.85}
-.srd-lab{font-size:.8rem;font-weight:800;color:#6E665C;margin:.8rem 0 .3rem}.srd-miss{max-width:420px;margin:0 auto}.srd-mi{display:flex;align-items:center;justify-content:space-between;gap:.6rem;border-bottom:1px dotted #DCD5C7;padding:.2rem .4rem}.srd-mi .q .srd-big{font-size:1.2rem}.srd-mi .q .srd-mit{font-size:.9rem;border-width:1px}.srd-mi .a{font-weight:800;color:#2F4F8A}
+.srd-lab{font-size:.8rem;font-weight:800;color:#6E665C;margin:.8rem 0 .3rem}.srd-miss{max-width:420px;margin:0 auto}.srd-mi{display:flex;align-items:center;justify-content:space-between;gap:.6rem;border-bottom:1px dotted #DCD5C7;padding:.2rem .4rem}.srd-mi .q .srd-big{font-size:1.2rem}.srd-mi .q .srd-mit{font-size:.9rem;border-width:1px}.srd-mi .a{width:48%;display:flex;justify-content:flex-end}
 .srd-hist{display:flex;align-items:flex-end;justify-content:center;gap:5px;height:70px}.srd-hist i{width:16px;border-radius:3px 3px 0 0;background:#3D7A55}.srd-hist i.ng{background:#B5432F}
 .srd-next{font-size:.8rem;color:#6E665C;margin-top:.9rem}`;
 async function srdSeed(){
@@ -1612,7 +1616,7 @@ A2.fixFromRecord = async items => { const fix = []; items.forEach(({ c, r }) => 
     fix.push(x); }); if (fix.length) await A2.save("cards", fix); return fix.length; };
 /* 記録が正:カードの状態が復習の記録と食い違っていたら、記録どおりに直す(全部の端末で自動に) */
 A2.healFromRecords = async () => { const au = A2.audit(); if (!au.bad.length) return 0; return await A2.fixFromRecord(au.bad); };
-A2.VER = "r6.25";
+A2.VER = "r6.26";
 window.A2 = A2;
 
 </script>
@@ -1620,7 +1624,7 @@ window.A2 = A2;
 /* ── app.js ── */
 /* Anki2 r1 — 画面。データは core.js の A2.S にある */
 "use strict";
-const APP_VERSION = "r6.25"; window.APP_VER_APP = APP_VERSION;
+const APP_VERSION = "r6.26"; window.APP_VER_APP = APP_VERSION;
 const $ = id => document.getElementById(id), esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const CATS = [ { id: "study", name: "学習系" }, { id: "regime", name: "体制系" }, { id: "culture", name: "教養系" } ];
 const FL = ["", "#D9534F", "#F0AD4E", "#5CB85C", "#5BC0DE", "#E87DB4", "#8FD3E8", "#9B7BD4"];
@@ -1928,12 +1932,14 @@ window.pycmd = window.bridgeCommand = function () {}; window.onUpdateHook = []; 
   var nd = function (d) { return rnd(Math.pow(10, d - 1), Math.pow(10, d) - 1); };
   var fmt = function (n) { return String(n).replace(/(?=(?:[0-9]{3})+$)(?!^)/g, ','); };
   var MINUS = '−', PLUS = '＋', TIMES = '×', DIVS = '÷';
+  // 数を、右端(一の位)にそろえた珠の並びに
+  function arr(v, R, U) { var a = []; for (var i = 0; i < R; i++) a.push(0); var t = String(v), r = U; for (var k = t.length - 1; k >= 0; k--, r--) a[r] = +t[k]; return a; }
   function items(L) {
     var out = [], i, d, n;
     if (L.kind === 'kata') {
       for (d = 0; d < 10; d++) for (n = 1; n < 10; n++) {
-        if (L === LV.kadd) out.push({ q: '<span class="srd-big">' + d + ' ' + PLUS + ' ' + n + '</span>', a: String(d + n) });
-        else { var top = d >= n ? d : 10 + d; out.push({ q: '<span class="srd-big">' + top + ' ' + MINUS + ' ' + n + '</span>', a: String(top - n) }); }
+        if (L === LV.kadd) out.push({ q: '<span class="srd-big">' + d + ' ' + PLUS + ' ' + n + '</span>', a: String(d + n), R: 2, U: 1, st: [0, d], en: arr(d + n, 2, 1), auto: 1 });
+        else { var top = d >= n ? d : 10 + d; out.push({ q: '<span class="srd-big">' + top + ' ' + MINUS + ' ' + n + '</span>', a: String(top - n), R: 2, U: 1, st: arr(top, 2, 1), en: arr(top - n, 2, 1), auto: 1 }); }
       }
       return shuffle(out);
     }
@@ -1941,15 +1947,42 @@ window.pycmd = window.bridgeCommand = function () {}; window.onUpdateHook = []; 
       if (L.kind === 'mitori') {
         var nums = [], tot = 0;
         for (var k = 0; k < L.k; k++) { var v = nd(L.d), minus = k > 0 && Math.random() < 0.3 && tot - v >= 0; tot += minus ? -v : v; nums.push(minus ? -v : v); }
-        out.push({ q: '<div class="srd-mit">' + nums.map(function (v, k) { return '<div><span class="sg">' + (v < 0 ? MINUS : k ? PLUS : '') + '</span>' + fmt(Math.abs(v)) + '</div>'; }).join('') + '</div>', a: fmt(tot) });
-      } else if (L.kind === 'mul') { var a = nd(L.a), b = nd(L.b); if (b === 1) b = rnd(2, 9); out.push({ q: '<span class="srd-big">' + fmt(a) + ' ' + TIMES + ' ' + fmt(b) + '</span>', a: fmt(a * b) }); }
+        var Rm = Math.max(String(Math.max.apply(null, nums.map(Math.abs).concat([tot]))).length, L.d + 1) + 2;
+        out.push({ q: '<div class="srd-mit">' + nums.map(function (v, k) { return '<div><span class="sg">' + (v < 0 ? MINUS : k ? PLUS : '') + '</span>' + fmt(Math.abs(v)) + '</div>'; }).join('') + '</div>', a: fmt(tot), R: Rm, U: Rm - 1, st: arr(0, Rm, Rm - 1), en: arr(tot, Rm, Rm - 1) });
+      } else if (L.kind === 'mul') { var a = nd(L.a), b = nd(L.b); if (b === 1) b = rnd(2, 9); var Rx = L.a + L.b + 2;
+        out.push({ q: '<span class="srd-big">' + fmt(a) + ' ' + TIMES + ' ' + fmt(b) + '</span>', a: fmt(a * b), R: Rx, U: Rx - 1, st: arr(0, Rx, Rx - 1), en: arr(a * b, Rx, Rx - 1) }); }
       else if (L.kind === 'div') {
         var dv, qt, dd, g = 0;
         do { dv = nd(L.b); if (L.b === 1) dv = rnd(2, 9); var lo = Math.ceil(Math.pow(10, L.a - 1) / dv), hi = Math.floor((Math.pow(10, L.a) - 1) / dv); qt = rnd(Math.max(lo, 2), hi); dd = dv * qt; g++; } while ((String(dd).length !== L.a || hi < 2) && g < 50);
-        out.push({ q: '<span class="srd-big">' + fmt(dd) + ' ' + DIVS + ' ' + fmt(dv) + '</span>', a: fmt(qt) });
+        var lb = String(dv).length, Rd = L.a + lb + 3, Ud = Rd - 1;
+        out.push({ q: '<span class="srd-big">' + fmt(dd) + ' ' + DIVS + ' ' + fmt(dv) + '</span>', a: fmt(qt), R: Rd, U: Ud, st: arr(dd, Rd, Ud), en: arr(qt, Rd, Ud - lb - 1), div: 1 });
       }
     }
     return out;
+  }
+  /* 指で弾くそろばん:一珠は押した珠から梁までを動かす、五珠は押すたびに入れる・払う */
+  function Pad(host, R, U, vals, onMove, small) {
+    var W = Math.min(host.clientWidth || 360, small ? 260 : 520), pad = 8, rw = (W - pad * 2) / R, bw = Math.min(rw * 0.86, 56), bh = Math.min(bw * 0.52, small ? 16 : 26), gap = 4;
+    var upH = bh * 2 + 8, loH = bh * 5 + 10, beamY = pad + upH, H = pad * 2 + upH + 6 + loH;
+    var el = document.createElement('div'); el.className = 'srd-sb' + (small ? ' sm' : ''); el.style.width = W + 'px'; el.style.height = H + 'px'; host.innerHTML = ''; host.appendChild(el);
+    var h = '<div class="in" style="left:' + (pad - 3) + 'px;top:' + (pad - 3) + 'px;width:' + (W - pad * 2 + 6) + 'px;height:' + (upH + 6 + loH + 6) + 'px"></div>';
+    for (var r = 0; r < R; r++) { var cx = pad + rw * (r + 0.5); h += '<div class="rod" style="left:' + (cx - 1.5) + 'px;top:' + (pad - 2) + 'px;height:' + (upH + 6 + loH + 4) + 'px"></div>'; if ((U - r) % 3 === 0) h += '<div class="dot" style="left:' + (cx - 2.5) + 'px;top:' + (beamY + 0.5) + 'px"></div>'; }
+    h += '<div class="beam" style="left:' + (pad - 3) + 'px;width:' + (W - pad * 2 + 6) + 'px;top:' + beamY + 'px"></div>';
+    el.innerHTML = h;
+    var B = [], v = vals.slice(), moves = 0;
+    var yOf = function (k, val) { if (k === 0) return val >= 5 ? beamY - bh - 1 : pad + 1; var on = (val % 5) >= k; return on ? beamY + 7 + (k - 1) * bh : beamY + 7 + k * bh + gap * 2 + 2; };
+    for (r = 0; r < R; r++) { var col = []; cx = pad + rw * (r + 0.5);
+      for (var k = 0; k < 5; k++) { var b = document.createElement('div'); b.className = 'bd'; b.style.left = (cx - bw / 2) + 'px'; b.style.width = bw + 'px'; b.style.height = bh + 'px'; b.setAttribute('data-r', r); b.setAttribute('data-k', k); el.appendChild(b); col.push(b); }
+      B.push(col); }
+    function draw(instant) { for (var r = 0; r < R; r++) for (var k = 0; k < 5; k++) { var b = B[r][k]; if (instant) b.style.transition = 'none'; b.style.top = yOf(k, v[r]) + 'px'; if (instant) { void b.offsetTop; b.style.transition = ''; } } }
+    draw(true);
+    if (onMove) el.addEventListener('pointerdown', function (e) {
+      var b = e.target.closest && e.target.closest('.bd'); if (!b) return; e.preventDefault();
+      var r = +b.getAttribute('data-r'), k = +b.getAttribute('data-k'), five = v[r] >= 5, ones = v[r] % 5;
+      if (k === 0) five = !five; else ones = ones >= k ? k - 1 : k;
+      var nv = (five ? 5 : 0) + ones; if (nv === v[r]) return; v[r] = nv; moves++; draw(false); onMove(v.slice(), moves);
+    });
+    return { get: function () { return v.slice(); }, set: function (a) { v = a.slice(); draw(true); }, el: el };
   }
   function limitOf(key, L, count) {
     var src = String(($('srdLim') || {}).innerHTML || '').replace(/<br[^>]*>/gi, ',').replace(/<[^>]*>/g, ' '), lines = src.split(/[,、;；]/), sec = 0;
@@ -1968,65 +2001,75 @@ window.pycmd = window.bridgeCommand = function () {}; window.onUpdateHook = []; 
       var CARD = window.A2CARD || {}, cid = CARD.id || 'card', back = !!CARD.back || !!window.__srdBack;
       if (back) { window.__srdBack = 0; var run = window.SRD_RUN; SRD.back(key, L, run && run.cid === cid ? run : null); return; }
       var IT = items(L), N = IT.length, LIM = limitOf(key, L, N), H = hist(key), best = H.length ? Math.min.apply(null, H.map(function (x) { return x.sec; })) : 0;
-      var queue = IT.map(function (_, i) { return i; }), pos = 0, shown = false, wrong = {}, missN = 0, t0 = 0, done = false, undo = [], tick = null;
+      var queue = IT.map(function (_, i) { return i; }), pos = 0, state = 'ask', wrong = {}, missN = 0, t0 = 0, done = false, undo = [], tick = null, pad = null, lockT = 0;
       box.innerHTML = '<div class="srd-top"><span class="srd-lv">' + L.name + '</span><span class="srd-how">' + how + '</span><span class="srd-pos" id="srdPos"></span></div>'
         + '<div class="srd-tbar"><i id="srdT"></i><b id="srdBest"></b></div><div class="srd-time"><span id="srdSec">0</span> / ' + LIM + 's' + (best ? '<small>　自己ベスト ' + best + 's</small>' : '') + '</div>'
-        + '<div class="srd-q" id="srdQ"></div><div class="srd-a" id="srdA"></div>'
-        + '<div class="srd-hint" id="srdHint"></div>'
-        + '<div class="srd-row"><button type="button" class="srd-undo" id="srdUndo" hidden>↶ 1つ戻す</button></div>'
+        + '<div class="srd-q" id="srdQ"></div><div class="srd-pad" id="srdPad"></div>'
+        + '<div class="srd-hint" id="srdHint"></div><div class="srd-right" id="srdRight" hidden></div>'
+        + '<div class="srd-row"><button type="button" class="srd-undo" id="srdReset">⟲ 置き直す</button><button type="button" class="srd-undo" id="srdUndo" hidden>↶ 1つ戻す</button></div>'
         + '<div class="srd-own" id="srdOwn"></div>';
       if (best) $('srdBest').style.left = Math.min(100, best / LIM * 100) + '%'; else $('srdBest').hidden = true;
       var el = function () { return t0 ? (Date.now() - t0) / 1000 : 0; };
       var bar = function (l) { if (BAR()) { try { a2.bar(l); } catch (e) {} } };
-      function setBar() { if (done) return; if (!shown) bar([{ id: 'show', label: '答えを見る', kind: 'main' }]); else bar([{ id: 'ok', label: '⭕ 合っていた', kind: 'ok' }, { id: 'ng', label: '❌ ちがった', kind: 'ng' }]);
-        var own = $('srdOwn'); if (BAR()) { own.innerHTML = ''; return; }
-        own.innerHTML = !shown ? '<button type="button" class="srd-btn main" data-srd="show">答えを見る</button>' : '<button type="button" class="srd-btn ng" data-srd="ng">❌ ちがった</button><button type="button" class="srd-btn ok" data-srd="ok">⭕ 合っていた</button>'; }
+      var same = function (a, b) { return a.join() === b.join(); };
+      function setBar() { if (done) return; var it = IT[queue[pos]], l;
+        if (state === 'ask') l = it.auto ? [{ id: 'give', label: '分からない', kind: 'ng' }] : [{ id: 'check', label: '答え合わせ', kind: 'main' }, { id: 'give', label: '分からない', kind: 'ng' }];
+        else l = [{ id: 'next', label: '次へ', kind: 'main' }];
+        bar(l); var own = $('srdOwn'); if (BAR()) { own.innerHTML = ''; return; }
+        own.innerHTML = l.map(function (x) { return '<button type="button" class="srd-btn ' + (x.kind === 'ng' ? 'ng' : 'main') + '" data-srd="' + x.id + '">' + x.label + '</button>'; }).join(''); }
       function draw() {
-        var it = IT[queue[pos]], left = queue.length - pos;
-        $('srdPos').textContent = (pos + 1) + ' / ' + queue.length + (missN ? '（やり直し ' + (queue.length - N) + '）' : '');
-        $('srdQ').innerHTML = it.q; $('srdA').innerHTML = shown ? '<span>' + it.a + '</span>' : '';
-        $('srdA').className = 'srd-a' + (shown ? ' on' : '');
-        $('srdHint').textContent = pos === 0 && !shown && !undo.length ? (how === '暗算' ? '頭の中の珠で計算して、答えを言ってから「答えを見る」' : 'そろばんで弾いて、答えを言ってから「答えを見る」') : '';
+        var it = IT[queue[pos]];
+        $('srdPos').textContent = (pos + 1) + ' / ' + queue.length + (queue.length > N ? '（やり直し ' + (queue.length - N) + '）' : '');
+        $('srdQ').innerHTML = it.q; $('srdRight').hidden = true; $('srdRight').innerHTML = '';
+        pad = Pad($('srdPad'), it.R, it.U, it.st, onMove);
+        $('srdHint').textContent = it.auto ? (how === '暗算' ? '頭で計算して、答えの珠にする(合えば次へ進む)' : '珠を動かして足す・引く(合えば次へ進む)')
+          : it.div ? '商を左に立てて引いていく。商だけが残ったら「答え合わせ」' : '右端が一の位。答えの珠にしたら「答え合わせ」';
         $('srdUndo').hidden = !undo.length; setBar();
       }
-      function ticker() { var s = el(); $('srdSec').textContent = Math.floor(s); var p = Math.min(100, s / LIM * 100); $('srdT').style.width = p + '%'; $('srdT').className = s > LIM ? 'over' : ''; }
-      var lockT = 0;
+      function onMove(v) { if (done || state !== 'ask') return; var it = IT[queue[pos]]; if (it.auto && same(v, it.en)) judge(true); }
+      function judge(ok) {
+        if (done || state !== 'ask' || Date.now() < lockT) return; var ix = queue[pos], it = IT[ix];
+        undo.push({ pos: pos, qlen: queue.length, missN: missN, w: Object.assign({}, wrong) });
+        if (ok) { pad.el.classList.add('good'); lockT = Date.now() + 150; setTimeout(nextQ, 260); return; }
+        queue.push(ix); missN++; wrong[ix] = (wrong[ix] || 0) + 1; state = 'shown'; pad.el.classList.add('bad');
+        $('srdRight').hidden = false; $('srdRight').innerHTML = '<div class="srd-lab">正しい珠</div><div id="srdRightPad"></div>'; Pad($('srdRightPad'), it.R, it.U, it.en, null, true);
+        lockT = Date.now() + 250; setBar();
+      }
+      function nextQ() { pos++; state = 'ask'; if (pos >= queue.length) { finish(); return; } draw(); }
       function act(id) {
-        if (done || Date.now() < lockT) return;
-        if (id === 'show' && !shown) { shown = true; lockT = Date.now() + 200; draw(); return; }
-        if ((id === 'ok' || id === 'ng') && shown) {
-          undo.push({ pos: pos, qlen: queue.length, missN: missN, w: Object.assign({}, wrong) });
-          if (id === 'ng') { var ix = queue[pos]; queue.push(ix); missN++; wrong[ix] = (wrong[ix] || 0) + 1; }
-          pos++; shown = false; lockT = Date.now() + 200;
-          if (pos >= queue.length) { finish(); return; }
-          draw(); return; }
+        if (done || Date.now() < lockT) return; var it = IT[queue[pos]];
+        if (state === 'ask' && id === 'check' && !it.auto) { judge(same(pad.get(), it.en)); return; }
+        if (state === 'ask' && id === 'give') { judge(false); return; }
+        if (state === 'shown' && id === 'next') { lockT = Date.now() + 150; nextQ(); return; }
         setBar();
       }
       function finish() {
         done = true; clearInterval(tick); var sec = Math.round(el() * 10) / 10, ok = sec <= LIM;
         var g = !ok ? 1 : sec <= LIM * 0.7 ? 4 : 3;
-        var miss = Object.keys(wrong).map(function (k) { return { q: IT[k].q, a: IT[k].a, n: wrong[k] }; });
+        var miss = Object.keys(wrong).map(function (k) { return { q: IT[k].q, it: IT[k], n: wrong[k] }; });
         window.SRD_RUN = { cid: cid, key: key, sec: sec, lim: LIM, ok: ok, n: N, missN: missN, miss: miss, best: best, how: how };
         if (window.a2) { try { a2.record({ sr: 1, lv: key, sec: sec, lim: LIM, n: N, miss: missN }); a2.setTime(sec); a2.suggest(g); } catch (e) {} }
-        $('srdQ').innerHTML = '<span class="srd-big ' + (ok ? 'ok' : 'ng') + '">' + (ok ? '◯ ' : '× ') + sec + 's</span>'; $('srdA').innerHTML = ''; $('srdHint').textContent = ok ? '制限時間内' : '制限時間オーバー';
-        $('srdUndo').hidden = true; bar([{ id: 'flip', label: '結果へ', kind: 'main' }]); $('srdOwn').innerHTML = '';
+        $('srdQ').innerHTML = '<span class="srd-big ' + (ok ? 'ok' : 'ng') + '">' + (ok ? '◯ ' : '× ') + sec + 's</span>'; $('srdPad').innerHTML = ''; $('srdRight').hidden = true; $('srdHint').textContent = ok ? '制限時間内' : '制限時間オーバー';
+        $('srdUndo').hidden = true; $('srdReset').hidden = true; bar([{ id: 'flip', label: '結果へ', kind: 'main' }]); $('srdOwn').innerHTML = '';
         setTimeout(function () { try { a2.flip(); } catch (e) {} }, 900);
       }
-      $('srdUndo').addEventListener('click', function () { if (done || !undo.length) return; var u = undo.pop(); pos = u.pos; queue.length = u.qlen; missN = u.missN; wrong = u.w; shown = true; draw(); });
+      $('srdUndo').addEventListener('click', function () { if (done || !undo.length) return; var u = undo.pop(); pos = u.pos; queue.length = u.qlen; missN = u.missN; wrong = u.w; state = 'ask'; draw(); });
+      $('srdReset').addEventListener('click', function () { if (done || state !== 'ask') return; pad.set(IT[queue[pos]].st); });
       box.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-srd]'); if (b) act(b.getAttribute('data-srd')); });
       if (BAR()) a2.onBar(function (id) { if (done) { if (id === 'flip') { try { a2.flip(); } catch (e) {} } return; } act(id); });
-      t0 = Date.now(); tick = setInterval(ticker, 200); draw();
+      t0 = Date.now(); tick = setInterval(function () { var s = el(); $('srdSec').textContent = Math.floor(s); $('srdT').style.width = Math.min(100, s / LIM * 100) + '%'; $('srdT').className = s > LIM ? 'over' : ''; }, 200);
+      draw();
     },
     back: function (key, L, run) {
       var bk = $('srdBack'); if (!bk) return; var H = hist(key), idx = ORDER.indexOf(key), nx = LV[ORDER[idx + 1]];
       var h = '';
       if (run) h += '<div class="srd-res ' + (run.ok ? 'ok' : 'ng') + '"><b>' + (run.ok ? '◯ 制限時間内' : '× 制限時間オーバー') + '</b><span>' + run.sec + 's / ' + run.lim + 's' + (run.best && run.sec < run.best ? '　自己ベスト更新' : '') + '</span><small>' + run.n + '問・やり直し ' + run.missN + '回</small></div>'
-        + (run.miss.length ? '<div class="srd-miss"><div class="srd-lab">まちがえた問題</div>' + run.miss.map(function (m) { return '<div class="srd-mi"><span class="q">' + m.q + '</span><span class="a">' + m.a + '</span>' + (m.n > 1 ? '<small>×' + m.n + '</small>' : '') + '</div>'; }).join('') + '</div>' : '<div class="srd-lab">まちがいなし</div>');
+        + (run.miss.length ? '<div class="srd-miss"><div class="srd-lab">まちがえた問題(正しい珠)</div>' + run.miss.map(function (m, i) { return '<div class="srd-mi"><span class="q">' + m.q + (m.n > 1 ? '<small>×' + m.n + '</small>' : '') + '</span><span class="a" id="srdMiss' + i + '"></span></div>'; }).join('') + '</div>' : '<div class="srd-lab">まちがいなし</div>');
       var last = H.slice(-8);
       if (last.length) { var mx = Math.max.apply(null, last.map(function (x) { return Math.max(x.sec, x.lim || 0); })) || 1;
         h += '<div class="srd-lab">これまで(新しい順に右へ)</div><div class="srd-hist">' + last.map(function (x) { return '<i class="' + (x.sec <= (x.lim || 1e9) ? 'ok' : 'ng') + '" style="height:' + Math.max(8, x.sec / mx * 100) + '%" title="' + x.sec + 's"></i>'; }).join('') + '</div>'; }
       h += '<div class="srd-next">' + (nx ? '制限時間内で「正解」を続けて、このカードが復習に入ると、次の段「' + nx.name + '」が出る' : 'これが最後の段') + '</div>';
-      bk.innerHTML = h;
+      bk.innerHTML = h; if (run) run.miss.forEach(function (m, i) { var e = $('srdMiss' + i); if (e) Pad(e, m.it.R, m.it.U, m.it.en, null, true); });
     }
   };
 })();
@@ -4286,7 +4329,7 @@ if (document.readyState === "complete") boot1(); else { document.addEventListene
 /* ── exercise.js ── */
 /* Anki2 演習 — 材料(問題集・ばらの問題)・解法の地図・結果・画面いっぱいの演習。データは分野ごとに A2.S.exsub */
 "use strict";
-window.APP_VER_EX = "r6.25";
+window.APP_VER_EX = "r6.26";
 const EXK = [ ["常に", "常に意識", "読んでいるあいだ、ずっと意識すること"], ["もし", "もし〜なら", "何かに出会ったら、こうする"], ["型", "問題の型", "この型の問題が出たら、こう解く"], ["手順", "手順", "この順番で進める"] ];
 let EXV = { fview: "flow", fopen: [], flink: null, fsx: {}, sub: null, tab: "材料", area: null, kind: "常に", mat: null, run: null, mopen: {}, mstep: {}, adding: false };
 /* r5.17 お試し:EXV.trial = { sid, doc(写し), subj?, ent? } のあいだは、その分野の記録を写しに向ける。写しは保存しない */
@@ -6299,7 +6342,7 @@ document.addEventListener("input", e => { const t = e.target; if (!V.sheet) retu
    ・変わった分のファイルがたまったら、どれかの端末が全体のファイル(sync/notes/… など)にまとめ直し、古いものを片づける
    ・記録は1件ずつ見比べて、新しいほうを残す。消した印も伝える。復習の記録は足すだけ */
 "use strict";
-window.APP_VER_SYNC = "r6.25";
+window.APP_VER_SYNC = "r6.26";
 const SYNC = { busy: false, err: "", last: 0, timer: null, note: "", again: false, p: null };
 const STORES_SYNC = ["notetypes", "decks", "subjects", "stages", "notes", "cards", "revlog", "exsub", "memos", "wh", "cfg"];   // 先に入れ物(ノートタイプ・デッキ)、次にノート、それからカードと記録
 const conn = () => A2.S.meta.conn || null;
