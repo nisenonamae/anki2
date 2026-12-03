@@ -1633,7 +1633,7 @@ A2.fixFromRecord = async items => { const fix = []; items.forEach(({ c, r }) => 
     fix.push(x); }); if (fix.length) await A2.save("cards", fix); return fix.length; };
 /* 記録が正:カードの状態が復習の記録と食い違っていたら、記録どおりに直す(全部の端末で自動に) */
 A2.healFromRecords = async () => { const au = A2.audit(); if (!au.bad.length) return 0; return await A2.fixFromRecord(au.bad); };
-A2.VER = "r6.30";
+A2.VER = "r6.31";
 window.A2 = A2;
 
 </script>
@@ -1641,7 +1641,7 @@ window.A2 = A2;
 /* ── app.js ── */
 /* Anki2 r1 — 画面。データは core.js の A2.S にある */
 "use strict";
-const APP_VERSION = "r6.30"; window.APP_VER_APP = APP_VERSION;
+const APP_VERSION = "r6.31"; window.APP_VER_APP = APP_VERSION;
 const $ = id => document.getElementById(id), esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const CATS = [ { id: "study", name: "学習系" }, { id: "regime", name: "体制系" }, { id: "culture", name: "教養系" } ];
 const FL = ["", "#D9534F", "#F0AD4E", "#5CB85C", "#5BC0DE", "#E87DB4", "#8FD3E8", "#9B7BD4"];
@@ -1970,8 +1970,8 @@ window.pycmd = window.bridgeCommand = function () {}; window.onUpdateHook = []; 
     var out = [], i, d, n;
     if (L.kind === 'kata') {
       for (d = 0; d < 10; d++) for (n = 1; n < 10; n++) {
-        if (L === LV.kadd) out.push({ q: '<span class="srd-big">' + d + ' ' + PLUS + ' ' + n + '</span>', a: String(d + n), R: 2, U: 1, st: [0, d], en: arr(d + n, 2, 1), auto: 1 });
-        else { var top = d >= n ? d : 10 + d; out.push({ q: '<span class="srd-big">' + top + ' ' + MINUS + ' ' + n + '</span>', a: String(top - n), R: 2, U: 1, st: arr(top, 2, 1), en: arr(top - n, 2, 1), auto: 1 }); }
+        if (L === LV.kadd) out.push({ q: '<span class="srd-big">' + d + ' ' + PLUS + ' ' + n + '</span>', a: String(d + n), R: 2, U: 1, st: [0, d], en: arr(d + n, 2, 1), auto: 1, op: '<span class="srd-big">' + PLUS + ' ' + n + '</span>' });
+        else { var top = d >= n ? d : 10 + d; out.push({ q: '<span class="srd-big">' + top + ' ' + MINUS + ' ' + n + '</span>', a: String(top - n), R: 2, U: 1, st: arr(top, 2, 1), en: arr(top - n, 2, 1), auto: 1, op: '<span class="srd-big">' + MINUS + ' ' + n + '</span>' }); }
       }
       return shuffle(out);
     }
@@ -1979,7 +1979,7 @@ window.pycmd = window.bridgeCommand = function () {}; window.onUpdateHook = []; 
     for (i = 0; i < L.n; i++) {
       if (L.kind === 'add' || L.kind === 'sub') { var x = nd(L.d), y = nd(L.d); if (L.kind === 'sub' && y > x) { var t2 = x; x = y; y = t2; } if (L.kind === 'sub' && x === y) y = Math.max(1, y - 1);
         var res = L.kind === 'add' ? x + y : x - y, Ra = L.d + 3;
-        out.push({ q: '<span class="srd-big">' + fmt(x) + ' ' + (L.kind === 'add' ? PLUS : MINUS) + ' ' + fmt(y) + '</span>', a: fmt(res), R: Ra, U: Ra - 1, st: arr(x, Ra, Ra - 1), en: arr(res, Ra, Ra - 1), auto: 1 }); continue; }
+        out.push({ q: '<span class="srd-big">' + fmt(x) + ' ' + (L.kind === 'add' ? PLUS : MINUS) + ' ' + fmt(y) + '</span>', a: fmt(res), R: Ra, U: Ra - 1, st: arr(x, Ra, Ra - 1), en: arr(res, Ra, Ra - 1), auto: 1, op: '<span class="srd-big">' + (L.kind === 'add' ? PLUS : MINUS) + ' ' + fmt(y) + '</span>' }); continue; }
       if (L.kind === 'kdiv') { var bb = rnd(2, 9), xy = rnd(10, 10 * bb - 1), qq = Math.floor(xy / bb), rr = xy % bb, Rk = 5;
         out.push({ q: '<span class="srd-big">' + xy + ' ' + DIVS + ' ' + bb + '</span>', a: qq + (rr ? ' あまり ' + rr : ''), R: Rk, U: Rk - 1, st: arr(xy, Rk, Rk - 1), en: arr(qq * 100 + rr, Rk, Rk - 1), div: 1 }); continue; }
       if (L.kind === 'mitori') {
@@ -2060,7 +2060,8 @@ window.pycmd = window.bridgeCommand = function () {}; window.onUpdateHook = []; 
       function draw() {
         var it = IT[queue[pos]];
         $('srdPos').textContent = (pos + 1) + ' / ' + queue.length + (queue.length > N ? '（やり直し ' + (queue.length - N) + '）' : '');
-        $('srdQ').innerHTML = it.q; $('srdRight').hidden = true; $('srdRight').innerHTML = '';
+        $('srdQ').innerHTML = !MENTAL && it.op ? it.op : it.q; $('srdRight').hidden = true;   // 珠に置いてある数は書かない。する操作(＋9)だけを見て、今の珠の形から動かす
+        $('srdRight').innerHTML = '';
         think = MENTAL;
         if (think) { $('srdPad').innerHTML = '<div class="srd-think">頭の中の珠で計算する</div>'; pad = null; } else pad = Pad($('srdPad'), it.R, it.U, it.st, onMove);
         $('srdHint').textContent = MENTAL ? '計算できたら「答えを置く」(↓)。空のそろばんに答えの珠を置く(合えば次へ進む)' : it.auto ? '珠を動かして計算する(合えば次へ進む)'
@@ -4373,7 +4374,7 @@ if (document.readyState === "complete") boot1(); else { document.addEventListene
 /* ── exercise.js ── */
 /* Anki2 演習 — 材料(問題集・ばらの問題)・解法の地図・結果・画面いっぱいの演習。データは分野ごとに A2.S.exsub */
 "use strict";
-window.APP_VER_EX = "r6.30";
+window.APP_VER_EX = "r6.31";
 const EXK = [ ["常に", "常に意識", "読んでいるあいだ、ずっと意識すること"], ["もし", "もし〜なら", "何かに出会ったら、こうする"], ["型", "問題の型", "この型の問題が出たら、こう解く"], ["手順", "手順", "この順番で進める"] ];
 let EXV = { fview: "flow", fopen: [], flink: null, fsx: {}, sub: null, tab: "材料", area: null, kind: "常に", mat: null, run: null, mopen: {}, mstep: {}, adding: false };
 /* r5.17 お試し:EXV.trial = { sid, doc(写し), subj?, ent? } のあいだは、その分野の記録を写しに向ける。写しは保存しない */
@@ -6386,7 +6387,7 @@ document.addEventListener("input", e => { const t = e.target; if (!V.sheet) retu
    ・変わった分のファイルがたまったら、どれかの端末が全体のファイル(sync/notes/… など)にまとめ直し、古いものを片づける
    ・記録は1件ずつ見比べて、新しいほうを残す。消した印も伝える。復習の記録は足すだけ */
 "use strict";
-window.APP_VER_SYNC = "r6.30";
+window.APP_VER_SYNC = "r6.31";
 const SYNC = { busy: false, err: "", last: 0, timer: null, note: "", again: false, p: null };
 const STORES_SYNC = ["notetypes", "decks", "subjects", "stages", "notes", "cards", "revlog", "exsub", "memos", "wh", "cfg"];   // 先に入れ物(ノートタイプ・デッキ)、次にノート、それからカードと記録
 const conn = () => A2.S.meta.conn || null;
