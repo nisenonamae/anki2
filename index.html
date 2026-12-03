@@ -1322,7 +1322,7 @@ A2.waitIdx = () => { const key = A2.S.cards.size + ":" + A2.S.notes.size + ":" +
   return A2._wi = { key, t: now, byNote, heads, allRev, any, memo: new Map() }; };
 /* r6.25 そろばん:段ごとのカード(全部言えるまで・制限時間)。id は決めておく(2つの端末で同時に入っても1つにまとまる) */
 // 段は5つの道(＋ − × ÷ 見取り)。番号(ord)は前の版のまま後ろに足す。pre の段が全部「復習」に入るまで、その段は新規に出ない
-const SRD_VER = 3, SRD_LV = [["kadd", "＋1 足し算の型", []], ["ksub", "−1 引き算の型", []], ["m1", "見1 見取り 1桁", ["kadd", "ksub"]], ["m2", "見2 見取り 2桁", ["m1"]], ["x21", "×2 かけ算 2桁×1桁", ["k99"]], ["w21", "÷2 わり算 2桁÷1桁", ["kdiv"]],
+const SRD_VER = 4, SRD_LV = [["kadd", "＋1 足し算の型", []], ["ksub", "−1 引き算の型", []], ["m1", "見1 見取り 1桁", ["kadd", "ksub"]], ["m2", "見2 見取り 2桁", ["m1"]], ["x21", "×2 かけ算 2桁×1桁", ["k99"]], ["w21", "÷2 わり算 2桁÷1桁", ["kdiv"]],
   ["m3", "見3 見取り 3桁", ["m2"]], ["x22", "×3 かけ算 2桁×2桁", ["x21"]], ["w31", "÷3 わり算 3桁÷1桁", ["w21"]], ["x32", "×4 かけ算 3桁×2桁", ["x22"]], ["w42", "÷4 わり算 4桁÷2桁", ["w31"]], ["m4", "見4 見取り 4桁10口", ["m3"]],
   ["a2", "＋2 足し算 2桁", ["kadd"]], ["a3", "＋3 足し算 3桁", ["a2"]], ["s2", "−2 引き算 2桁", ["ksub"]], ["s3", "−3 引き算 3桁", ["s2"]], ["k99", "×1 九九の型", []], ["kdiv", "÷1 割り算の型", []]];
 const SRD_CSS = `.card{font-family:"M PLUS Rounded 1c","Hiragino Sans","Noto Sans CJK JP",sans-serif;text-align:center}
@@ -1341,7 +1341,10 @@ const SRD_CSS = `.card{font-family:"M PLUS Rounded 1c","Hiragino Sans","Noto San
 .srd-res{border-radius:14px;padding:.7rem;margin:.6rem 0;color:#fff;display:flex;flex-direction:column;gap:.1rem}.srd-res.ok{background:#3D7A55}.srd-res.ng{background:#B5432F}.srd-res b{font-size:1.3rem}.srd-res span{font-size:1.1rem;font-weight:700;font-variant-numeric:tabular-nums}.srd-res small{opacity:.85}
 .srd-lab{font-size:.8rem;font-weight:800;color:#6E665C;margin:.8rem 0 .3rem}.srd-miss{max-width:420px;margin:0 auto}.srd-mi{display:flex;align-items:center;justify-content:space-between;gap:.6rem;border-bottom:1px dotted #DCD5C7;padding:.2rem .4rem}.srd-mi .q .srd-big{font-size:1.2rem}.srd-mi .q .srd-mit{font-size:.9rem;border-width:1px}.srd-mi .a{width:48%;display:flex;justify-content:flex-end}
 .srd-hist{display:flex;align-items:flex-end;justify-content:center;gap:5px;height:70px}.srd-hist i{width:16px;border-radius:3px 3px 0 0;background:#3D7A55}.srd-hist i.ng{background:#B5432F}
-.srd-next{font-size:.8rem;color:#6E665C;margin-top:.9rem}`;
+.srd-next{font-size:.8rem;color:#6E665C;margin-top:.9rem}
+.srd-mid{display:block}
+@media (max-height:640px){.srd-tbar{margin:.35rem auto .1rem}.srd-q{margin:.5rem 0 .2rem;min-height:3.2rem}.srd-big{font-size:2.4rem}.srd-pad{margin:.2rem 0}.srd-row{margin-top:.3rem}.srd-hint{font-size:.72rem}}
+@media (max-height:640px) and (min-aspect-ratio:5/4){.srd-mid{display:flex;align-items:center;justify-content:center;gap:2.2rem;margin-top:.3rem}.srd-mid .srd-q{margin:0;min-width:8rem}.srd-mid .srd-right{margin:0}.srd-big{font-size:3rem}}`;
 async function srdSeed(){
   const tm = SRD_LV.map((L, i) => ({ name: L[1], q: '<div class="srd" id="srd" data-lv="' + L[0] + '" data-how="{{やり方}}"></div><div id="srdLim" style="display:none">{{制限時間}}</div><script>window.SRD&&SRD.run();<\/script>', a: '<script>window.__srdBack=1;<\/script>{{FrontSide}}<div id="srdBack"></div>' }));
   let nt = A2.S.notetypes.get("ntSoroban");
@@ -1633,7 +1636,7 @@ A2.fixFromRecord = async items => { const fix = []; items.forEach(({ c, r }) => 
     fix.push(x); }); if (fix.length) await A2.save("cards", fix); return fix.length; };
 /* 記録が正:カードの状態が復習の記録と食い違っていたら、記録どおりに直す(全部の端末で自動に) */
 A2.healFromRecords = async () => { const au = A2.audit(); if (!au.bad.length) return 0; return await A2.fixFromRecord(au.bad); };
-A2.VER = "r6.31";
+A2.VER = "r6.32";
 window.A2 = A2;
 
 </script>
@@ -1641,7 +1644,7 @@ window.A2 = A2;
 /* ── app.js ── */
 /* Anki2 r1 — 画面。データは core.js の A2.S にある */
 "use strict";
-const APP_VERSION = "r6.31"; window.APP_VER_APP = APP_VERSION;
+const APP_VERSION = "r6.32"; window.APP_VER_APP = APP_VERSION;
 const $ = id => document.getElementById(id), esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const CATS = [ { id: "study", name: "学習系" }, { id: "regime", name: "体制系" }, { id: "culture", name: "教養系" } ];
 const FL = ["", "#D9534F", "#F0AD4E", "#5CB85C", "#5BC0DE", "#E87DB4", "#8FD3E8", "#9B7BD4"];
@@ -1999,8 +2002,15 @@ window.pycmd = window.bridgeCommand = function () {}; window.onUpdateHook = []; 
     return out;
   }
   /* 指で弾くそろばん:一珠は押した珠から梁までを動かす、五珠は押すたびに入れる・払う */
+  function fitH(host) { var fe = null; try { fe = window.frameElement; } catch (x) {} if (!fe || fe.id !== 'rv-frame') return 0;   // 高さが決まっている復習の画面だけ(中身に合わせて伸びる枠では合わせない)
+    var vh = document.documentElement.clientHeight || window.innerHeight || 0; if (!vh) return 0; var top = host.getBoundingClientRect().top + (window.scrollY || 0), below = 0;
+    ['srdHint', 'srdOwn'].forEach(function (id) { var e = document.getElementById(id); if (e) below += e.offsetHeight + 6; }); var row = document.querySelector('.srd-row'); if (row) below += row.offsetHeight + 8;
+    var mid = host.parentNode; if (mid && getComputedStyle(mid).display === 'flex') { top = mid.getBoundingClientRect().top + (window.scrollY || 0); }
+    var h = vh - top - below - 14; return h > 80 ? h : 0; }
   function Pad(host, R, U, vals, onMove, small) {
-    var W0 = Math.min(host.clientWidth || 360, small ? 260 : 520), pad = 8, rw = Math.min((W0 - pad * 2) / R, small ? 34 : 58), W = rw * R + pad * 2, bw = rw * 0.9, bh = Math.min(bw * 0.52, small ? 16 : 26), gap = 4;
+    var W0 = Math.min(small ? Math.max(host.clientWidth || 0, R * 26 + 16) : (host.clientWidth || 360), small ? 260 : 520), pad = 8, rw = Math.min((W0 - pad * 2) / R, small ? 34 : 58);
+    if (!small) { var hMax = fitH(host); if (hMax) rw = Math.min(rw, Math.max(12, (hMax - 40) / 7) / 0.468); }   // 画面の高さに収まる大きさにする(Chromebook など横長の画面でスクロールしなくていいように)
+    var W = rw * R + pad * 2, bw = rw * 0.9, bh = Math.min(bw * 0.52, small ? 16 : 26), gap = 4;
     var upH = bh * 2 + 8, loH = bh * 5 + 10, beamY = pad + upH, H = pad * 2 + upH + 6 + loH;
     var el = document.createElement('div'); el.className = 'srd-sb' + (small ? ' sm' : ''); el.style.width = W + 'px'; el.style.height = H + 'px'; host.innerHTML = ''; host.appendChild(el);
     var h = '<div class="in" style="left:' + (pad - 3) + 'px;top:' + (pad - 3) + 'px;width:' + (W - pad * 2 + 6) + 'px;height:' + (upH + 6 + loH + 6) + 'px"></div>';
@@ -2043,8 +2053,8 @@ window.pycmd = window.bridgeCommand = function () {}; window.onUpdateHook = []; 
       var queue = IT.map(function (_, i) { return i; }), pos = 0, state = 'ask', think = false, wrong = {}, missN = 0, t0 = 0, done = false, undo = [], tick = null, pad = null, lockT = 0;
       box.innerHTML = '<div class="srd-top"><span class="srd-lv">' + L.name + '</span><span class="srd-how">' + how + '</span><span class="srd-pos" id="srdPos"></span></div>'
         + '<div class="srd-tbar"><i id="srdT"></i><b id="srdBest"></b></div><div class="srd-time"><span id="srdSec">0</span> / ' + LIM + 's' + (best ? '<small>　自己ベスト ' + best + 's</small>' : '') + '</div>'
-        + '<div class="srd-q" id="srdQ"></div><div class="srd-pad" id="srdPad"></div>'
-        + '<div class="srd-hint" id="srdHint"></div><div class="srd-right" id="srdRight" hidden></div>'
+        + '<div class="srd-mid"><div class="srd-q" id="srdQ"></div><div class="srd-pad" id="srdPad"></div><div class="srd-right" id="srdRight" hidden></div></div>'
+        + '<div class="srd-hint" id="srdHint"></div>'
         + '<div class="srd-row"><button type="button" class="srd-undo" id="srdReset">⟲ 置き直す</button><button type="button" class="srd-undo" id="srdUndo" hidden>↶ 1つ戻す</button></div>'
         + '<div class="srd-own" id="srdOwn"></div>';
       if (best) $('srdBest').style.left = Math.min(100, best / LIM * 100) + '%'; else $('srdBest').hidden = true;
@@ -2063,11 +2073,12 @@ window.pycmd = window.bridgeCommand = function () {}; window.onUpdateHook = []; 
         $('srdQ').innerHTML = !MENTAL && it.op ? it.op : it.q; $('srdRight').hidden = true;   // 珠に置いてある数は書かない。する操作(＋9)だけを見て、今の珠の形から動かす
         $('srdRight').innerHTML = '';
         think = MENTAL;
-        if (think) { $('srdPad').innerHTML = '<div class="srd-think">頭の中の珠で計算する</div>'; pad = null; } else pad = Pad($('srdPad'), it.R, it.U, it.st, onMove);
         $('srdHint').textContent = MENTAL ? '計算できたら「答えを置く」(↓)。空のそろばんに答えの珠を置く(合えば次へ進む)' : it.auto ? '珠を動かして計算する(合えば次へ進む)'
           : it.div ? '商を左に立てて引いていく。商だけが残ったら「答え合わせ」' : '右端が一の位。答えの珠にしたら「答え合わせ」';
+        if (think) { $('srdPad').innerHTML = '<div class="srd-think">頭の中の珠で計算する</div>'; pad = null; } else pad = Pad($('srdPad'), it.R, it.U, it.st, onMove);
         $('srdUndo').hidden = !undo.length; setBar();
       }
+      var rsT = 0; window.addEventListener('resize', function () { clearTimeout(rsT); rsT = setTimeout(function () { if (done || !pad || !pad.el.isConnected || pad.el.closest('#srdRightPad')) return; var it = IT[queue[pos]]; if (!it) return; var cls = pad.el.className; pad = Pad($('srdPad'), it.R, it.U, pad.get(), onMove); pad.el.className = cls; }, 150); });
       function onMove(v) { if (done || state !== 'ask') return; var it = IT[queue[pos]]; if (it.auto && same(v, it.en)) judge(true); }
       function judge(ok) {
         if (done || state !== 'ask' || Date.now() < lockT) return; var ix = queue[pos], it = IT[ix];
@@ -4374,7 +4385,7 @@ if (document.readyState === "complete") boot1(); else { document.addEventListene
 /* ── exercise.js ── */
 /* Anki2 演習 — 材料(問題集・ばらの問題)・解法の地図・結果・画面いっぱいの演習。データは分野ごとに A2.S.exsub */
 "use strict";
-window.APP_VER_EX = "r6.31";
+window.APP_VER_EX = "r6.32";
 const EXK = [ ["常に", "常に意識", "読んでいるあいだ、ずっと意識すること"], ["もし", "もし〜なら", "何かに出会ったら、こうする"], ["型", "問題の型", "この型の問題が出たら、こう解く"], ["手順", "手順", "この順番で進める"] ];
 let EXV = { fview: "flow", fopen: [], flink: null, fsx: {}, sub: null, tab: "材料", area: null, kind: "常に", mat: null, run: null, mopen: {}, mstep: {}, adding: false };
 /* r5.17 お試し:EXV.trial = { sid, doc(写し), subj?, ent? } のあいだは、その分野の記録を写しに向ける。写しは保存しない */
@@ -6387,7 +6398,7 @@ document.addEventListener("input", e => { const t = e.target; if (!V.sheet) retu
    ・変わった分のファイルがたまったら、どれかの端末が全体のファイル(sync/notes/… など)にまとめ直し、古いものを片づける
    ・記録は1件ずつ見比べて、新しいほうを残す。消した印も伝える。復習の記録は足すだけ */
 "use strict";
-window.APP_VER_SYNC = "r6.31";
+window.APP_VER_SYNC = "r6.32";
 const SYNC = { busy: false, err: "", last: 0, timer: null, note: "", again: false, p: null };
 const STORES_SYNC = ["notetypes", "decks", "subjects", "stages", "notes", "cards", "revlog", "exsub", "memos", "wh", "cfg"];   // 先に入れ物(ノートタイプ・デッキ)、次にノート、それからカードと記録
 const conn = () => A2.S.meta.conn || null;
