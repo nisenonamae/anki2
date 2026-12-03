@@ -1577,7 +1577,7 @@ A2.fixFromRecord = async items => { const fix = []; items.forEach(({ c, r }) => 
     fix.push(x); }); if (fix.length) await A2.save("cards", fix); return fix.length; };
 /* 記録が正:カードの状態が復習の記録と食い違っていたら、記録どおりに直す(全部の端末で自動に) */
 A2.healFromRecords = async () => { const au = A2.audit(); if (!au.bad.length) return 0; return await A2.fixFromRecord(au.bad); };
-A2.VER = "r6.23";
+A2.VER = "r6.24";
 window.A2 = A2;
 
 </script>
@@ -1585,7 +1585,7 @@ window.A2 = A2;
 /* ── app.js ── */
 /* Anki2 r1 — 画面。データは core.js の A2.S にある */
 "use strict";
-const APP_VERSION = "r6.23"; window.APP_VER_APP = APP_VERSION;
+const APP_VERSION = "r6.24"; window.APP_VER_APP = APP_VERSION;
 const $ = id => document.getElementById(id), esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const CATS = [ { id: "study", name: "学習系" }, { id: "regime", name: "体制系" }, { id: "culture", name: "教養系" } ];
 const FL = ["", "#D9534F", "#F0AD4E", "#5CB85C", "#5BC0DE", "#E87DB4", "#8FD3E8", "#9B7BD4"];
@@ -1720,6 +1720,9 @@ window.a2 = { record: function (o) { parent.postMessage({ a2api: "record", arg: 
   suggest: function (g) { parent.postMessage({ a2api: "suggest", arg: g, cid: (window.A2CARD || {}).id }, "*"); }, answer: function (g) { parent.postMessage({ a2api: "answer", arg: g, cid: (window.A2CARD || {}).id }, "*"); }, flip: function () { parent.postMessage({ a2api: "flip", cid: (window.A2CARD || {}).id }, "*"); },
   bar: function (list) { var a = null; try { a = list == null ? null : JSON.parse(JSON.stringify(list)); } catch (x) {} parent.postMessage({ a2api: "bar", arg: a, cid: (window.A2CARD || {}).id }, "*"); },
   onBar: function (fn) { window.__a2barFn = typeof fn === "function" ? fn : null; } };
+document.addEventListener("keydown", function (e) { var t = e.target, k = e.key; if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return; if (t && (/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) || t.isContentEditable)) return;
+  var arrow = /^(Arrow|Page)/.test(k), plain = !t || t === document.body || t === document.documentElement; if (!arrow && !(plain && (k === " " || k === "Enter" || /^[1-4]$/.test(k)))) return;
+  e.preventDefault(); parent.postMessage({ a2api: "key", arg: k, rep: !!e.repeat, cid: (window.A2CARD || {}).id }, "*"); });
 window.addEventListener("message", function (e) { var d = e.data; if (e.source !== parent || !d || d.a2bar == null || !window.__a2barFn) return; try { window.__a2barFn(String(d.a2bar)); } catch (x) { console.error(x); } });
 /* Anki のテンプレートのための代わり:pycmd などは何もしない。onUpdateHook / onShownHook は、Anki と同じく表示の前後に呼ぶ */
 window.pycmd = window.bridgeCommand = function () {}; window.onUpdateHook = []; window.onShownHook = [];
@@ -1972,6 +1975,7 @@ window.addEventListener("message", e => { const d = e.data; if (!d || !d.a2api |
   else if (d.a2api === "setTime") { if (d.arg > 0 && d.arg < 36000) r.pSec = d.arg; }
   else if (d.a2api === "suggest") { r.sug = [1, 2, 3, 4].includes(+d.arg) ? +d.arg : null; if (r.back) { const el = $("rv-ctl"); if (el) el.innerHTML = rvCtl(); } }
   else if (d.a2api === "answer") { if ([1, 2, 3, 4].includes(+d.arg)) { r.back = true; answer(+d.arg); } }
+  else if (d.a2api === "key") { if (!V.sheet && typeof d.arg === "string") rvKey({ key: d.arg, repeat: !!d.rep, preventDefault(){} }); }
   else if (d.a2api === "bar") { r.bar = barNorm(d.arg); r.barSent = 0; if (!r.back) { const el = $("rv-ctl"); if (el) el.innerHTML = rvCtl(); } }
   else if (d.a2api === "flip") { if (!r.back) { r.back = true; se("flip"); render(); } } });
 /* r5.11 カードの編集のプレビューにも、下のボタンの欄を出す。復習と同じ出方(ノートタイプの「下のボタン」・a2.bar・a2.suggest)。押しても記録はしない */
@@ -2651,7 +2655,7 @@ function rvCtl(){ const r = V.rv, c = rvCur(), ivs = A2.nextWaits(c), S0 = A2.st
   return `${gma}${r.back ? backHtml() : BO ? barHtml() : B.show === "hide" ? "" : `<button class="btn showans" data-showans>答えを見る</button>`}
     ${rvToolsHtml(r, c)}
     ${VOICE.on ? `<div class="vstat"><span class="dot"></span>${VOICE.lat ? "<b>前回 " + (VOICE.lat / 1000).toFixed(2) + "秒</b>(話し始めてから動くまで)・" : ""}${VOICE.local === "available" ? "端末で聞き取り・" : "ネット越しに聞き取り・"}${VOICE.local === "downloadable" ? '<button class="linkx" data-vinstall>端末で聞き取る(速い)を入れる</button>・' : ""}聞いています:${["show", "g1", "g2", "g3", "g4"].map(k => "「" + esc(String(((A2.S.meta.voiceWords || {})[k]) || VOICE_WORDS[k]).split(/[,、]/)[0].trim()) + "」").join("")}${VOICE.last ? `<b class="vheard">聞き取った「${esc(VOICE.last)}」</b>` : ""}</div>` : ""}
-    <p class="note" style="text-align:center;margin-top:.5rem">キーボード:${B.show === "hide" ? "" : "スペースで答え・"}B で表に戻る・1〜4で判定・R で音をもう一度・Shift+V で録音・V で自分の声・Z で元に戻す・Backspace で巻き戻し(表から)・E で直す。リモコン(矢印):→ 答え・正解、← もう一度、↑ 簡単、↓ 難しい</p>`; }
+    <p class="note" style="text-align:center;margin-top:.5rem">キーボード:${B.show === "hide" ? "" : "スペースで答え・"}B で表に戻る・1〜4で判定・R で音をもう一度・Shift+V で録音・V で自分の声・Z で元に戻す・Backspace で巻き戻し(表から)・E で直す。矢印:↓ で答え。答えのあとは ← もう一度・↓ 難しい・↑ 正解・→ 簡単</p>`; }
 /* 復習の画面の骨組み:#rv-box(カードの枠)は、その回の復習が終わるまで一度も作り直さない・動かさない */
 function review(){ const r = V.rv; rvEnsure(); if (r.wait) return `<div id="rv-top">${rvTop()}</div><div class="result" style="margin-top:1rem"><b>今出せるカードは、ここまで</b><div class="note">次の学習中のカードは <span id="rvwait">${rvWaitText(r.wait)}</span> に出る。時間になれば、そのまま出てくる。</div></div><div class="row"><button class="btn" data-rvnow>今すぐ出す</button><button class="btn ghost" data-rvend>やめる</button>${r.hist.length ? '<button class="btn ghost" data-rvundo>元に戻す</button>' : ""}</div>`;
   if (!r.cur) return rvDone();
@@ -4022,14 +4026,24 @@ document.addEventListener("click", async e => { if (e.target.closest(".lka")) re
   if (d.nti) { V.sheet.ti = +d.nti; render(); return; } if (d.ntside) { V.sheet.side = d.ntside; render(); return; }
   if (b.hasAttribute("data-ntsave")) { const t = A2.S.notetypes.get(V.sheet.id), tm = t.tmpls[V.sheet.ti || 0], v = $("nt-code").value, side = V.sheet.side || "表"; if (side === "表") tm.q = v; else if (side === "裏") tm.a = v; else t.css = v; await A2.save("notetypes", [t]); toast("テンプレートを直した"); render(); return; }
 });
-document.addEventListener("keydown", e => { if (!V.rv || V.sheet || /INPUT|TEXTAREA|SELECT/.test((document.activeElement || {}).tagName)) return; const r = V.rv; if (!rvCur()) return;
-  if (barOn()) { const k = e.key, id = (k === " " || k === "Enter" || k === "ArrowRight" || k === "PageDown") ? barPick("go") || "" : (k === "1" || k === "ArrowLeft" || k === "PageUp") ? barPick("ng") || "" : k === "3" ? barPick("ok") || "" : null;
+// 矢印(r6.24):表は ↓(とスペース・Enter)で答えを見る。裏は ← もう一度・↑ 正解・↓ 難しい・→ 簡単。押しっぱなしの繰り返しは数えない(↓ を押し続けて「難しい」まで行かないように)
+const rvFlip = () => { const r = V.rv; if (!r.back && btnOf(rvCur()).show !== "hide") { r.back = true; se("flip"); render(); } };
+function rvKey(e){ const r = V.rv; if (!r || !rvCur()) return; const k = e.key, arrow = /^(Arrow|Page)/.test(k);
+  if (arrow && e.repeat) { e.preventDefault(); return; }
+  if (barOn()) { const id = (k === " " || k === "Enter" || k === "ArrowDown" || k === "PageDown") ? barPick("go") || "" : (k === "1" || k === "ArrowLeft" || k === "PageUp") ? barPick("ng") || "" : (k === "3" || k === "ArrowUp") ? barPick("ok") || "" : null;
     if (id != null) { e.preventDefault(); if (id) barPress(id); return; } }
-  if (e.key === " " || e.key === "Enter") { e.preventDefault(); if (!r.back) { if (btnOf(rvCur()).show !== "hide") { r.back = true; se("flip"); render(); } } else answer(3); }
-  else if (/^[1-4]$/.test(e.key) && r.back) answer(+e.key);
-  else if (e.key === "ArrowRight" || e.key === "PageDown") { e.preventDefault(); if (!r.back) { if (btnOf(rvCur()).show !== "hide") { r.back = true; se("flip"); render(); } } else answer(3); }
-  else if (e.key === "ArrowLeft" || e.key === "PageUp") { e.preventDefault(); if (r.back) answer(1); }
-  else if (e.key === "ArrowUp") { e.preventDefault(); if (r.back) answer(4); } else if (e.key === "ArrowDown") { e.preventDefault(); if (r.back) answer(2); } else if (e.key.toLowerCase() === "b" && r.back) { r.back = false; render(); } else if (e.key.toLowerCase() === "w") { WB.on = !WB.on; WB.pass = false; render(); } else if (e.key.toLowerCase() === "r") rvReplay(); else if (e.key === "V") rvRecToggle(); else if (e.key === "v") rvRecPlay(); else if (e.key.toLowerCase() === "z") undo(); else if (gmOn() && !e.ctrlKey && !e.metaKey && !e.altKey && "asdfghj".includes(e.key.toLowerCase())) { gmKey("asdfghj".indexOf(e.key.toLowerCase())); } else if (e.key === "Backspace") { e.preventDefault(); rewind(); } else if (e.key.toLowerCase() === "e") { V.sheet = { k: "card", id: rvCur().id, back: r.back }; render(); } });
+  if (k === " " || k === "Enter") { e.preventDefault(); if (!r.back) rvFlip(); else answer(3); }
+  else if (/^[1-4]$/.test(k) && r.back) answer(+k);
+  else if (k === "ArrowDown") { e.preventDefault(); if (!r.back) rvFlip(); else answer(2); }
+  else if (k === "ArrowLeft") { e.preventDefault(); if (r.back) answer(1); }
+  else if (k === "ArrowUp") { e.preventDefault(); if (r.back) answer(3); }
+  else if (k === "ArrowRight") { e.preventDefault(); if (r.back) answer(4); }
+  else if (k === "PageDown") { e.preventDefault(); if (!r.back) rvFlip(); else answer(3); }
+  else if (k === "PageUp") { e.preventDefault(); if (r.back) answer(1); }
+  else return false; return true; }
+document.addEventListener("keydown", e => { if (!V.rv || V.sheet || /INPUT|TEXTAREA|SELECT/.test((document.activeElement || {}).tagName)) return; const r = V.rv; if (!rvCur()) return;
+  if (rvKey(e) !== false) return;
+  if (e.key.toLowerCase() === "b" && r.back) { r.back = false; render(); } else if (e.key.toLowerCase() === "w") { WB.on = !WB.on; WB.pass = false; render(); } else if (e.key.toLowerCase() === "r") rvReplay(); else if (e.key === "V") rvRecToggle(); else if (e.key === "v") rvRecPlay(); else if (e.key.toLowerCase() === "z") undo(); else if (gmOn() && !e.ctrlKey && !e.metaKey && !e.altKey && "asdfghj".includes(e.key.toLowerCase())) { gmKey("asdfghj".indexOf(e.key.toLowerCase())); } else if (e.key === "Backspace") { e.preventDefault(); rewind(); } else if (e.key.toLowerCase() === "e") { V.sheet = { k: "card", id: rvCur().id, back: r.back }; render(); } });
 document.addEventListener("input", e => { const t = e.target;
   if (V.sheet && V.sheet.k === "aifix") { if (t.id === "aifix-ins") { V.sheet.ins = t.value; return; } if (t.id === "aifix-paste") { V.sheet.paste = t.value; return; } }
   if (t.id === "bq") { V.bq = t.value; clearTimeout(window.__bq); window.__bq = setTimeout(() => { const p = t.selectionStart; render(); const el = $("bq"); if (el) { el.focus(); el.setSelectionRange(p, p); } }, 250); }
@@ -4096,7 +4110,7 @@ async function boot(){ shownDay = null; const vers = { core: (window.A2 || {}).V
   try { if (!A2.S.cfg.get("roll") && Number.isFinite(A2.S.meta.roll) && A2.S.meta.roll !== 4) await A2.save("cfg", [{ id: "roll", v: A2.S.meta.roll }]); } catch (e) {}
   setTimeout(async () => { try { const h = await A2.healFromRecords(); if (h) toast("復習の記録と食い違っていた " + h + "枚を、記録どおりに直した"); } catch (e) { logErr(e.message); } }, 1500);
   setTimeout(async () => { try { await pruneSubjects(); await A2.autoBackup(); try { await A2.fixPlainFields(); } catch (e) {}; } catch (e) { logErr(e.message); } }, 3000);
-  { let n = 0; const go = async () => { try { if (window.SYNC && SYNC.busy && n++ < 15) { setTimeout(go, 4000); return; } if (window.RSK) await RSK.migFlow(); if (await lkMerge() && document.querySelector(".links")) render(); } catch (e) { logErr(e.message); } }; setTimeout(go, 4000); }   // r6.20 AIのツールに初めの値の新しいリンクを足す(同期のあと)
+  { let n = 0; const go = async () => { try { if (window.SYNC && SYNC.busy && n++ < 15) { setTimeout(go, 4000); return; } if (window.RSK) { await RSK.migFlow(); const sd = await RSK.seed(); if (sd && (sd.made || sd.subs)) { toast(`国語・理科・社会の分野 ${sd.subs}・デッキ ${sd.made} を入れた`); render(); } } if (await lkMerge() && document.querySelector(".links")) render(); } catch (e) { logErr(e.message); } }; setTimeout(go, 4000); }   // r6.20 AIのツールに初めの値の新しいリンクを足す(同期のあと)
   setTimeout(async () => { try { if (!window.RSK || (window.SYNC && SYNC.busy) || ![...A2.S.notetypes.values()].some(t => t.rkv && t.rkv < RSK.VER)) return; const r = await RSK.install(true); if (r.upd) { toast("国語・理科・社会のノートタイプを新しい版にした(" + r.upd + ")"); render(); } } catch (e) { logErr(e.message); } }, 5000);
   setTimeout(async () => { try { if (window.SYNC && SYNC.busy) return; const p = await A2.check(false); if (p.length) { toast("データの点検で気になるところがある(その他 › データの点検)"); render(); } } catch (e) { logErr(e.message); } }, 60000);
   if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => {}); }
@@ -4109,7 +4123,7 @@ if (document.readyState === "complete") boot1(); else { document.addEventListene
 /* ── exercise.js ── */
 /* Anki2 演習 — 材料(問題集・ばらの問題)・解法の地図・結果・画面いっぱいの演習。データは分野ごとに A2.S.exsub */
 "use strict";
-window.APP_VER_EX = "r6.23";
+window.APP_VER_EX = "r6.24";
 const EXK = [ ["常に", "常に意識", "読んでいるあいだ、ずっと意識すること"], ["もし", "もし〜なら", "何かに出会ったら、こうする"], ["型", "問題の型", "この型の問題が出たら、こう解く"], ["手順", "手順", "この順番で進める"] ];
 let EXV = { fview: "flow", fopen: [], flink: null, fsx: {}, sub: null, tab: "材料", area: null, kind: "常に", mat: null, run: null, mopen: {}, mstep: {}, adding: false };
 /* r5.17 お試し:EXV.trial = { sid, doc(写し), subj?, ent? } のあいだは、その分野の記録を写しに向ける。写しは保存しない */
@@ -6003,14 +6017,20 @@ RSK.deckFor = (ntName, f) => { const sub = A2.norm(String((f || {})["科目"] ||
 
 /* ───── デッキの表 ───── */
 RSK.parseTable = text => { const out = []; String(text || "").split(/\r?\n/).forEach(l => { const m = /^\s*[-・*]\s*(.+?)\s*[←<]-?\s*(.+?)\s*$/.exec(l); if (m && m[1].includes("::")) out.push({ deck: m[1].replace(/\s*::\s*/g, "::").trim(), nts: m[2].trim() }); }); return out; };
-RSK.applyTable = async text => { const rows = RSK.parseTable(text); let made = 0, upd = 0, subs = 0; const cat0 = ([...A2.S.subjects.values()].find(s => s.name === "English") || {}).cat || V.cat || "study";
+RSK.hid = t => { let h = 2166136261; for (const ch of String(t)) { h ^= ch.codePointAt(0); h = Math.imul(h, 16777619) >>> 0; } return h.toString(36); };
+RSK.applyTable = async (text, noSave) => { const rows = RSK.parseTable(text); let made = 0, upd = 0, subs = 0; const cat0 = ([...A2.S.subjects.values()].find(s => s.name === "English") || {}).cat || V.cat || "study";
   for (const r of rows) { const top = r.deck.split("::")[0];
-    if (![...A2.S.subjects.values()].some(s => s.name === top)) { const n = A2.S.subjects.size; await A2.save("subjects", [{ id: "s" + A2.uid(), name: top, cat: cat0, c: ["#2F4F8A", "#B5432F", "#3D7A55", "#7B4F9A", "#9A6A1E", "#1F7A8C", "#A0522D", "#26221E"][n % 8] }]); subs++; }
+    if (![...A2.S.subjects.values()].some(s => s.name === top)) { const n = A2.S.subjects.size; await A2.save("subjects", [{ id: "sr" + RSK.hid(top), name: top, cat: cat0, c: ["#2F4F8A", "#B5432F", "#3D7A55", "#7B4F9A", "#9A6A1E", "#1F7A8C", "#A0522D", "#26221E"][n % 8] }]); subs++; }
     let d = [...A2.S.decks.values()].find(x => x.name === r.deck);
-    if (!d) { d = { id: "d" + Date.now() + Math.floor(Math.random() * 1e6), name: r.deck, opt: Object.assign(A2.defaultOpt(), { nts: r.nts }) }; await A2.save("decks", [d]); made++; }
+    if (!d) { d = { id: "dr" + RSK.hid(r.deck), name: r.deck, opt: Object.assign(A2.defaultOpt(), { nts: r.nts }) }; await A2.save("decks", [d]); made++; }
     else { const have = RSK.deckNts(d), add = RSK.parseNts(r.nts).filter(o => !have.some(h => h.nt === o.nt && h.tags.join() === o.tags.join() && JSON.stringify(h.cond) === JSON.stringify(o.cond)));
       if (add.length) { const raw = r.nts.split(/\s*[＋+]\s*/).filter(x => add.some(o => x.trim().startsWith(o.nt))); d.opt = Object.assign(A2.defaultOpt(), d.opt || {}); d.opt.nts = [d.opt.nts, raw.join(" ＋ ")].filter(Boolean).join(" ＋ "); await A2.save("decks", [d]); upd++; } } }
-  await RSK.setCfg("decktable", text); return { rows: rows.length, made, upd, subs }; };
+  if (!noSave) await RSK.setCfg("decktable", text); return { rows: rows.length, made, upd, subs }; };
+// 国語・理科・社会の分野とデッキを、最初に一度だけ入れる(r6.24)。入れたことは同期する設定に残すので、あとで消した分野は戻さない
+RSK.KRS = ["古文", "漢文", "現代文", "化学", "物理", "生物", "地学", "世界史", "日本史", "地理", "政経", "倫理"];
+RSK.seed = async () => { if (A2.S.cfg.get("rsk_seed")) return null; const D = await RSK.load(); if (!D || !D.decktable) return null;
+  const txt = D.decktable.split(/^(?=### )/m).filter(sec => RSK.KRS.includes(sec.replace(/^###\s*/, "").split("\n")[0].trim())).join("");
+  const r = await RSK.applyTable(txt, true); await A2.save("cfg", [{ id: "rsk_seed", v: { at: Date.now(), made: r.made, subs: r.subs } }]); return r; };
 
 /* ───── 網羅マップ:置き場所の表(教科書の項目 → 置き場所)を科目ごとに読み、ノートの欄「項目」で埋まり方を見る ───── */
 RSK.parseCov = text => { const out = {}; let cur = null, big = "", mid = "";
@@ -6116,7 +6136,7 @@ document.addEventListener("input", e => { const t = e.target; if (!V.sheet) retu
    ・変わった分のファイルがたまったら、どれかの端末が全体のファイル(sync/notes/… など)にまとめ直し、古いものを片づける
    ・記録は1件ずつ見比べて、新しいほうを残す。消した印も伝える。復習の記録は足すだけ */
 "use strict";
-window.APP_VER_SYNC = "r6.23";
+window.APP_VER_SYNC = "r6.24";
 const SYNC = { busy: false, err: "", last: 0, timer: null, note: "", again: false, p: null };
 const STORES_SYNC = ["notetypes", "decks", "subjects", "stages", "notes", "cards", "revlog", "exsub", "memos", "wh", "cfg"];   // 先に入れ物(ノートタイプ・デッキ)、次にノート、それからカードと記録
 const conn = () => A2.S.meta.conn || null;
