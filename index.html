@@ -1651,7 +1651,7 @@ A2.fixFromRecord = async items => { const fix = []; items.forEach(({ c, r }) => 
     fix.push(x); }); if (fix.length) await A2.save("cards", fix); return fix.length; };
 /* 記録が正:カードの状態が復習の記録と食い違っていたら、記録どおりに直す(全部の端末で自動に) */
 A2.healFromRecords = async () => { const au = A2.audit(); if (!au.bad.length) return 0; return await A2.fixFromRecord(au.bad); };
-A2.VER = "r6.40";
+A2.VER = "r6.41";
 window.A2 = A2;
 
 </script>
@@ -1659,7 +1659,7 @@ window.A2 = A2;
 /* ── app.js ── */
 /* Anki2 r1 — 画面。データは core.js の A2.S にある */
 "use strict";
-const APP_VERSION = "r6.40"; window.APP_VER_APP = APP_VERSION;
+const APP_VERSION = "r6.41"; window.APP_VER_APP = APP_VERSION;
 const $ = id => document.getElementById(id), esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const CATS = [ { id: "study", name: "学習系" }, { id: "regime", name: "体制系" }, { id: "culture", name: "教養系" } ];
 const FL = ["", "#D9534F", "#F0AD4E", "#5CB85C", "#5BC0DE", "#E87DB4", "#8FD3E8", "#9B7BD4"];
@@ -3199,12 +3199,13 @@ function fixSheet(sh){ const c = A2.S.cards.get(sh.id), n = c && A2.S.notes.get(
     <div class="fxchips">${FIX_WHY.map(w => `<button data-fxwhy="${esc(w)}" aria-pressed="${txt.includes(w)}">${esc(w)}</button>`).join("")}</div>
     <textarea id="fx-text" rows="3" style="width:100%;padding:.5rem;border:1px solid var(--rule);border-radius:6px;font:inherit" placeholder="どこを、どう直したい?(書かなくてもよい)">${esc(txt)}</textarea>
     <label class="note" style="display:block;margin:.3rem 0 0"><input type="checkbox" id="fx-std"${std ? " checked" : ""}> これからの作り方にも反映する(作ったサイトの決まりに足す。誤字など、このカードだけの直しは外す)</label>
-    ${inRv ? `<div class="row" style="gap:.5rem;margin-top:.45rem;flex-wrap:wrap"><button class="btn" data-fxsave="skip">${m ? "メモを直して飛ばす" : "入れて飛ばす"}<small style="opacity:.7;margin-left:.3rem">Enter</small></button><button class="btn ghost" data-fxsave="ans">${m ? "メモを直して答える" : "入れて答える"}</button></div>
-    <p class="note" style="margin:.3rem 0 0">飛ばす:評価せずに明日へ回す(あいまいなまま評価すると、次に出す日の計算がずれるので)。答える:見た目を直したいだけなど、評価に関係ないとき。</p>` : `<div class="row" style="gap:.5rem;margin-top:.45rem"><button class="btn" data-fxsave>${m ? "直す箱のメモを直す" : "直す箱に入れる"}</button></div>`}
-    <div class="row" style="gap:.8rem;margin-top:.5rem;flex-wrap:wrap"><button class="linkx" data-fxnow>今すぐ直す</button>${m ? `<button class="linkx" data-fxdel="${m.id}" style="color:var(--shu)">直す箱から外す</button>` : ""}</div>
+    ${inRv ? `<div class="row" style="gap:.5rem;margin-top:.45rem;flex-wrap:wrap"><button class="btn" data-fxsave="skip">${m ? "メモを直して飛ばす" : "入れて飛ばす"}<small style="opacity:.7;margin-left:.3rem">Enter</small></button><button class="btn ghost" data-fxsave="ans">${m ? "メモを直して答える" : "入れて答える"}</button><button class="btn ghost" data-fxsave="now">今すぐAIで直す</button></div>
+    <p class="note" style="margin:.3rem 0 0">飛ばす:評価せずに明日へ回す(あいまいなまま評価すると、次に出す日の計算がずれるので)。答える:見た目を直したいだけなど、評価に関係ないとき。今すぐAIで直す:このカードだけ AI に作り直させて、直ったカードでそのまま続ける。</p>` : `<div class="row" style="gap:.5rem;margin-top:.45rem"><button class="btn" data-fxsave>${m ? "直す箱のメモを直す" : "直す箱に入れる"}</button><button class="btn ghost" data-fxsave="now">今すぐAIで直す</button></div>`}
+    <div class="row" style="gap:.8rem;margin-top:.5rem;flex-wrap:wrap"><button class="linkx" data-fxnow>手で今すぐ直す</button>${m ? `<button class="linkx" data-fxdel="${m.id}" style="color:var(--shu)">直す箱から外す</button>` : ""}</div>
     <p class="note">直す箱に入れたカードは、また出てきたとき・復習が終わったとき・ホームで知らせる。直して保存すると、箱から出る。たまったら「まとめてAIで直す」で一度に直せる。</p>`; }
 async function fixSave(mode){ const sh = V.sheet; if (!sh || sh.k !== "fix") return; const c = A2.S.cards.get(sh.id), n = c && A2.S.notes.get(c.nid); if (!n) return; const text = (($("fx-text") || {}).value || "").trim(), std = !!(($("fx-std") || {}).checked), m = fixOfNote(n.id), now = Date.now();
   await A2.save("memos", [m ? Object.assign(m, { text, std, mod: now }) : { id: "FX" + now.toString(36) + Math.random().toString(36).slice(2, 6), kind: "fix", cid: c.id, nid: n.id, deck: c.deck, text, std, t: now, done: false }]);
+  if (mode === "now") { const site = fixSiteFor(n.nt, n.id); V.sheet = { k: "aifix", ids: [c.id], ins: "", tmpl: true, size: 50, paste: "", fix: true, now: true, site: site ? site.id : "" }; se("add"); toast("直す箱に入れた。下の依頼をコピーして AI に貼り、返事を貼れば直る"); render(); return; }   // 今すぐ:このカードだけ AI で作り直す(復習中なら、閉じると直ったカードで続く)
   const r = V.rv, cur = r && rvCur(), skip = mode === "skip" && cur && cur.id === c.id;
   if (skip) { cur.bury = true; cur.buryDay = A2.today(); await A2.save("cards", [cur]); r.answered.add(cur.id); if (r.curMain) r.mi++; r.cur = null; r.back = false; }   // 評価せずに明日へ(「明日へ延期」と同じ)
   V.sheet = null; se("add"); toast((m ? "直す箱のメモを直した" : "直す箱に入れた") + (skip ? "。このカードは明日へ回した" : "。このまま答えて続けよう")); render(); }
@@ -4292,7 +4293,7 @@ document.addEventListener("click", async e => { if (e.target.closest(".lka")) re
     const site = V.sheet.fix && V.sheet.site ? links().find(l => l.id === V.sheet.site) : null, sr = site ? siteRulesOf(V.sheet.paste) : null; let sqMsg = "";
     if (site && sr && sr.rules) { const q = { id: "SQ" + Date.now().toString(36), site: site.id, name: site.name, url: site.url, rules: sr.rules, at: Date.now(), done: sr.edited }; await siteQSave(siteQ().concat([q])); sqMsg = sr.edited ? "。サイトも書き換え済み" : "。サイトに足す決まりは「反映待ち」に入れた"; }
     V.sheet.paste = ""; const fxN = V.sheet.fix ? await fixDone([...new Set(ns.map(n => n.id).concat(pv.adds.map(a => a.from && a.from.id).filter(Boolean)))], "ai") : 0;
-    toast([ns.length ? ns.length + "件を直した" : "", nAdd ? nAdd + "件を足した(新規)" : ""].filter(Boolean).join("・") + (fxN ? "(直す箱から " + fxN + "枚出した)" : "") + sqMsg); if (V.sheet.fix && (fxN || sqMsg)) V.sheet = { k: "fixbox" }; render(); return; }
+    toast([ns.length ? ns.length + "件を直した" : "", nAdd ? nAdd + "件を足した(新規)" : ""].filter(Boolean).join("・") + (fxN ? "(直す箱から " + fxN + "枚出した)" : "") + sqMsg); if (V.sheet.fix && (fxN || sqMsg)) V.sheet = V.sheet.now ? null : { k: "fixbox" }; render(); return; }
   if (b.hasAttribute("data-aiundo")) { const u = A2.S.meta.aifixUndo; if (!u || !confirm(u.notes.length + "件を、直す前の中身に戻す?")) return; const ns = u.notes.map(x => { const n = A2.S.notes.get(x.id); if (!n) return null; n.f = x.f; n.tags = x.tags; return n; }).filter(Boolean);
     await A2.save("notes", ns); await A2.setMeta("aifixUndo", null); toast(ns.length + "件を直す前に戻した"); render(); return; }
   if (d.stsel) { V.sheet.sel = d.stsel; render(); return; }
@@ -4551,7 +4552,7 @@ if (document.readyState === "complete") boot1(); else { document.addEventListene
 /* ── exercise.js ── */
 /* Anki2 演習 — 材料(問題集・ばらの問題)・解法の地図・結果・画面いっぱいの演習。データは分野ごとに A2.S.exsub */
 "use strict";
-window.APP_VER_EX = "r6.40";
+window.APP_VER_EX = "r6.41";
 const EXK = [ ["常に", "常に意識", "読んでいるあいだ、ずっと意識すること"], ["もし", "もし〜なら", "何かに出会ったら、こうする"], ["型", "問題の型", "この型の問題が出たら、こう解く"], ["手順", "手順", "この順番で進める"] ];
 let EXV = { fview: "flow", fopen: [], flink: null, fsx: {}, sub: null, tab: "材料", area: null, kind: "常に", mat: null, run: null, mopen: {}, mstep: {}, adding: false };
 /* r5.17 お試し:EXV.trial = { sid, doc(写し), subj?, ent? } のあいだは、その分野の記録を写しに向ける。写しは保存しない */
@@ -6564,7 +6565,7 @@ document.addEventListener("input", e => { const t = e.target; if (!V.sheet) retu
    ・変わった分のファイルがたまったら、どれかの端末が全体のファイル(sync/notes/… など)にまとめ直し、古いものを片づける
    ・記録は1件ずつ見比べて、新しいほうを残す。消した印も伝える。復習の記録は足すだけ */
 "use strict";
-window.APP_VER_SYNC = "r6.40";
+window.APP_VER_SYNC = "r6.41";
 const SYNC = { busy: false, err: "", last: 0, timer: null, note: "", again: false, p: null };
 const STORES_SYNC = ["notetypes", "decks", "subjects", "stages", "notes", "cards", "revlog", "exsub", "memos", "wh", "cfg"];   // 先に入れ物(ノートタイプ・デッキ)、次にノート、それからカードと記録
 const conn = () => A2.S.meta.conn || null;
