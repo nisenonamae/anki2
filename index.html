@@ -507,6 +507,13 @@ details.syn summary{cursor:pointer;color:var(--wave)}
 /* メモ */
 .memob{border:1px solid var(--rule);background:var(--white);border-radius:6px;padding:.15rem .35rem;font-size:.8rem;opacity:.45;cursor:pointer}.memob.has{opacity:1;border-color:var(--shu)}.memob small{margin-left:.1rem;color:var(--shu);font-weight:700}
 .memo{border:1px solid var(--rule);border-radius:8px;padding:.45rem .6rem;margin:.35rem 0;background:var(--white)}.memo.done{opacity:.6}.memo .mtx{white-space:pre-wrap;line-height:1.55}.memo .mft{display:flex;gap:.5rem;align-items:center;flex-wrap:wrap;margin-top:.25rem}.memo .mft .note{margin-right:auto}
+.fxban{display:flex;align-items:center;gap:.5rem;width:100%;border:1px solid #E7B9AF;background:#FBEDE9;border-radius:8px;padding:.35rem .55rem;margin:0 0 .4rem;font:inherit;font-size:.8rem;color:#7A2E22;text-align:left;cursor:pointer}.fxban span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fxban b{flex:0 0 auto;font-size:.76rem;border:1px solid #D98C7E;border-radius:999px;padding:.05rem .55rem;background:#fff}
+.tl.fx.on{background:#FBEDE9;border-color:#D98C7E;color:#7A2E22}
+.fxchips{display:flex;flex-wrap:wrap;gap:.35rem;margin:.2rem 0 .5rem}.fxchips button{border:1px solid var(--rule);background:var(--white);border-radius:999px;padding:.25rem .65rem;font:inherit;font-size:.8rem;cursor:pointer}.fxchips button[aria-pressed=true]{background:#FBEDE9;border-color:#D98C7E;color:#7A2E22;font-weight:700}
+.fxrow{border:1px solid var(--rule);border-radius:10px;padding:.5rem .65rem;margin:.4rem 0;background:var(--white)}.fxrow.done{opacity:.6}.fxrow .fxq{font-weight:700;font-size:.92rem;line-height:1.45}.fxrow .fxm{margin:.2rem 0 .3rem;font-size:.85rem;line-height:1.55;white-space:pre-wrap;color:#7A2E22}.fxrow .fxf{display:flex;flex-wrap:wrap;gap:.3rem .7rem;align-items:center}.fxrow .fxf .note{flex:1;min-width:6rem}.fxrow.old{border-color:#D98C7E}
+.fxai{display:flex;flex-direction:column;gap:.3rem;border:1px dashed #D98C7E;border-radius:10px;padding:.55rem .65rem;margin:.3rem 0 .6rem;background:#FFF8F6}
+.fxhome{display:flex;align-items:center;gap:.5rem;width:100%;margin:.5rem 0 0;border:1px solid #E7B9AF;background:#FBEDE9;border-radius:10px;padding:.55rem .75rem;font:inherit;color:#7A2E22;cursor:pointer;text-align:left}.fxhome b{font-size:1.05rem}.fxhome span{flex:1}.fxhome i{font-style:normal;font-size:.8rem;font-weight:700;border:1px solid #D98C7E;border-radius:999px;padding:.1rem .6rem;background:#fff}
+.fxend{display:flex;align-items:center;gap:.6rem;border:1px solid #E7B9AF;background:#FBEDE9;border-radius:10px;padding:.6rem .75rem;margin:.6rem 0 0;color:#7A2E22}.fxend div{flex:1;line-height:1.5}.fxend small{display:block;font-size:.78rem;color:#9A5A4E}
 .memoban{border:1px solid var(--shu);background:var(--shu-soft);border-radius:8px;padding:.45rem .6rem;margin:.3rem 0 .6rem;font-size:.85rem;line-height:1.55}
 
 .wbtb{position:fixed;z-index:60;display:flex;align-items:center;gap:.25rem;padding:.3rem .4rem;background:var(--white);border:1px solid var(--rule);border-radius:12px;box-shadow:0 6px 18px rgba(0,0,0,.18);touch-action:none;user-select:none}.wbtb.drag{opacity:.85}
@@ -1641,7 +1648,7 @@ A2.fixFromRecord = async items => { const fix = []; items.forEach(({ c, r }) => 
     fix.push(x); }); if (fix.length) await A2.save("cards", fix); return fix.length; };
 /* 記録が正:カードの状態が復習の記録と食い違っていたら、記録どおりに直す(全部の端末で自動に) */
 A2.healFromRecords = async () => { const au = A2.audit(); if (!au.bad.length) return 0; return await A2.fixFromRecord(au.bad); };
-A2.VER = "r6.34";
+A2.VER = "r6.35";
 window.A2 = A2;
 
 </script>
@@ -1649,7 +1656,7 @@ window.A2 = A2;
 /* ── app.js ── */
 /* Anki2 r1 — 画面。データは core.js の A2.S にある */
 "use strict";
-const APP_VERSION = "r6.34"; window.APP_VER_APP = APP_VERSION;
+const APP_VERSION = "r6.35"; window.APP_VER_APP = APP_VERSION;
 const $ = id => document.getElementById(id), esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const CATS = [ { id: "study", name: "学習系" }, { id: "regime", name: "体制系" }, { id: "culture", name: "教養系" } ];
 const FL = ["", "#D9534F", "#F0AD4E", "#5CB85C", "#5BC0DE", "#E87DB4", "#8FD3E8", "#9B7BD4"];
@@ -1760,7 +1767,7 @@ function cardHome(){
   const au = A2.audit(); const auditBox = au.bad.length ? `<button class="auditbar bad" data-auditfix>${au.bad.length}枚が復習の記録とずれている(押すと、記録どおりに直す)</button>` : (au.checked ? `<div class="auditbar ok">✓ 全カードが復習の記録と一致(${au.checked.toLocaleString()}枚)</div>` : "");
   const so = subOpenOf(subs);
   if (so) return auditBox + `<div class="subtop"><button class="back2" data-subback aria-label="もどる">‹</button><span class="smk sm" style="--c:${so.c}">${esc(subGlyph(so, subs))}</span><b>${esc(so.name)}</b></div>` + subFrame(so);
-  return auditBox + catTabs() + `<div class="today"><div class="tb"><div class="k">今日の復習</div><div class="v">${due}<small>枚</small></div></div><div class="tb"><div class="k">新しいカード</div><div class="v">${nw}<small>枚</small></div></div><div class="tb"><div class="k">見込み</div><div class="v">${Math.round(mins)}<small>分</small></div></div></div>
+  return auditBox + catTabs() + `<div class="today"><div class="tb"><div class="k">今日の復習</div><div class="v">${due}<small>枚</small></div></div><div class="tb"><div class="k">新しいカード</div><div class="v">${nw}<small>枚</small></div></div><div class="tb"><div class="k">見込み</div><div class="v">${Math.round(mins)}<small>分</small></div></div></div>${(k => k ? `<button class="fxhome" data-fxbox><b>⚑ ${k}</b><span>直す箱にカードがある</span><i>直す</i></button>` : "")(fixOpen().length)}
     <div class="row" style="justify-content:space-between;margin:.8rem 0 .3rem"><span class="note"><span style="color:var(--wave)">新規</span>・<span style="color:var(--shu)">学習中</span>・<span style="color:var(--ok)">復習</span></span><span class="row" style="gap:.7rem"><button class="linkx" data-newsub>+ 分野</button><button class="linkx" data-newdeck="">+ デッキ</button><button class="linkx" data-rkopen="rkcov">網羅マップ</button><button class="linkx" data-custom>カスタム学習</button></span></div>
     ${subOpenOf(subs) ? "" : subTiles(subs)}`;
 }
@@ -2364,7 +2371,9 @@ function rvTimeHtml(){ const r = V.rv; if (!r) return ""; const now = Date.now()
   const pc = paceOf(r.prefix || ""), guess = k.n * pc.nw + (k.r + (k.rest - k.n - k.r)) * pc.rev, fin = rest ? new Date(now + (r.done >= 3 ? avg * rest : guess) * 1000) : null;
   return `<div class="tb2"><small>経過</small><b>${mmss(el)}</b></div><div class="tb2"><small>1枚の平均</small><b>${avg ? (Math.round(avg * 10) / 10) + "<i>秒</i>" : "—"}</b></div><div class="tb2${slow ? " slow" : ""}"><small>このカード</small><b>${r.cur ? Math.round(card) + "<i>秒</i>" : "—"}</b></div><div class="tb2"><small>終わる時刻</small><b>${fin ? fin.getHours() + ":" + String(fin.getMinutes()).padStart(2, "0") : "—"}</b></div>`; }
 setInterval(() => { const el = $("rvtime"); if (el && V.rv) el.innerHTML = rvTimeHtml(); }, 1000);
-function rvDone(){ const r = V.rv, sec = Math.round((Date.now() - r.t0) / 1000); return `<div class="result" style="margin-top:1rem"><b>おつかれさま。「${esc(r.title)}」の今の分は終わり</b><div class="note">${r.done}枚・もう一度 ${r.again}・${Math.floor(sec / 60)}分${sec % 60}秒・1枚 ${r.done ? (Math.round(sec / r.done * 10) / 10) : 0}秒</div></div><div class="row"><button class="btn" data-rvend>デッキへ戻る</button>${r.hist.length ? '<button class="btn ghost" data-rvundo>元に戻す</button>' : ""}</div>` + rwSum() + gmSum(); }
+function rvDone(){ const r = V.rv, sec = Math.round((Date.now() - r.t0) / 1000); return `<div class="result" style="margin-top:1rem"><b>おつかれさま。「${esc(r.title)}」の今の分は終わり</b><div class="note">${r.done}枚・もう一度 ${r.again}・${Math.floor(sec / 60)}分${sec % 60}秒・1枚 ${r.done ? (Math.round(sec / r.done * 10) / 10) : 0}秒</div></div><div class="row"><button class="btn" data-rvend>デッキへ戻る</button>${r.hist.length ? '<button class="btn ghost" data-rvundo>元に戻す</button>' : ""}</div>` + fixEndHtml(r) + rwSum() + gmSum(); }
+function fixEndHtml(r){ const all = fixOpen(); if (!all.length) return ""; const now = all.filter(m => m.t >= r.t0).length;
+  return `<div class="fxend"><div><b>⚑ 直す箱 ${all.length}枚</b><small>${now ? "この復習で入れた " + now + "枚。" : ""}覚えているうちに直すと早い</small></div><button class="btn sm" data-fxbox>今直す</button></div>`; }
 /* 終えたカード:この復習で答えたカードのうち、今日はもう出てこないもの(次が明日以降・一時停止など)。「もう一度」や学習中は、まだ残り */
 function rvFinished(r){ const today = A2.today(); let n = 0; for (const id of r.answered) { const c = A2.S.cards.get(id); if (!c || c.susp || buriedNow(c)) { n++; continue; }
     if (isLearn(c) && c.dueMs != null) { if (A2.dayOf(c.dueMs) > today) n++; continue; } if (c.st === "新規") continue; if (c.dueDay == null || c.dueDay > today) n++; } return n; }
@@ -2957,7 +2966,7 @@ function rvCtl(){ const r = V.rv, c = rvCur(), ivs = A2.nextWaits(c), S0 = A2.st
   return `${gma}${r.back ? backHtml() : BO ? barHtml() : B.show === "hide" ? "" : `<button class="btn showans" data-showans>答えを見る</button>`}
     ${rvToolsHtml(r, c)}
     ${VOICE.on ? `<div class="vstat"><span class="dot"></span>${VOICE.lat ? "<b>前回 " + (VOICE.lat / 1000).toFixed(2) + "秒</b>(話し始めてから動くまで)・" : ""}${VOICE.local === "available" ? "端末で聞き取り・" : "ネット越しに聞き取り・"}${VOICE.local === "downloadable" ? '<button class="linkx" data-vinstall>端末で聞き取る(速い)を入れる</button>・' : ""}聞いています:${["show", "g1", "g2", "g3", "g4"].map(k => "「" + esc(String(((A2.S.meta.voiceWords || {})[k]) || VOICE_WORDS[k]).split(/[,、]/)[0].trim()) + "」").join("")}${VOICE.last ? `<b class="vheard">聞き取った「${esc(VOICE.last)}」</b>` : ""}</div>` : ""}
-    <p class="note" style="text-align:center;margin-top:.5rem">キーボード:${B.show === "hide" ? "" : "スペースで答え・"}B で表に戻る・1〜4で判定・R で音をもう一度・Shift+V で録音・V で自分の声・Z で元に戻す・Backspace で巻き戻し(表から)・E で直す。矢印:↓ で答え。答えのあとは ← もう一度・↓ 難しい・↑ 正解・→ 簡単</p>`; }
+    <p class="note" style="text-align:center;margin-top:.5rem">キーボード:${B.show === "hide" ? "" : "スペースで答え・"}B で表に戻る・1〜4で判定・R で音をもう一度・Shift+V で録音・V で自分の声・Z で元に戻す・Backspace で巻き戻し(表から)・E で直す・N であとで直す。矢印:↓ で答え。答えのあとは ← もう一度・↓ 難しい・↑ 正解・→ 簡単</p>`; }
 /* 復習の画面の骨組み:#rv-box(カードの枠)は、その回の復習が終わるまで一度も作り直さない・動かさない */
 function review(){ const r = V.rv; rvEnsure(); if (r.wait) return `<div id="rv-top">${rvTop()}</div><div class="result" style="margin-top:1rem"><b>今出せるカードは、ここまで</b><div class="note">次の学習中のカードは <span id="rvwait">${rvWaitText(r.wait)}</span> に出る。時間になれば、そのまま出てくる。</div></div><div class="row"><button class="btn" data-rvnow>今すぐ出す</button><button class="btn ghost" data-rvend>やめる</button>${r.hist.length ? '<button class="btn ghost" data-rvundo>元に戻す</button>' : ""}</div>`;
   if (!r.cur) return rvDone();
@@ -3174,7 +3183,30 @@ function wbAct(kind){ if (kind === "undo") { const a = WB.acts.pop(); if (!a) re
   wbDraw(); wbBar(); }
 
 /* ───── メモ:デッキごとに「あとでカードにしよう」を書いておく(1つずつ同期する) ───── */
-const memoOf = deckId => [...A2.S.memos.values()].filter(m => m.deck === deckId);
+const memoOf = deckId => [...A2.S.memos.values()].filter(m => m.deck === deckId && m.kind !== "fix");
+/* ───── 直す箱(r6.35):復習中に「ここ直したい」をその場で残して、復習を続ける。あとでまとめて直す(手で・AIで)
+   忘れないように:そのカードがまた出てきたとき・復習が終わったとき・ホームに出す。直す(手で保存・AIで直す)と、箱から出る ───── */
+const fixAll = () => [...A2.S.memos.values()].filter(m => m.kind === "fix");
+const fixOpen = () => fixAll().filter(m => !m.done && A2.S.notes.has(m.nid));
+const fixOfNote = nid => fixOpen().find(m => m.nid === nid);
+const FIX_WHY = ["答えがまちがい・あいまい", "問題がわかりにくい", "1枚に入れすぎ(分けたい)", "見た目・形を変えたい", "やさしすぎる", "むずかしすぎる"];
+function fixSheet(sh){ const c = A2.S.cards.get(sh.id), n = c && A2.S.notes.get(c.nid); if (!n) return '<h3>あとで直す</h3><p class="note">カードがない。</p>'; const m = fixOfNote(n.id), txt = sh.text != null ? sh.text : m ? m.text : "";
+  return `<h3>あとで直す<small>直す箱に入れて、復習を続ける</small></h3><div class="note" style="margin:-.2rem 0 .4rem">${esc(cardFront(c))}</div>
+    <div class="fxchips">${FIX_WHY.map(w => `<button data-fxwhy="${esc(w)}" aria-pressed="${txt.includes(w)}">${esc(w)}</button>`).join("")}</div>
+    <textarea id="fx-text" rows="3" style="width:100%;padding:.5rem;border:1px solid var(--rule);border-radius:6px;font:inherit" placeholder="どこを、どう直したい?(書かなくてもよい。Enter で入れる)">${esc(txt)}</textarea>
+    <div class="row" style="gap:.5rem;margin-top:.45rem;flex-wrap:wrap"><button class="btn" data-fxsave>${m ? "直す箱のメモを直す" : "直す箱に入れる"}</button><button class="btn ghost" data-fxnow>今すぐ直す</button>${m ? `<button class="linkx" data-fxdel="${m.id}" style="color:var(--shu)">直す箱から外す</button>` : ""}</div>
+    <p class="note">直す箱に入れたカードは、また出てきたとき・復習が終わったとき・ホームで知らせる。直して保存すると、箱から出る。たまったら「まとめてAIで直す」で一度に直せる。</p>`; }
+async function fixSave(){ const sh = V.sheet; if (!sh || sh.k !== "fix") return; const c = A2.S.cards.get(sh.id), n = c && A2.S.notes.get(c.nid); if (!n) return; const text = (($("fx-text") || {}).value || "").trim(), m = fixOfNote(n.id), now = Date.now();
+  await A2.save("memos", [m ? Object.assign(m, { text, mod: now }) : { id: "FX" + now.toString(36) + Math.random().toString(36).slice(2, 6), kind: "fix", cid: c.id, nid: n.id, deck: c.deck, text, t: now, done: false }]);
+  V.sheet = null; se("add"); toast(m ? "直す箱のメモを直した" : "直す箱に入れた。復習を続けよう"); render(); }
+async function fixDone(nids, how){ const ms = fixOpen().filter(m => nids.includes(m.nid)); if (!ms.length) return 0; const now = Date.now(); ms.forEach(m => { m.done = true; m.made = how; m.doneAt = now; m.mod = now; }); await A2.save("memos", ms); return ms.length; }
+function fixBoxSheet(){ const open = fixOpen().sort((a, b) => a.t - b.t), done = fixAll().filter(m => m.done && A2.S.notes.has(m.nid)).sort((a, b) => (b.doneAt || b.t) - (a.doneAt || a.t)).slice(0, 20), today = A2.today();
+  const row = m => { const c = A2.S.cards.get(m.cid) || [...A2.S.cards.values()].find(x => x.nid === m.nid), d = c && A2.S.decks.get(c.deck), age = today - A2.dayOf(m.t);
+    return `<div class="fxrow${m.done ? " done" : age >= 7 ? " old" : ""}"><div class="fxq">${esc(c ? cardFront(c) : "(カードがない)")}</div><div class="fxm">${m.text ? esc(m.text) : '<span class="note">(メモなし)</span>'}</div><div class="fxf"><span class="note">${esc(d ? d.name.split("::").pop() : "")}・${age <= 0 ? "今日" : age + "日前"}${m.done ? (m.made === "ai" ? "・AIで直した" : m.made === "hand" ? "・直した" : "・済み") : ""}</span>${m.done ? `<button class="linkx" data-fxundo="${m.id}">まだに戻す</button>` : `<button class="btn sm" data-fxedit="${m.id}">直す</button><button class="linkx" data-fxok="${m.id}">済み</button><button class="linkx" data-fxdel="${m.id}" style="color:var(--shu)">外す</button>`}</div></div>`; };
+  return `<h3>直す箱<small>復習中に「あとで直す」にしたカード</small></h3>
+    ${open.length ? `<div class="fxai"><button class="btn" data-fxai>${open.length > 1 ? open.length + "枚をまとめてAIで直す" : "AIで直す"}</button><span class="note">それぞれのメモを添えて AI に渡し、返事を貼ると全部直る(直す前の中身は控えるので、あとで戻せる)。1枚ずつなら「直す」。</span></div>` : ""}
+    ${open.map(row).join("") || '<p class="note">直す箱は空。復習中に「あとで直す」(キーボードは N)を押すと、ここに入る。</p>'}
+    ${done.length ? `<details style="margin-top:.5rem"><summary class="note">直したもの(${done.length})</summary>${done.map(row).join("")}</details>` : ""}`; }
 const memoOpenN = deckId => memoOf(deckId).filter(m => !m.done).length;
 const pcMemoDecks = () => [...A2.S.subjects.values()].flatMap(s => { const d = A2.S.exsub.get(s.id); return d ? exAllMats(d).filter(m => m.items.length).map(m => ({ id: "x:" + s.id + ":" + m.id, name: "問題 · " + s.name + "::" + m.name })) : []; });
 function memoSheet(sh){ const decks = A2.deckSort([...A2.S.decks.values()].concat(pcMemoDecks())); if (!sh.deck || !decks.some(x => x.id === sh.deck)) sh.deck = (decks.find(d => memoOpenN(d.id)) || decks[0] || {}).id;
@@ -3311,8 +3343,8 @@ async function rvRecToggle(){ const c = rvCur(); if (!c) return; if (REC.mr && R
 function rvRecPlay(){ const c = rvCur(); if (!REC.url || REC.cid !== (c && c.id)) { toast("まだ録音していない"); return; } try { rvAudio && rvAudio.pause(); } catch (e) {} rvAudio = new Audio(REC.url); rvAudio.play().catch(() => {}); }
 const rvHasSound = c => { try { const n = A2.S.notes.get(c.nid), nt = n && A2.S.notetypes.get(n.nt), tm = nt && (nt.tmpls || [])[c.ord] || {}; return /\[sound:|new Audio|<audio/i.test(A2.cardHtml(c, true) + (tm.q || "") + (tm.a || "")); } catch (e) { return false; } };
 const rvToolsHtml = (r, c) => { const recOn = REC.mr && REC.for === "rv", hasRec = REC.url && REC.cid === (c && c.id), stg = A2.stageTypeOf(c) || (c && c.sgo) || stageCfgOf(c), showRec = recOn || hasRec || rvHasSound(c);
-  const n = 3 + (stg ? 1 : 0) + (showRec ? 1 : 0) + (hasRec ? 1 : 0);
-  return `<div class="rvtools2 t${n}"><button class="tl" data-rvundo${r.hist.length ? "" : " disabled"}><i>↶</i>元に戻す</button><button class="tl" data-rvedit><i>✎</i>直す</button>${stg ? `<button class="tl" data-rvstg><i>▤</i>段階</button>` : ""}${showRec ? `<button class="tl${recOn ? " on" : ""}" data-rvrec><i>${recOn ? "■" : "●"}</i>${recOn ? "止める" : "録音"}</button>` : ""}${hasRec ? `<button class="tl" data-rvrecplay><i>▶</i>自分の声</button>` : ""}<button class="tl" data-rvmore><i>⋯</i>その他</button></div>`; };
+  const n = 4 + (stg ? 1 : 0) + (showRec ? 1 : 0) + (hasRec ? 1 : 0), fx = c && fixOfNote(c.nid);
+  return (fx ? `<button class="fxban" data-rvfix title="直す箱のメモを見る・直す"><span>⚑ 直す箱:${esc(fx.text || "(メモなし)")}</span><b>今直す</b></button>` : "") + `<div class="rvtools2 t${n}"><button class="tl" data-rvundo${r.hist.length ? "" : " disabled"}><i>↶</i>元に戻す</button><button class="tl" data-rvedit><i>✎</i>直す</button><button class="tl fx${fx ? " on" : ""}" data-rvfix><i>⚑</i>${fx ? "直す箱に" : "あとで直す"}</button>${stg ? `<button class="tl" data-rvstg><i>▤</i>段階</button>` : ""}${showRec ? `<button class="tl${recOn ? " on" : ""}" data-rvrec><i>${recOn ? "■" : "●"}</i>${recOn ? "止める" : "録音"}</button>` : ""}${hasRec ? `<button class="tl" data-rvrecplay><i>▶</i>自分の声</button>` : ""}<button class="tl" data-rvmore><i>⋯</i>その他</button></div>`; };
 /* 段階のカードの判定:記録には kind 5・g 0 で残す(FSRSは数えない)。最後の段階のクリアで、FSRSを0から始める */
 async function stageAnswer(kind){ const r = V.rv, c = rvCur(); if (!c) return; const S0 = A2.stageOf(c); if (!S0) return; const now = Date.now(), today = A2.dayOf(now), sec = (now - (r.cardT0 || r.t0)) / 1000, note = A2.S.notes.get(c.nid);
   const o = A2.stageNext(c, kind, now); if (!o) return; const rw0 = rwPre(c), gm0 = gmPre(c), snap = { c: JSON.parse(JSON.stringify(c)), f: JSON.parse(JSON.stringify(note.f)), mi: r.mi, cur: r.cur, curMain: r.curMain, done: r.done, again: r.again, sibs: [] }, rls = [];
@@ -3620,11 +3652,12 @@ function aifixGroups(ids){ const nids = [...new Set(ids.map(id => (A2.S.cards.ge
   return [...by].map(([ntId, notes]) => ({ nt: A2.S.notetypes.get(ntId), notes })).filter(g => g.nt); }
 function aifixChunks(sh){ const out = [], size = +sh.size || 0; aifixGroups(sh.ids).forEach(g => { const step = size > 0 ? size : g.notes.length; for (let i = 0; i < g.notes.length; i += step) out.push({ nt: g.nt, notes: g.notes.slice(i, i + step), from: i + 1, total: g.notes.length }); }); return out; }
 function aifixText(sh, k){ const ch = aifixChunks(sh), c = ch[k]; if (!c) return ""; const t = c.nt, F = "```";
-  const data = c.notes.map(n => ({ id: n.id, f: Object.fromEntries(t.fields.map(f => [f, n.f[f] == null ? "" : n.f[f]])), tags: n.tags || [] }));
+  const data = c.notes.map(n => Object.assign({ id: n.id }, sh.fix ? { want: ((fixOfNote(n.id) || {}).text || "").trim() || "(メモなし:カードを見て、まずい所を直す)" } : {}, { f: Object.fromEntries(t.fields.map(f => [f, n.f[f] == null ? "" : n.f[f]])), tags: n.tags || [] }));
   return [
     "あなたは Anki2(自作の暗記アプリ)のカードを直す手伝いをします。下のノートを「直してほしいこと」に合わせて直し、決まりの形で返してください。", "",
-    "# 直してほしいこと", (sh.ins || "").trim() || "(ここに書く)", "",
+    "# 直してほしいこと", (sh.ins || "").trim() || (sh.fix ? "ノートごとの \"want\" に書いたこと(復習しているときに、本人が「ここを直したい」と書いたメモ)" : "(ここに書く)"), "",
     "# 決まり",
+    sh.fix ? "- \"want\" は直したいこと(読むだけ。返すときは書かなくてよい)。want に合わせて直し、ほかに明らかなまちがいがあれば一緒に直す" : "",
     "- 各ノートの \"f\"(欄の名前と中身)を、直してほしいことに合わせて書き換える",
     "- \"id\" は絶対に変えない。ノートを足したり消したりしない",
     "- 欄の名前は変えない。欄の中身は HTML のまま扱う(<br> <b> などは使ってよい)。[sound:…] や <img src=\"…\">、MathJax の \\( \\) はそのまま残す",
@@ -3649,7 +3682,7 @@ function aifixPreview(sh){ const { items, errs } = aifixParse(sh.paste), want = 
   return { rows, warn: [...new Set(warn)], same, total: items.length }; }
 const aiShort = v => { const t = String(v || "").replace(/<br\s*\/?>/gi, " ⏎ ").replace(/<[^>]+>/g, "").replace(/&nbsp;/g, " ").trim(); return t.length > 120 ? t.slice(0, 120) + "…" : t || "(空)"; };
 function aifixSheet(sh){ const gs = aifixGroups(sh.ids), ch = aifixChunks(sh), nN = gs.reduce((a, g) => a + g.notes.length, 0), undo = A2.S.meta.aifixUndo, pv = sh.paste ? aifixPreview(sh) : null;
-  return `<h3>AIで直す</h3><p class="note" style="margin-top:0">選んだカード ${sh.ids.length}枚のノート ${nN}件(${gs.map(g => esc(g.nt.name) + " " + g.notes.length + "件").join("・")})。書き出すのは欄とタグだけ。直したものを戻しても、カードの復習の記録・予定は変わらない。</p>
+  return `<h3>AIで直す</h3>${sh.fix ? '<p class="note" style="margin:0 0 .3rem">直す箱のカードを、それぞれのメモ(直したいこと)といっしょに渡す。1 は空のままでよい(全部に言いたいことがあれば書く)。</p>' : ""}<p class="note" style="margin-top:0">選んだカード ${sh.ids.length}枚のノート ${nN}件(${gs.map(g => esc(g.nt.name) + " " + g.notes.length + "件").join("・")})。書き出すのは欄とタグだけ。直したものを戻しても、カードの復習の記録・予定は変わらない。</p>
     <h2>1. 直してほしいこと</h2><textarea id="aifix-ins" rows="4" style="width:100%;padding:.5rem;border:1px solid var(--rule);border-radius:4px;font:inherit" placeholder="例:英語の欄の最初の訳だけを残し、ほかの訳は「ほかの訳」の欄に1行ずつ移す">${esc(sh.ins || "")}</textarea>
     <div class="row" style="margin:.4rem 0;gap:.8rem;flex-wrap:wrap"><label class="note"><input type="checkbox" id="aifix-tmpl"${sh.tmpl ? " checked" : ""}> テンプレートも見せる(カードの見え方を踏まえて直してほしいとき)</label>
       <label class="note">1回に渡す量 <select id="aifix-size">${[[20, "20件"], [50, "50件"], [100, "100件"], [0, "全部"]].map(([v, l]) => `<option value="${v}"${(+sh.size || 0) === v ? " selected" : ""}>${l}</option>`).join("")}</select></label></div>
@@ -3918,6 +3951,8 @@ function sheetHtml(){ const sh = V.sheet; if (!sh) return "";
   if (sh.k === "stages") return stageSheet(sh);
   if (sh.k === "stpaste") return stagePasteSheet(sh);
   if (sh.k === "aifix") return aifixSheet(sh);
+  if (sh.k === "fix") return fixSheet(sh);
+  if (sh.k === "fixbox") return fixBoxSheet(sh);
   if (sh.k === "cstage") return cstageSheet(sh);
   if (sh.k === "ntnew") return ntNewSheet(sh);
   if (sh.k === "memo") return memoSheet(sh);
@@ -4187,7 +4222,8 @@ document.addEventListener("click", async e => { if (e.target.closest(".lka")) re
   if (b.hasAttribute("data-aiprev") && V.sheet && V.sheet.k === "aifix") { const el = $("aifix-paste"); if (el) V.sheet.paste = el.value; if (!V.sheet.paste.trim()) { toast("AIの返事を貼ってから"); return; } render(); return; }
   if (b.hasAttribute("data-aiapply") && V.sheet && V.sheet.k === "aifix") { const pv = aifixPreview(V.sheet); if (!pv.rows.length) return; if (!confirm(pv.rows.length + "件のノートを直す?(直す前の中身は控えておくので、あとで戻せる)")) return;
     await A2.setMeta("aifixUndo", { at: Date.now(), notes: pv.rows.map(r => ({ id: r.n.id, f: JSON.parse(JSON.stringify(r.n.f)), tags: (r.n.tags || []).slice() })) });
-    const ns = pv.rows.map(r => Object.assign(r.n, { f: r.f, tags: r.tags })); await A2.save("notes", ns); V.sheet.paste = ""; toast(ns.length + "件を直した"); render(); return; }
+    const ns = pv.rows.map(r => Object.assign(r.n, { f: r.f, tags: r.tags })); await A2.save("notes", ns); V.sheet.paste = ""; const fxN = V.sheet.fix ? await fixDone(ns.map(n => n.id), "ai") : 0;
+    toast(ns.length + "件を直した" + (fxN ? "(直す箱から " + fxN + "枚出した)" : "")); if (V.sheet.fix && fxN) V.sheet = { k: "fixbox" }; render(); return; }
   if (b.hasAttribute("data-aiundo")) { const u = A2.S.meta.aifixUndo; if (!u || !confirm(u.notes.length + "件を、直す前の中身に戻す?")) return; const ns = u.notes.map(x => { const n = A2.S.notes.get(x.id); if (!n) return null; n.f = x.f; n.tags = x.tags; return n; }).filter(Boolean);
     await A2.save("notes", ns); await A2.setMeta("aifixUndo", null); toast(ns.length + "件を直す前に戻した"); render(); return; }
   if (d.stsel) { V.sheet.sel = d.stsel; render(); return; }
@@ -4230,6 +4266,16 @@ document.addEventListener("click", async e => { if (e.target.closest(".lka")) re
   if (b.hasAttribute("data-rvundo")) { undo(); return; }
   if (b.hasAttribute("data-voice")) { VOICE.on ? voiceStop() : voiceStart(); return; }
   if (b.hasAttribute("data-rvfs")) { const on = !document.fullscreenElement; await A2.setMeta("fullscreen", on); try { if (on) await document.documentElement.requestFullscreen(); else await document.exitFullscreen(); } catch (er) { toast(on ? "この画面では全画面にできない" : "全画面をやめられなかった"); } V.sheet = null; render(); toast(on ? "全画面にした(次の復習からも全画面)" : "全画面をやめた(次の復習からも全画面にしない)"); return; }
+  if (b.hasAttribute("data-rvfix")) { fixOpenSheet(); return; }
+  if (d.fxwhy != null && V.sheet && V.sheet.k === "fix") { const t = $("fx-text"); let v = t ? t.value : ""; const w = d.fxwhy; v = v.includes(w) ? v.replace(w, "").replace(/^[、\s]+|[、\s]+$/g, "").replace(/、、+/g, "、") : (v.trim() ? v.trim() + "、" : "") + w; V.sheet.text = v; render(); setTimeout(() => { const t2 = $("fx-text"); if (t2) { t2.focus(); t2.setSelectionRange(t2.value.length, t2.value.length); } }, 30); return; }
+  if (b.hasAttribute("data-fxsave")) { fixSave(); return; }
+  if (b.hasAttribute("data-fxnow") && V.sheet && V.sheet.k === "fix") { V.sheet = { k: "card", id: V.sheet.id, back: V.rv ? V.rv.back : false }; render(); return; }
+  if (b.hasAttribute("data-fxbox")) { V.sheet = { k: "fixbox" }; render(); return; }
+  if (d.fxedit) { const m = A2.S.memos.get(d.fxedit); if (!m) return; const c = A2.S.cards.get(m.cid) || [...A2.S.cards.values()].find(x => x.nid === m.nid); if (!c) { toast("カードがない"); return; } V.sheet = { k: "card", id: c.id, back: true, ret: "fixbox" }; render(); return; }
+  if (d.fxok || d.fxundo) { const m = A2.S.memos.get(d.fxok || d.fxundo); if (!m) return; m.done = !!d.fxok; m.mod = Date.now(); if (m.done) { m.made = "ok"; m.doneAt = Date.now(); } else { delete m.made; delete m.doneAt; } await A2.save("memos", [m]); render(); return; }
+  if (d.fxdel) { const m = A2.S.memos.get(d.fxdel); if (!m) return; await A2.remove("memos", [m.id], { why: "直す箱から外した" }); if (V.sheet && V.sheet.k === "fix") V.sheet = null; toast("直す箱から外した"); render(); return; }
+  if (b.hasAttribute("data-fxai")) { const ids = [], seen = new Set(); fixOpen().forEach(m => { if (seen.has(m.nid)) return; seen.add(m.nid); const c = A2.S.cards.get(m.cid) || [...A2.S.cards.values()].find(x => x.nid === m.nid); if (c) ids.push(c.id); });
+    if (!ids.length) return; V.sheet = { k: "aifix", ids, ins: "", tmpl: true, size: 20, paste: "", fix: true }; render(); return; }
   if (b.hasAttribute("data-rvmore")) { V.sheet = { k: "rvmore", id: rvCur().id }; render(); return; }
   if (b.hasAttribute("data-rvedit")) { V.sheet = { k: "card", id: rvCur().id, back: V.rv.back }; render(); return; }
   if (b.hasAttribute("data-rvinfo")) { V.sheet = { k: "info", id: V.rv ? rvCur().id : V.sheet.id }; render(); return; }
@@ -4247,9 +4293,10 @@ document.addEventListener("click", async e => { if (e.target.closest(".lka")) re
   if (b.hasAttribute("data-pvgmore")) { pvState().gmore = true; pvCtlRender(); return; }
   if (d.pvgrade) { pvState().hint = "「" + ["もう一度", "難しい", "正解", "簡単"][+d.pvgrade - 1] + "」を押した(プレビューなので記録しない)"; pvCtlRender(); return; }
   if (d.pvnav) { const list = V.blist || [], i = list.indexOf(V.sheet.id) + (+d.pvnav); if (list[i]) { V.sheet = { k: "card", id: list[i], back: V.sheet.back }; render(); } return; }
-  if (d.esave) { const n = A2.S.notes.get(d.esave); Object.assign(n.f, V.sheet.draft || {}); n.tags = ($("ed-tags").value || "").split(/\s+/).filter(Boolean); n.mod = Date.now(); await A2.save("notes", [n]);
+  if (d.esave) { const n = A2.S.notes.get(d.esave), ret = V.sheet && V.sheet.ret; Object.assign(n.f, V.sheet.draft || {}); n.tags = ($("ed-tags").value || "").split(/\s+/).filter(Boolean); n.mod = Date.now(); await A2.save("notes", [n]);
+    const fxN = await fixDone([n.id], "hand"); if (fxN) setTimeout(() => toast("直したので、直す箱から出した"), 900);
     { const nt = A2.S.notetypes.get(n.nt), mine = [...A2.S.cards.values()].filter(c => c.nid === n.id), have = new Set(mine.map(c => c.ord)), add = A2.genOrds(n, nt).filter(o => !have.has(o));
-      if (add.length && mine.length) { let pos = Math.max(0, ...[...A2.S.cards.values()].map(c => c.pos || 0)) + 1; await A2.save("cards", add.map(o => ({ id: "c" + Date.now() + "_" + o + Math.floor(Math.random() * 1000), nid: n.id, deck: mine[0].deck, ord: o, st: "新規", pos: pos++, ivl: 0, reps: 0, lapses: 0, flag: 0 }))); toast("欄が増えたので、カードを " + add.length + "枚足した"); } } V.sheet = null; se("add"); toast("直した"); if (V.rv && rvFrameEl) { rvFrameEl.dataset.k = ""; } render(); return; }
+      if (add.length && mine.length) { let pos = Math.max(0, ...[...A2.S.cards.values()].map(c => c.pos || 0)) + 1; await A2.save("cards", add.map(o => ({ id: "c" + Date.now() + "_" + o + Math.floor(Math.random() * 1000), nid: n.id, deck: mine[0].deck, ord: o, st: "新規", pos: pos++, ivl: 0, reps: 0, lapses: 0, flag: 0 }))); toast("欄が増えたので、カードを " + add.length + "枚足した"); } } V.sheet = ret ? { k: ret } : null; se("add"); toast("直した"); if (V.rv && rvFrameEl) { rvFrameEl.dataset.k = ""; } render(); return; }
   if (b.hasAttribute("data-ball")) { V.bsel = {}; (V.blist || []).forEach(id => V.bsel[id] = true); render(); return; }
   if (d.bchip) { V.bf = V.bf || { chips: {} }; V.bf.chips = V.bf.chips || {}; V.bf.chips[d.bchip] = !V.bf.chips[d.bchip]; V.bsel = {}; render(); return; }
   if (b.hasAttribute("data-bfclear")) { V.bf = { chips: {} }; V.bq = ""; render(); return; }
@@ -4348,7 +4395,9 @@ function rvKey(e){ const r = V.rv; if (!r || !rvCur()) return; const k = e.key, 
   else return false; return true; }
 document.addEventListener("keydown", e => { if (!V.rv || V.sheet || /INPUT|TEXTAREA|SELECT/.test((document.activeElement || {}).tagName)) return; const r = V.rv; if (!rvCur()) return;
   if (rvKey(e) !== false) return;
-  if (e.key.toLowerCase() === "b" && r.back) { r.back = false; render(); } else if (e.key.toLowerCase() === "w") { WB.on = !WB.on; WB.pass = false; render(); } else if (e.key.toLowerCase() === "r") rvReplay(); else if (e.key === "V") rvRecToggle(); else if (e.key === "v") rvRecPlay(); else if (e.key.toLowerCase() === "z") undo(); else if (gmOn() && !e.ctrlKey && !e.metaKey && !e.altKey && "asdfghj".includes(e.key.toLowerCase())) { gmKey("asdfghj".indexOf(e.key.toLowerCase())); } else if (e.key === "Backspace") { e.preventDefault(); rewind(); } else if (e.key.toLowerCase() === "e") { V.sheet = { k: "card", id: rvCur().id, back: r.back }; render(); } });
+  if (e.key.toLowerCase() === "b" && r.back) { r.back = false; render(); } else if (e.key.toLowerCase() === "w") { WB.on = !WB.on; WB.pass = false; render(); } else if (e.key.toLowerCase() === "r") rvReplay(); else if (e.key === "V") rvRecToggle(); else if (e.key === "v") rvRecPlay(); else if (e.key.toLowerCase() === "z") undo(); else if (gmOn() && !e.ctrlKey && !e.metaKey && !e.altKey && "asdfghj".includes(e.key.toLowerCase())) { gmKey("asdfghj".indexOf(e.key.toLowerCase())); } else if (e.key === "Backspace") { e.preventDefault(); rewind(); } else if (e.key.toLowerCase() === "e") { V.sheet = { k: "card", id: rvCur().id, back: r.back }; render(); } else if (e.key.toLowerCase() === "n" && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); fixOpenSheet(); } });
+function fixOpenSheet(){ const c = rvCur(); if (!c) return; V.sheet = { k: "fix", id: c.id }; render(); setTimeout(() => { const t = $("fx-text"); if (t) { t.focus(); t.setSelectionRange(t.value.length, t.value.length); } }, 60); }
+document.addEventListener("keydown", e => { if (e.target && e.target.id === "fx-text" && e.key === "Enter" && !e.shiftKey && !e.isComposing && e.keyCode !== 229) { e.preventDefault(); fixSave(); } });
 document.addEventListener("input", e => { const t = e.target;
   if (V.sheet && V.sheet.k === "aifix") { if (t.id === "aifix-ins") { V.sheet.ins = t.value; return; } if (t.id === "aifix-paste") { V.sheet.paste = t.value; return; } }
   if (t.id === "bq") { V.bq = t.value; clearTimeout(window.__bq); window.__bq = setTimeout(() => { const p = t.selectionStart; render(); const el = $("bq"); if (el) { el.focus(); el.setSelectionRange(p, p); } }, 250); }
@@ -4429,7 +4478,7 @@ if (document.readyState === "complete") boot1(); else { document.addEventListene
 /* ── exercise.js ── */
 /* Anki2 演習 — 材料(問題集・ばらの問題)・解法の地図・結果・画面いっぱいの演習。データは分野ごとに A2.S.exsub */
 "use strict";
-window.APP_VER_EX = "r6.34";
+window.APP_VER_EX = "r6.35";
 const EXK = [ ["常に", "常に意識", "読んでいるあいだ、ずっと意識すること"], ["もし", "もし〜なら", "何かに出会ったら、こうする"], ["型", "問題の型", "この型の問題が出たら、こう解く"], ["手順", "手順", "この順番で進める"] ];
 let EXV = { fview: "flow", fopen: [], flink: null, fsx: {}, sub: null, tab: "材料", area: null, kind: "常に", mat: null, run: null, mopen: {}, mstep: {}, adding: false };
 /* r5.17 お試し:EXV.trial = { sid, doc(写し), subj?, ent? } のあいだは、その分野の記録を写しに向ける。写しは保存しない */
@@ -6442,7 +6491,7 @@ document.addEventListener("input", e => { const t = e.target; if (!V.sheet) retu
    ・変わった分のファイルがたまったら、どれかの端末が全体のファイル(sync/notes/… など)にまとめ直し、古いものを片づける
    ・記録は1件ずつ見比べて、新しいほうを残す。消した印も伝える。復習の記録は足すだけ */
 "use strict";
-window.APP_VER_SYNC = "r6.34";
+window.APP_VER_SYNC = "r6.35";
 const SYNC = { busy: false, err: "", last: 0, timer: null, note: "", again: false, p: null };
 const STORES_SYNC = ["notetypes", "decks", "subjects", "stages", "notes", "cards", "revlog", "exsub", "memos", "wh", "cfg"];   // 先に入れ物(ノートタイプ・デッキ)、次にノート、それからカードと記録
 const conn = () => A2.S.meta.conn || null;
