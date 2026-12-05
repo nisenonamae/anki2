@@ -512,6 +512,21 @@ details.syn summary{cursor:pointer;color:var(--wave)}
 .tl.fx.on{background:#FBEDE9;border-color:#D98C7E;color:#7A2E22}
 .fxchips{display:flex;flex-wrap:wrap;gap:.35rem;margin:.2rem 0 .5rem}.fxchips button{border:1px solid var(--rule);background:var(--white);border-radius:999px;padding:.25rem .65rem;font:inherit;font-size:.8rem;cursor:pointer}.fxchips button[aria-pressed=true]{background:#FBEDE9;border-color:#D98C7E;color:#7A2E22;font-weight:700}
 .fxrow{border:1px solid var(--rule);border-radius:10px;padding:.5rem .65rem;margin:.4rem 0;background:var(--white)}.fxrow.done{opacity:.6}.fxrow .fxq{font-weight:700;font-size:.92rem;line-height:1.45}.fxrow .fxm{margin:.2rem 0 .3rem;font-size:.85rem;line-height:1.55;white-space:pre-wrap;color:#7A2E22}.fxrow .fxf{display:flex;flex-wrap:wrap;gap:.3rem .7rem;align-items:center}.fxrow .fxf .note{flex:1;min-width:6rem}.fxrow.old{border-color:#D98C7E}
+.fxstep{font-size:.78rem;color:var(--sub);font-weight:700;margin:.6rem 0 .3rem}.fxstep small{font-weight:400;margin-left:.4rem}
+.fxbins{display:flex;flex-direction:column;gap:.3rem}
+.fxbin{display:flex;align-items:center;gap:.5rem;text-align:left;border:1.5px solid var(--rule);border-radius:12px;background:#fff;padding:.4rem .6rem;font:inherit;font-size:.9rem;color:var(--ink);cursor:pointer}
+.fxbin b{display:grid;place-items:center;flex:none;width:1.6rem;height:1.6rem;border-radius:50%;background:var(--g);color:#fff;font-size:.78rem}
+.fxbin span{flex:1;min-width:0}.fxbin em{font-style:normal;font-size:.8rem;color:var(--sub)}.fxbin i{font-style:normal;color:var(--sub);padding:0 .2rem;font-size:.85rem}
+.fxbin.on{border:2.5px solid var(--g);background:color-mix(in srgb,var(--g) 9%,#fff);box-shadow:0 3px 0 var(--g)}
+.fxbin.add{justify-content:center;border-style:dashed;color:var(--sub);font-size:.84rem}
+.fxcds{display:grid;grid-template-columns:repeat(auto-fill,minmax(14rem,1fr));gap:.35rem}
+.fxcd{display:flex;align-items:center;gap:.45rem;border:1.5px solid var(--rule);border-radius:10px;background:#fff;padding:.4rem .55rem;font:inherit;font-size:.9rem;font-weight:700;color:var(--ink);text-align:left;cursor:pointer;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.fxcd b{display:grid;place-items:center;flex:none;width:1.4rem;height:1.4rem;border-radius:50%;background:var(--g);color:#fff;font-size:.7rem}
+.fxcd b.e{background:none;border:2px dashed var(--rule)}
+.fxcd.has{border-color:color-mix(in srgb,var(--g) 45%,#fff);background:color-mix(in srgb,var(--g) 6%,#fff)}
+.fxcd span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.35}.fxcd i{font-style:normal;color:#7A2E22;font-size:.8rem}
+.fxgo{margin-top:.6rem;background:#fff;border:2px solid var(--ink);border-radius:12px;padding:.55rem .7rem;display:flex;flex-direction:column;gap:.35rem}
+.fxsum{display:flex;gap:.8rem;flex-wrap:wrap;font-size:.85rem}.fxsum b{font-size:1rem}.fxsum .left{color:#B5432F}
 .fxai{display:flex;flex-direction:column;gap:.3rem;border:1px dashed #D98C7E;border-radius:10px;padding:.55rem .65rem;margin:.3rem 0 .6rem;background:#FFF8F6}
 .fxgrp{margin:.9rem 0 .2rem}.fxgrp h4{margin:0 0 .35rem;font-size:.95rem;display:flex;align-items:baseline;gap:.5rem}.fxgrp h4 small{font-weight:400;color:var(--sub);font-size:.78rem}
 .fxsite{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem;font-size:.82rem}.fxsite select{font:inherit;font-size:.84rem;padding:.25rem .4rem;border:1px solid var(--rule);border-radius:6px;background:#fff;max-width:100%}
@@ -1652,7 +1667,7 @@ A2.fixFromRecord = async items => { const fix = []; items.forEach(({ c, r }) => 
     fix.push(x); }); if (fix.length) await A2.save("cards", fix); return fix.length; };
 /* 記録が正:カードの状態が復習の記録と食い違っていたら、記録どおりに直す(全部の端末で自動に) */
 A2.healFromRecords = async () => { const au = A2.audit(); if (!au.bad.length) return 0; return await A2.fixFromRecord(au.bad); };
-A2.VER = "r6.42";
+A2.VER = "r6.43";
 window.A2 = A2;
 
 </script>
@@ -1660,7 +1675,7 @@ window.A2 = A2;
 /* ── app.js ── */
 /* Anki2 r1 — 画面。データは core.js の A2.S にある */
 "use strict";
-const APP_VERSION = "r6.42"; window.APP_VER_APP = APP_VERSION;
+const APP_VERSION = "r6.43"; window.APP_VER_APP = APP_VERSION;
 const $ = id => document.getElementById(id), esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const CATS = [ { id: "study", name: "学習系" }, { id: "regime", name: "体制系" }, { id: "culture", name: "教養系" } ];
 const FL = ["", "#D9534F", "#F0AD4E", "#5CB85C", "#5BC0DE", "#E87DB4", "#8FD3E8", "#9B7BD4"];
@@ -3242,6 +3257,7 @@ async function fixSave(mode){ const sh = V.sheet; if (!sh || sh.k !== "fix") ret
   if (mode === "now") { const site = fixSiteFor(n.nt, n.id); V.sheet = { k: "aifix", ids: [c.id], ins: "", tmpl: true, size: 50, paste: "", fix: true, now: true, site: site ? site.id : "" }; se("add"); toast("直す箱に入れた。下の依頼をコピーして AI に貼り、返事を貼れば直る"); render(); return; }   // 今すぐ:このカードだけ AI で作り直す(復習中なら、閉じると直ったカードで続く)
   const r = V.rv, cur = r && rvCur(), skip = mode === "skip" && cur && cur.id === c.id;
   if (skip) { cur.bury = true; cur.buryDay = A2.today(); await A2.save("cards", [cur]); r.answered.add(cur.id); if (r.curMain) r.mi++; r.cur = null; r.back = false; }   // 評価せずに明日へ(「明日へ延期」と同じ)
+  if (sh.ret === "fixbox") { V.sheet = { k: "fixbox", brush: sh.brush, hows: sh.hows }; toast("このカードだけのメモを直した"); render(); return; }
   V.sheet = null; se("add"); toast((m ? "直す箱のメモを直した" : "直す箱に入れた") + (skip ? "。このカードは明日へ回した" : "。このまま答えて続けよう")); render(); }
 async function fixDone(nids, how){ const ms = fixOpen().filter(m => nids.includes(m.nid)); if (!ms.length) return 0; const now = Date.now(); ms.forEach(m => { m.done = true; m.made = how; m.doneAt = now; m.mod = now; if (how === "ai" && m.std !== false && fixSiteOf(m)) m.stdAt = now; }); await A2.save("memos", ms); return ms.length; }
 /* 作ったサイト(AIのツール):ノートタイプごとに一度決めれば覚える(cfg「fixsite」)。決めていなければ、デッキの分野のカードづくりを使う */
@@ -3257,20 +3273,39 @@ function siteQText(q){ return ["あなたは、私の claude.ai の artifact「"
   "# やること", "- 下の決まりを、サイトの指示文の合う所に入れる(どのノートタイプの、どの段の決まりか、読んで決める)", "- 全体は書き直さない。画面・ボタン・動きは変えない。今の決まりと重なるときは、足さずに言い方を強める。矛盾するときは新しい決まりを優先して古いほうを直す", "- 確認はいらない(前の版に戻せる)。終わったら、どこに何を入れたかを箇条書きで", "",
   "# 入れる決まり(復習中に直したカードから出たもの・" + new Date(q.at).toLocaleDateString("ja-JP") + ")", q.rules, ""].join("\n"); }
 function fixSiteOf(m){ const n = A2.S.notes.get(m.nid); return n ? fixSiteFor(n.nt, n.id) : null; }
+const FX_COL = ["#7A5BA8", "#C0612A", "#2F7F8A", "#A8476F", "#8A7A2E", "#5E5A73", "#3E6FB0"];
+// 直し方:箱のカードについているもの(A, B …)+ 今つくったもの。済み・手でも同じように仕分ける
+function fxHows(sh){ const seen = new Map(); fixOpen().sort((a, b) => a.t - b.t).forEach(m => { if (m.fx && m.fx.length === 1 && !seen.has(m.fx)) seen.set(m.fx, m.fxText || ""); });
+  ((sh && sh.hows) || []).forEach(h => { if (!seen.has(h.k)) seen.set(h.k, h.text); });
+  const keys = [...seen.keys()].sort(), out = keys.map((k, i) => ({ k, mk: k, text: seen.get(k), col: FX_COL[(k.charCodeAt(0) - 65) % FX_COL.length] }));
+  return out.concat([{ k: "hand", mk: "手", text: "手で直す", col: "#2F5DA8" }, { k: "ok", mk: "済", text: "済み(直さない)", col: "#3D7A55" }]); }
+const fxIsAi = m => !!(m.fx && m.fx.length === 1);
+function fxNextKey(sh){ const used = new Set(fxHows(sh).map(h => h.k)); for (let i = 0; i < 26; i++) { const k = String.fromCharCode(65 + i); if (!used.has(k)) return k; } return "Z"; }
+// AI に渡す「直したいこと」= 直し方 + そのカードだけのメモ
+const fxWant = m => [m && fxIsAi(m) ? (m.fxText || "").trim() : "", m ? (m.text || "").trim() : ""].filter(Boolean).join("。さらに:");
 function fixBoxSheet(sh){ const open = fixOpen().sort((a, b) => a.t - b.t), done = fixAll().filter(m => m.done && A2.S.notes.has(m.nid)).sort((a, b) => (b.doneAt || b.t) - (a.doneAt || a.t)).slice(0, 20), today = A2.today();
   const row = m => { const c = A2.S.cards.get(m.cid) || [...A2.S.cards.values()].find(x => x.nid === m.nid), d = c && A2.S.decks.get(c.deck), age = today - A2.dayOf(m.t);
     return `<div class="fxrow${m.done ? " done" : age >= 7 ? " old" : ""}"><div class="fxq">${esc(c ? cardFront(c) : "(カードがない)")}</div><div class="fxm">${m.text ? esc(m.text) : '<span class="note">(メモなし)</span>'}</div><div class="fxf"><span class="note">${esc(d ? d.name.split("::").pop() : "")}・${age <= 0 ? "今日" : age + "日前"}${m.done ? (m.made === "ai" ? "・AIで作り直した" + (m.stdAt ? "・サイトにも反映" : "") : m.made === "hand" ? "・手で直した" : "・済み") : ""}${m.done ? "" : `<button class="fxstd${m.std === false ? " off" : ""}" data-fxstd="${m.id}" title="押すと切り替わる">これからも</button>`}</span>${m.done ? `<button class="linkx" data-fxundo="${m.id}">まだに戻す</button>` : `<button class="linkx" data-fxedit="${m.id}">手で直す</button><button class="linkx" data-fxok="${m.id}">済み</button><button class="linkx" data-fxdel="${m.id}" style="color:var(--shu)">外す</button>`}</div></div>`; };
-  const by = new Map(); open.forEach(m => { const n = A2.S.notes.get(m.nid); if (!n) return; if (!by.has(n.nt)) by.set(n.nt, []); by.get(n.nt).push(m); });
-  const grp = [...by].map(([ntId, ms]) => { const t = A2.S.notetypes.get(ntId), site = fixSiteFor(ntId, ms[0].nid), nStd = ms.filter(m => m.std !== false).length, ls = links().filter(l => l.url);
+  // r6.43 仕分け:上で直し方を選び、カードを押すとその直し方に入る(ノートタイプごとに依頼を出す)
+  const hows = fxHows(sh), brush = sh && sh.brush, by = new Map(); open.forEach(m => { const n = A2.S.notes.get(m.nid); if (!n) return; if (!by.has(n.nt)) by.set(n.nt, []); by.get(n.nt).push(m); });
+  const cnt = k => open.filter(m => (m.fx || "") === k).length;
+  const bin = h => `<button class="fxbin${brush === h.k ? " on" : ""}" style="--g:${h.col}" data-fxbrush="${esc(h.k)}"><b>${esc(h.mk)}</b><span>${esc(h.text)}</span><em>${cnt(h.k)}</em>${h.k.length === 1 ? `<i data-fxhowedit="${esc(h.k)}" title="書き直す">✎</i>` : ""}</button>`;
+  const bins = open.length ? `<div class="fxstep">① 直し方を選ぶ</div><div class="fxbins">${hows.map(bin).join("")}<button class="fxbin add" data-fxhownew>＋ 新しい直し方</button></div>` : "";
+  const tile = m => { const c = A2.S.cards.get(m.cid) || [...A2.S.cards.values()].find(x => x.nid === m.nid), h = hows.find(x => x.k === m.fx);
+    return `<button class="fxcd${h ? " has" : ""}" ${h ? `style="--g:${h.col}"` : ""} data-fxput="${m.id}" title="押すと選んでいる直し方に入る。長押し(右クリック)で、このカードだけのメモ">${h ? `<b>${esc(h.mk)}</b>` : '<b class="e"></b>'}<span>${esc(c ? cardFront(c) : "(カードがない)")}</span>${m.text ? "<i>✎</i>" : ""}</button>`; };
+  const grp = [...by].map(([ntId, ms]) => { const t = A2.S.notetypes.get(ntId), site = fixSiteFor(ntId, ms[0].nid), ls = links().filter(l => l.url);
+    const nAi = ms.filter(m => fxIsAi(m)).length, nHand = ms.filter(m => m.fx === "hand").length, nOk = ms.filter(m => m.fx === "ok").length, nLeft = ms.length - nAi - nHand - nOk;
     return `<div class="fxgrp"><h4>${esc(t ? t.name : "?")}<small>${ms.length}枚</small></h4>
-      <div class="fxai"><div class="fxsite">作ったサイト <select data-fxsite="${ntId}"><option value="-"${site ? "" : " selected"}>(なし:カードだけ直す)</option>${ls.map(l => `<option value="${esc(l.id)}"${site && site.id === l.id ? " selected" : ""}>${esc(l.name)}</option>`).join("")}</select></div>
-        <button class="btn" data-fxai="${ntId}">AIで作り直す(${ms.length}枚)</button>
-        <span class="note">${site ? `押すと、AI への依頼が出る。コピーして claude.ai の新しいチャットに貼ると、AI が「${esc(site.name)}」の決まりを読んでカードを作り直し、「これからも」の ${nStd}件をサイトの決まりにも足す。返事を貼ればカードが直る。` : "サイトを選ぶと、作り直しといっしょにサイトの決まりも直せる。"}</span></div>
-      ${ms.map(row).join("")}</div>`; }).join("");
+      <div class="fxstep">② カードを押すと、その直し方に入る<small>長押しで、そのカードだけのメモ(✎)</small></div>
+      <div class="fxcds">${ms.map(tile).join("")}</div>
+      <div class="fxgo"><div class="fxsum"><span>AIで <b>${nAi}</b>枚</span><span>手で <b>${nHand}</b>枚</span><span>済み <b>${nOk}</b>枚</span>${nLeft ? `<span class="left">まだ <b>${nLeft}</b>枚</span>` : ""}</div>
+        <div class="fxsite">作ったサイト <select data-fxsite="${ntId}"><option value="-"${site ? "" : " selected"}>(なし:カードだけ直す)</option>${ls.map(l => `<option value="${esc(l.id)}"${site && site.id === l.id ? " selected" : ""}>${esc(l.name)}</option>`).join("")}</select></div>
+        <button class="btn" data-fxgo="${ntId}"${nAi + nHand + nOk ? "" : " disabled"}>この通りに進める</button>
+        <span class="note">${nAi ? `AI への依頼は1回。カードごとに、入っている直し方と ✎ のメモが付く${site ? `。サイト「${esc(site.name)}」の決まりも読んで作り直す` : ""}。` : ""}${nHand ? "手で直すカードは1枚ずつ開く。" : ""}${nOk ? "済みは箱から出す。" : ""}${nLeft ? "どこにも入れていないカードは箱に残る。" : ""}</span></div></div>`; }).join("");
   const sq = siteQ().filter(q => !q.done), sqH = sq.length ? `<div class="fxgrp"><h4>サイトへの反映待ち<small>${sq.length}件</small></h4>${sq.map(q => `<div class="fxrow"><div class="fxq">${esc(q.name)}</div><div class="fxm" style="color:var(--ink)">${esc(q.rules)}</div><div class="fxf"><span class="note">AI がサイトを書き換えられなかった分。コピーして、サイトを直せる所(Claude の会話・専門AI)に貼る</span><button class="btn sm" data-sqcopy="${q.id}">頼む文をコピー</button><button class="linkx" data-sqdone="${q.id}">入れた</button><button class="linkx" data-sqdel="${q.id}" style="color:var(--shu)">消す</button></div></div>`).join("")}</div>` : "";
   return `<h3>直す箱<small>復習中に「あとで直す」にしたカード</small></h3>${sqH}
     ${sh && sh.fromRv ? `<p class="note" style="margin:-.1rem 0 .5rem;color:#7A2E22">この復習で ${sh.fromRv}枚 入れた。覚えているうちに直すと早い(閉じれば、あとでホームから直せる)。</p>` : ""}
-    ${grp || (sq.length ? "" : '<p class="note">直す箱は空。復習中に「あとで直す」(キーボードは N)を押すと、ここに入る。</p>')}
+    ${bins}${grp || (sq.length ? "" : '<p class="note">直す箱は空。復習中に「あとで直す」(キーボードは N)を押すと、ここに入る。</p>')}
     ${done.length ? `<details style="margin-top:.5rem"><summary class="note">直したもの(${done.length})</summary>${done.map(row).join("")}</details>` : ""}`; }
 const memoOpenN = deckId => memoOf(deckId).filter(m => !m.done).length;
 const pcMemoDecks = () => [...A2.S.subjects.values()].flatMap(s => { const d = A2.S.exsub.get(s.id); return d ? exAllMats(d).filter(m => m.items.length).map(m => ({ id: "x:" + s.id + ":" + m.id, name: "問題 · " + s.name + "::" + m.name })) : []; });
@@ -3717,7 +3752,7 @@ function aifixGroups(ids){ const nids = [...new Set(ids.map(id => (A2.S.cards.ge
   return [...by].map(([ntId, notes]) => ({ nt: A2.S.notetypes.get(ntId), notes })).filter(g => g.nt); }
 function aifixChunks(sh){ const out = [], size = +sh.size || 0; aifixGroups(sh.ids).forEach(g => { const step = size > 0 ? size : g.notes.length; for (let i = 0; i < g.notes.length; i += step) out.push({ nt: g.nt, notes: g.notes.slice(i, i + step), from: i + 1, total: g.notes.length }); }); return out; }
 function aifixText(sh, k){ const ch = aifixChunks(sh), c = ch[k]; if (!c) return ""; const t = c.nt, F = "```";
-  const data = c.notes.map(n => { const m = sh.fix ? fixOfNote(n.id) : null; return Object.assign({ id: n.id }, sh.fix ? { want: ((m || {}).text || "").trim() || "(メモなし:カードを見て、まずい所を直す)" } : {}, sh.fix && sh.site ? { std: !!(m && m.std !== false) } : {}, { f: Object.fromEntries(t.fields.map(f => [f, n.f[f] == null ? "" : n.f[f]])), tags: n.tags || [] }); });
+  const data = c.notes.map(n => { const m = sh.fix ? fixOfNote(n.id) : null; return Object.assign({ id: n.id }, sh.fix ? { want: fxWant(m) || "(メモなし:カードを見て、まずい所を直す)" } : {}, sh.fix && sh.site ? { std: !!(m && m.std !== false) } : {}, { f: Object.fromEntries(t.fields.map(f => [f, n.f[f] == null ? "" : n.f[f]])), tags: n.tags || [] }); });
   const site = sh.fix && sh.site ? links().find(l => l.id === sh.site) : null;
   if (site) { const nStd = data.filter(x => x.std).length; return [
     "あなたは Anki2(自作の暗記アプリ)のカードを、そのカードを作ったサイトの決まりに沿って作り直し、そのサイトの決まりも直す手伝いをします。", "",
@@ -4375,6 +4410,24 @@ document.addEventListener("click", async e => { if (e.target.closest(".lka")) re
   if (b.hasAttribute("data-fxsave")) { fixSave(b.dataset.fxsave); return; }
   if (b.hasAttribute("data-fxnow") && V.sheet && V.sheet.k === "fix") { V.sheet = { k: "card", id: V.sheet.id, back: V.rv ? V.rv.back : false }; render(); return; }
   if (b.hasAttribute("data-fxbox")) { V.sheet = { k: "fixbox" }; render(); return; }
+  // r6.43 直す箱の仕分け
+  if (V.sheet && V.sheet.k === "fixbox") { const sh = V.sheet;
+    const he = e.target.closest("[data-fxhowedit]");
+    if (he) { const k = he.dataset.fxhowedit, h = fxHows(sh).find(x => x.k === k); const v = prompt("直し方「" + k + "」を書き直す(このまとまりの全部のカードに効く)", h ? h.text : ""); if (v == null || !v.trim()) return;
+      const ms = fixOpen().filter(m => m.fx === k); ms.forEach(m => { m.fxText = v.trim(); m.mod = Date.now(); }); (sh.hows || []).forEach(x => { if (x.k === k) x.text = v.trim(); }); if (ms.length) await A2.save("memos", ms); render(); return; }
+    if (b.hasAttribute("data-fxhownew")) { const v = prompt("新しい直し方(選んだカードに、まとめて付く)", ""); if (v == null || !v.trim()) return; const k = fxNextKey(sh); sh.hows = (sh.hows || []).concat([{ k, text: v.trim() }]); sh.brush = k; render(); return; }
+    if (d.fxbrush != null) { sh.brush = sh.brush === d.fxbrush ? null : d.fxbrush; render(); return; }
+    if (d.fxput) { const m = A2.S.memos.get(d.fxput); if (!m) return; if (!sh.brush) { toast("先に上で直し方を選ぶ"); return; }
+      const h = fxHows(sh).find(x => x.k === sh.brush); if (m.fx === sh.brush) { delete m.fx; delete m.fxText; } else { m.fx = sh.brush; if (h && sh.brush.length === 1) m.fxText = h.text; else delete m.fxText; }
+      m.mod = Date.now(); await A2.save("memos", [m]); render(); return; }
+    if (d.fxgo) { const nt = d.fxgo, ms = fixOpen().filter(m => { const n = A2.S.notes.get(m.nid); return n && n.nt === nt; });
+      const ok = ms.filter(m => m.fx === "ok"), ai = ms.filter(fxIsAi), hand = ms.filter(m => m.fx === "hand");
+      if (ok.length) await fixDone(ok.map(m => m.nid), "ok");
+      if (ai.length) { const ids = [], seen = new Set(); ai.forEach(m => { if (seen.has(m.nid)) return; seen.add(m.nid); const c = A2.S.cards.get(m.cid) || [...A2.S.cards.values()].find(x => x.nid === m.nid); if (c) ids.push(c.id); });
+        const site = fixSiteFor(nt, ai[0].nid); V.sheet = { k: "aifix", ids, ins: "", tmpl: true, size: 50, paste: "", fix: true, site: site ? site.id : "" }; if (hand.length) toast("AIで直したあと、手で直す " + hand.length + "枚は、直す箱からもう一度「この通りに進める」で開く"); render(); return; }
+      if (hand.length) { const m = hand[0], c = A2.S.cards.get(m.cid) || [...A2.S.cards.values()].find(x => x.nid === m.nid); if (c) { V.sheet = { k: "card", id: c.id, back: true, ret: "fixbox" }; toast("手で直す:" + hand.length + "枚のうち1枚目。保存すると箱から出て、次は箱から開く"); render(); return; } }
+      if (ok.length) toast(ok.length + "枚を済みにした"); render(); return; }
+  }
   if (d.fxedit) { const m = A2.S.memos.get(d.fxedit); if (!m) return; const c = A2.S.cards.get(m.cid) || [...A2.S.cards.values()].find(x => x.nid === m.nid); if (!c) { toast("カードがない"); return; } V.sheet = { k: "card", id: c.id, back: true, ret: "fixbox" }; render(); return; }
   if (d.fxok || d.fxundo) { const m = A2.S.memos.get(d.fxok || d.fxundo); if (!m) return; m.done = !!d.fxok; m.mod = Date.now(); if (m.done) { m.made = "ok"; m.doneAt = Date.now(); } else { delete m.made; delete m.doneAt; } await A2.save("memos", [m]); render(); return; }
   if (d.fxdel) { const m = A2.S.memos.get(d.fxdel); if (!m) return; await A2.remove("memos", [m.id], { why: "直す箱から外した" }); if (V.sheet && V.sheet.k === "fix") V.sheet = null; toast("直す箱から外した"); render(); return; }
@@ -4504,6 +4557,14 @@ document.addEventListener("keydown", e => { if (!V.rv || V.sheet || e.ctrlKey ||
   if (rvKey(e) !== false) return;
   if (e.key.toLowerCase() === "b" && r.back) { r.back = false; render(); } else if (e.key.toLowerCase() === "w") { WB.on = !WB.on; WB.pass = false; render(); } else if (e.key.toLowerCase() === "r") rvReplay(); else if (e.key === "V") rvRecToggle(); else if (e.key === "v") rvRecPlay(); else if (e.key.toLowerCase() === "z") undo(); else if (gmOn() && !e.ctrlKey && !e.metaKey && !e.altKey && "asdfghj".includes(e.key.toLowerCase())) { gmKey("asdfghj".indexOf(e.key.toLowerCase())); } else if (e.key === "Backspace") { e.preventDefault(); rewind(); } else if (e.key.toLowerCase() === "e") { V.sheet = { k: "card", id: rvCur().id, back: r.back }; render(); } else if (e.key.toLowerCase() === "n" && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); fixOpenSheet(); } });
 function fixOpenSheet(){ const c = rvCur(); if (!c) return; V.sheet = { k: "fix", id: c.id }; render(); setTimeout(() => { const t = $("fx-text"); if (t) { t.focus(); t.setSelectionRange(t.value.length, t.value.length); } }, 60); }
+// r6.43 直す箱:カードを長押し(右クリック)で、このカードだけのメモ
+const FXLP = { t: null, fired: false };
+document.addEventListener("click", e => { if (FXLP.fired && Date.now() - (FXLP.at || 0) < 900) { FXLP.fired = false; e.stopPropagation(); e.preventDefault(); } }, true);   // 長押しのあとの「押した」を、開いた画面に通さない
+function fxMemoOpen(id){ const m = A2.S.memos.get(id); if (!m || !V.sheet || V.sheet.k !== "fixbox") return; const c = A2.S.cards.get(m.cid) || [...A2.S.cards.values()].find(x => x.nid === m.nid); if (!c) return;
+  V.sheet = { k: "fix", id: c.id, ret: "fixbox", brush: V.sheet.brush, hows: V.sheet.hows }; render(); setTimeout(() => { const t = $("fx-text"); if (t) t.focus(); }, 60); }
+document.addEventListener("pointerdown", e => { const el = e.target.closest && e.target.closest("[data-fxput]"); if (!el) return; FXLP.fired = false; clearTimeout(FXLP.t); FXLP.t = setTimeout(() => { FXLP.fired = true; FXLP.at = Date.now(); fxMemoOpen(el.dataset.fxput); }, 550); });
+["pointerup", "pointercancel", "pointerleave", "scroll"].forEach(ev => document.addEventListener(ev, () => { clearTimeout(FXLP.t); if (FXLP.fired && ev === "pointerup") setTimeout(() => { FXLP.fired = false; }, 60); }, true));
+document.addEventListener("contextmenu", e => { const el = e.target.closest && e.target.closest("[data-fxput]"); if (!el) return; e.preventDefault(); clearTimeout(FXLP.t); FXLP.fired = false; fxMemoOpen(el.dataset.fxput); });
 document.addEventListener("change", async e => { const t = e.target; if (!t || !t.dataset || t.dataset.fxsite == null) return; const map = Object.assign({}, fixSiteMap(), { [t.dataset.fxsite]: t.value }); await A2.save("cfg", [{ id: "fixsite", v: map }]); render(); });
 document.addEventListener("keydown", e => { if (e.target && (e.target.id === "fx-text" || e.target.id === "fx-std") && e.key === "Enter" && !e.shiftKey && !e.isComposing && e.keyCode !== 229) { e.preventDefault(); fixSave("skip"); } });
 document.addEventListener("input", e => { const t = e.target;
@@ -4586,7 +4647,7 @@ if (document.readyState === "complete") boot1(); else { document.addEventListene
 /* ── exercise.js ── */
 /* Anki2 演習 — 材料(問題集・ばらの問題)・解法の地図・結果・画面いっぱいの演習。データは分野ごとに A2.S.exsub */
 "use strict";
-window.APP_VER_EX = "r6.42";
+window.APP_VER_EX = "r6.43";
 const EXK = [ ["常に", "常に意識", "読んでいるあいだ、ずっと意識すること"], ["もし", "もし〜なら", "何かに出会ったら、こうする"], ["型", "問題の型", "この型の問題が出たら、こう解く"], ["手順", "手順", "この順番で進める"] ];
 let EXV = { fview: "flow", fopen: [], flink: null, fsx: {}, sub: null, tab: "材料", area: null, kind: "常に", mat: null, run: null, mopen: {}, mstep: {}, adding: false };
 /* r5.17 お試し:EXV.trial = { sid, doc(写し), subj?, ent? } のあいだは、その分野の記録を写しに向ける。写しは保存しない */
@@ -6599,7 +6660,7 @@ document.addEventListener("input", e => { const t = e.target; if (!V.sheet) retu
    ・変わった分のファイルがたまったら、どれかの端末が全体のファイル(sync/notes/… など)にまとめ直し、古いものを片づける
    ・記録は1件ずつ見比べて、新しいほうを残す。消した印も伝える。復習の記録は足すだけ */
 "use strict";
-window.APP_VER_SYNC = "r6.42";
+window.APP_VER_SYNC = "r6.43";
 const SYNC = { busy: false, err: "", last: 0, timer: null, note: "", again: false, p: null };
 const STORES_SYNC = ["notetypes", "decks", "subjects", "stages", "notes", "cards", "revlog", "exsub", "memos", "wh", "cfg"];   // 先に入れ物(ノートタイプ・デッキ)、次にノート、それからカードと記録
 const conn = () => A2.S.meta.conn || null;
