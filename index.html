@@ -376,6 +376,7 @@ pre.mermaid{background:#fff;text-align:center}pre.mermaid svg{max-width:100%;hei
 
 /* r1 */
 .rvframe{width:100%;border:0;display:block;min-height:42vh;background:transparent}
+.rvzm{position:absolute;right:.55rem;bottom:.45rem;z-index:4;background:rgba(38,34,30,.84);color:#fff;font-size:.8rem;padding:.22rem .65rem;border-radius:999px;border:0;cursor:pointer;font-variant-numeric:tabular-nums}.rvzm[hidden]{display:none}
 .cardbox.rvf{padding:0;overflow:hidden}
 .imp{border:2px dashed var(--rule);border-radius:10px;padding:1rem;text-align:center;background:var(--white)}
 .imp b{display:block;font-size:1rem;margin-bottom:.3rem}
@@ -1651,7 +1652,7 @@ A2.fixFromRecord = async items => { const fix = []; items.forEach(({ c, r }) => 
     fix.push(x); }); if (fix.length) await A2.save("cards", fix); return fix.length; };
 /* 記録が正:カードの状態が復習の記録と食い違っていたら、記録どおりに直す(全部の端末で自動に) */
 A2.healFromRecords = async () => { const au = A2.audit(); if (!au.bad.length) return 0; return await A2.fixFromRecord(au.bad); };
-A2.VER = "r6.41";
+A2.VER = "r6.42";
 window.A2 = A2;
 
 </script>
@@ -1659,7 +1660,7 @@ window.A2 = A2;
 /* ── app.js ── */
 /* Anki2 r1 — 画面。データは core.js の A2.S にある */
 "use strict";
-const APP_VERSION = "r6.41"; window.APP_VER_APP = APP_VERSION;
+const APP_VERSION = "r6.42"; window.APP_VER_APP = APP_VERSION;
 const $ = id => document.getElementById(id), esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const CATS = [ { id: "study", name: "学習系" }, { id: "regime", name: "体制系" }, { id: "culture", name: "教養系" } ];
 const FL = ["", "#D9534F", "#F0AD4E", "#5CB85C", "#5BC0DE", "#E87DB4", "#8FD3E8", "#9B7BD4"];
@@ -2326,7 +2327,7 @@ async function showInFrame(frame, card, back, fOver){ if (!frame) return; const 
   const h = A2.history(card.id), info = { flowSym: nt.flowSym || "hide", id: card.id, back: !!back, state: card.st, reps: card.reps || 0, lapses: card.lapses || 0, ivl: card.ivl || 0, stability: card.s || null, difficulty: card.d || null, history: h.map(r => ({ t: r.t, grade: r.g, sec: Math.round((r.ms || 0) / 1000), x: r.x || null, src: A2.revSrc(r) })), stage: A2.stageInfo(card) };
   const isRv = frame.id === "rv-frame", media = await fieldMedia(fOver || note.f);
   if (frame.id === "pv-frame" && V.sheet && V.sheet.k === "card") { const Pb = pvState(); if (!back) V.sheet.pvb = {}; else Object.assign(Pb, { ans: 0, hint: "", gmore: false }); pvCtlRender(); }
-  const go2 = () => { try { frame.contentWindow.A2CARD = info; frame.contentWindow.A2MEDIA = media; frame.contentWindow.A2PREVIEW = !isRv; } catch (e) {} frame.contentWindow.a2show(html, css, "card card" + (card.ord + 1)); };
+  const go2 = () => { try { frame.contentWindow.A2CARD = info; frame.contentWindow.A2MEDIA = media; frame.contentWindow.A2PREVIEW = !isRv; } catch (e) {} frame.contentWindow.a2show(html, css, "card card" + (card.ord + 1)); if (isRv) zmAfterShow(frame); };
   if (frame.contentWindow && frame.contentWindow.a2show) go2(); else frame.addEventListener("load", go2, { once: true });
   if (!isRv || A2.S.meta.autoplay === false || A2.optOf(card).noAuto) return;   // 自動で鳴らすのは復習のときだけ
   const m = back ? /\[sound:([^\]]+)\]/.exec(A2.cardHtml(card, true, fOver).slice(A2.cardHtml(card, false, fOver).length)) : /\[sound:([^\]]+)\]/.exec(A2.cardHtml(card, false, fOver)); if (!m) return;
@@ -2973,11 +2974,44 @@ function rvCtl(){ const r = V.rv, c = rvCur(), ivs = A2.nextWaits(c), S0 = A2.st
 /* 復習の画面の骨組み:#rv-box(カードの枠)は、その回の復習が終わるまで一度も作り直さない・動かさない */
 function review(){ const r = V.rv; rvEnsure(); if (r.wait) return `<div id="rv-top">${rvTop()}</div><div class="result" style="margin-top:1rem"><b>今出せるカードは、ここまで</b><div class="note">次の学習中のカードは <span id="rvwait">${rvWaitText(r.wait)}</span> に出る。時間になれば、そのまま出てくる。</div></div><div class="row"><button class="btn" data-rvnow>今すぐ出す</button><button class="btn ghost" data-rvend>やめる</button>${r.hist.length ? '<button class="btn ghost" data-rvundo>元に戻す</button>' : ""}</div>`;
   if (!r.cur) return rvDone();
-  return `<div id="rv-top">${rvTop()}</div><div id="rv-stage">${rvStage()}</div><div class="cardbox rvf${rvStage() ? " stg" : ""}" id="rv-box"><span id="rv-ov">${rvOv()}</span><iframe class="rvframe" id="rv-frame" title="カード" srcdoc="${esc(FRAME_DOC())}"></iframe></div><div id="rv-ctl">${rvCtl()}</div>`; }
+  return `<div id="rv-top">${rvTop()}</div><div id="rv-stage">${rvStage()}</div><div class="cardbox rvf${rvStage() ? " stg" : ""}" id="rv-box"><span id="rv-ov">${rvOv()}</span><button type="button" class="rvzm" id="rv-zm" hidden></button><iframe class="rvframe" id="rv-frame" title="カード" srcdoc="${esc(FRAME_DOC())}"></iframe></div><div id="rv-ctl">${rvCtl()}</div>`; }
 /* 復習の画面は、カードの枠(iframe)を作り直さずに使い回す:表→裏で中身だけを差し替える */
 let rvFrameEl = null;
-function mountReview(){ const r = V.rv; if (!r) return; const c = rvCur(), fr = $("rv-frame"); if (!fr || !c) return; rvFrameEl = fr; wbMount(c.id);
+function mountReview(){ const r = V.rv; if (!r) return; const c = rvCur(), fr = $("rv-frame"); if (!fr || !c) return; rvFrameEl = fr; wbMount(c.id); if (ZM.cid !== c.id) { ZM.cid = c.id; if (ZM.z !== 1) zmSet(fr, 1); }
   const key = c.id + "|" + r.back + "|" + r.done; if (fr.dataset.k === key) return; fr.dataset.k = key; showInFrame(fr, c, r.back); }
+/* ───── 復習のカードの拡大(パソコン):⌘/Ctrl+ホイール・ピンチ・⌘/Ctrl +/−/0。カードの中(#qa)だけを拡大し、ページ全体は大きくしない。
+   拡大は虫めがねと同じ(transform)なので、縦書き・図・写真の並びは変わらない。次のカードで 100% に戻し、裏をめくっても倍率は保つ ───── */
+const ZM = { z: 1, cid: null, sl: 0, st: 0 }, ZM_MAC = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent || "");
+function zmSet(fr, z, cx, cy){ fr = fr || rvFrameEl; let w, d, qa; try { w = fr.contentWindow; d = w.document; qa = d.getElementById("qa"); } catch (e) { return; } if (!qa) return;
+  const z0 = ZM.z; z = Math.min(4, Math.max(.5, z)); if (Math.abs(z - 1) < .03) z = 1;
+  const se = d.scrollingElement || d.documentElement; if (cx == null) { cx = w.innerWidth / 2; cy = w.innerHeight / 2; }
+  const rc = qa.getBoundingClientRect(), bl = rc.left + se.scrollLeft, bt = rc.top + se.scrollTop, u = (cx - rc.left) / z0, v = (cy - rc.top) / z0;   // マウスの下の、拡大前の位置
+  ZM.z = z; qa.style.transformOrigin = "0 0"; qa.style.transform = z === 1 ? "" : "scale(" + z + ")"; d.documentElement.style.overflow = z === 1 ? "" : "auto";
+  se.scrollLeft = Math.max(0, bl + u * z - cx); se.scrollTop = Math.max(0, bt + v * z - cy); ZM.sl = se.scrollLeft; ZM.st = se.scrollTop; zmBadge(); }
+function zmBadge(){ const b = $("rv-zm"); if (!b) return; b.hidden = ZM.z === 1; b.textContent = Math.round(ZM.z * 100) + "%　" + (ZM_MAC ? "⌘0" : "Ctrl+0") + " で戻す"; }
+/* ホイールの1目盛り(大きめのきりのいい量でまとめて届く)は1つで約1.1倍。ピンチ(細かい量で続けて届く)は指の広がりどおり(Chrome は exp(−量/100) 倍の動きとして送ってくる) */
+const zmStep = (e) => { if (e.deltaMode) return Math.pow(1.1, -Math.sign(e.deltaY) * Math.max(1, Math.round(Math.abs(e.deltaY) / (e.deltaMode === 1 ? 3 : 1)))); const d = e.deltaY;
+  return Number.isInteger(d) && Math.abs(d) >= 40 ? Math.pow(1.1, -Math.sign(d) * Math.max(1, Math.round(Math.abs(d) / 100))) : Math.exp(-d / 100); };
+const zmKeyOf = e => (e.ctrlKey || e.metaKey) && !e.altKey ? (e.key === "+" || e.key === "=" || e.key === ";" || e.code === "NumpadAdd" ? 1 : e.key === "-" || e.key === "_" || e.code === "NumpadSubtract" ? -1 : e.key === "0" || e.code === "Numpad0" ? 0 : null) : null;
+function zmKey(e, cx, cy){ if (!V.rv || V.sheet || !rvFrameEl) return; const k = zmKeyOf(e); if (k == null) return; e.preventDefault(); e.stopImmediatePropagation(); zmSet(rvFrameEl, k === 0 ? 1 : ZM.z * (k > 0 ? 1.25 : 0.8), cx, cy); }
+/* カードの枠の中のホイール・キー・ドラッグ(枠は使い回すので、つなぐのは1回) */
+function zmAfterShow(fr){ let w; try { w = fr.contentWindow; } catch (e) { return; } if (!w || !w.document) return;
+  if (!w.__a2zm) { w.__a2zm = 1; const d = w.document;
+    w.addEventListener("wheel", e => { if (!(e.ctrlKey || e.metaKey) || !V.rv || V.sheet) return; e.preventDefault(); zmSet(fr, ZM.z * zmStep(e), e.clientX, e.clientY); }, { passive: false, capture: true });
+    w.addEventListener("keydown", e => zmKey(e), true);
+    w.addEventListener("scroll", () => { if (ZM.z !== 1) { const se = d.scrollingElement || d.documentElement; ZM.sl = se.scrollLeft; ZM.st = se.scrollTop; } }, { passive: true });
+    let dr = null;   // 拡大しているときだけ:ボタン・入力・リンクでない所をドラッグすると、見たい所へずらせる
+    d.addEventListener("mousedown", e => { if (ZM.z === 1 || e.button !== 0 || (e.target.closest && e.target.closest("input,textarea,select,button,a,label,canvas,[contenteditable],[onclick],[data-a2drag]"))) return; const se = d.scrollingElement || d.documentElement; dr = { x: e.clientX, y: e.clientY, sl: se.scrollLeft, st: se.scrollTop, on: false }; }, true);
+    d.addEventListener("mousemove", e => { if (!dr) return; const dx = e.clientX - dr.x, dy = e.clientY - dr.y; if (!dr.on && Math.hypot(dx, dy) < 5) return; dr.on = true; e.preventDefault(); try { w.getSelection().removeAllRanges(); } catch (x) {} d.documentElement.style.cursor = "grabbing"; const se = d.scrollingElement || d.documentElement; se.scrollLeft = dr.sl - dx; se.scrollTop = dr.st - dy; }, true);
+    const end = e => { if (dr && dr.on && e) { e.preventDefault(); e.stopPropagation(); } dr = null; d.documentElement.style.cursor = ""; };
+    d.addEventListener("mouseup", end, true); d.addEventListener("click", e => { if (d.documentElement.style.cursor) end(e); }, true); w.addEventListener("blur", () => end());
+  }
+  const c = rvCur(); if (c && ZM.cid === c.id && ZM.z !== 1) { const sl = ZM.sl, st = ZM.st, z = ZM.z; ZM.z = 1; zmSet(fr, z, 0, 0); const back = () => { try { const se = w.document.scrollingElement || w.document.documentElement; se.scrollLeft = sl; se.scrollTop = st; ZM.sl = sl; ZM.st = st; } catch (e) {} }; back(); setTimeout(back, 60); }
+  else zmBadge(); }
+/* 枠の外(上の帯・下のボタン)で ⌘/Ctrl を押しながらのホイールやキー:ページ全体は拡大させず、カードを拡大する */
+window.addEventListener("wheel", e => { if (!(e.ctrlKey || e.metaKey) || !V.rv || V.sheet || !rvFrameEl) return; e.preventDefault(); const r = rvFrameEl.getBoundingClientRect(); const inF = e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom; zmSet(rvFrameEl, ZM.z * zmStep(e), inF ? e.clientX - r.left : null, inF ? e.clientY - r.top : null); }, { passive: false, capture: true });
+window.addEventListener("keydown", e => zmKey(e), true);
+document.addEventListener("click", e => { if (e.target && e.target.id === "rv-zm" && rvFrameEl) zmSet(rvFrameEl, 1); });
 /* 判定でノートの欄を自動で書き換える */
 const AUTO_RULES = [ ["", "書き換えない"], ["pagelog", "カードに出た値を、その回の復習の記録に残す(欄には書かない)"], ["time", "この回の時間"], ["grade", "判定(× △ ○ ◎)"], ["log", "記録に足す(日付・時間・判定を上に1行)"], ["best", "最高記録(正解したときの最短)"], ["count", "回数"], ["page", "カードの中に出た値を、最後に足す"], ["okng", "○×を最後に足す(もう一度=×、ほかは○)"] ];
 const CALC_RULES = [ ["", "作らない(保存してある中身のまま)"], ["okng", "○×の並び(もう一度=×、ほかは○)"], ["grades", "評価の並び(× △ ○ ◎)"], ["laps", "その回にカードに出た値の並び(前の中身のあとに続ける)"], ["secs", "かかった秒の並び"], ["count", "復習した回数"], ["last", "前回の判定と時間"] ];
@@ -4466,7 +4500,7 @@ function rvKey(e){ const r = V.rv; if (!r || !rvCur()) return; const k = e.key, 
   else if (k === "PageDown") { e.preventDefault(); if (!r.back) rvFlip(); else answer(3); }
   else if (k === "PageUp") { e.preventDefault(); if (r.back) answer(1); }
   else return false; return true; }
-document.addEventListener("keydown", e => { if (!V.rv || V.sheet || /INPUT|TEXTAREA|SELECT/.test((document.activeElement || {}).tagName)) return; const r = V.rv; if (!rvCur()) return;
+document.addEventListener("keydown", e => { if (!V.rv || V.sheet || e.ctrlKey || e.metaKey || /INPUT|TEXTAREA|SELECT/.test((document.activeElement || {}).tagName)) return; const r = V.rv; if (!rvCur()) return;
   if (rvKey(e) !== false) return;
   if (e.key.toLowerCase() === "b" && r.back) { r.back = false; render(); } else if (e.key.toLowerCase() === "w") { WB.on = !WB.on; WB.pass = false; render(); } else if (e.key.toLowerCase() === "r") rvReplay(); else if (e.key === "V") rvRecToggle(); else if (e.key === "v") rvRecPlay(); else if (e.key.toLowerCase() === "z") undo(); else if (gmOn() && !e.ctrlKey && !e.metaKey && !e.altKey && "asdfghj".includes(e.key.toLowerCase())) { gmKey("asdfghj".indexOf(e.key.toLowerCase())); } else if (e.key === "Backspace") { e.preventDefault(); rewind(); } else if (e.key.toLowerCase() === "e") { V.sheet = { k: "card", id: rvCur().id, back: r.back }; render(); } else if (e.key.toLowerCase() === "n" && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); fixOpenSheet(); } });
 function fixOpenSheet(){ const c = rvCur(); if (!c) return; V.sheet = { k: "fix", id: c.id }; render(); setTimeout(() => { const t = $("fx-text"); if (t) { t.focus(); t.setSelectionRange(t.value.length, t.value.length); } }, 60); }
@@ -4552,7 +4586,7 @@ if (document.readyState === "complete") boot1(); else { document.addEventListene
 /* ── exercise.js ── */
 /* Anki2 演習 — 材料(問題集・ばらの問題)・解法の地図・結果・画面いっぱいの演習。データは分野ごとに A2.S.exsub */
 "use strict";
-window.APP_VER_EX = "r6.41";
+window.APP_VER_EX = "r6.42";
 const EXK = [ ["常に", "常に意識", "読んでいるあいだ、ずっと意識すること"], ["もし", "もし〜なら", "何かに出会ったら、こうする"], ["型", "問題の型", "この型の問題が出たら、こう解く"], ["手順", "手順", "この順番で進める"] ];
 let EXV = { fview: "flow", fopen: [], flink: null, fsx: {}, sub: null, tab: "材料", area: null, kind: "常に", mat: null, run: null, mopen: {}, mstep: {}, adding: false };
 /* r5.17 お試し:EXV.trial = { sid, doc(写し), subj?, ent? } のあいだは、その分野の記録を写しに向ける。写しは保存しない */
@@ -6565,7 +6599,7 @@ document.addEventListener("input", e => { const t = e.target; if (!V.sheet) retu
    ・変わった分のファイルがたまったら、どれかの端末が全体のファイル(sync/notes/… など)にまとめ直し、古いものを片づける
    ・記録は1件ずつ見比べて、新しいほうを残す。消した印も伝える。復習の記録は足すだけ */
 "use strict";
-window.APP_VER_SYNC = "r6.41";
+window.APP_VER_SYNC = "r6.42";
 const SYNC = { busy: false, err: "", last: 0, timer: null, note: "", again: false, p: null };
 const STORES_SYNC = ["notetypes", "decks", "subjects", "stages", "notes", "cards", "revlog", "exsub", "memos", "wh", "cfg"];   // 先に入れ物(ノートタイプ・デッキ)、次にノート、それからカードと記録
 const conn = () => A2.S.meta.conn || null;
