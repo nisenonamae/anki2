@@ -1671,7 +1671,7 @@ A2.fixFromRecord = async items => { const fix = []; items.forEach(({ c, r }) => 
     fix.push(x); }); if (fix.length) await A2.save("cards", fix); return fix.length; };
 /* 記録が正:カードの状態が復習の記録と食い違っていたら、記録どおりに直す(全部の端末で自動に) */
 A2.healFromRecords = async () => { const au = A2.audit(); if (!au.bad.length) return 0; return await A2.fixFromRecord(au.bad); };
-A2.VER = "r6.45";
+A2.VER = "r6.46";
 window.A2 = A2;
 
 </script>
@@ -1679,7 +1679,7 @@ window.A2 = A2;
 /* ── app.js ── */
 /* Anki2 r1 — 画面。データは core.js の A2.S にある */
 "use strict";
-const APP_VERSION = "r6.45"; window.APP_VER_APP = APP_VERSION;
+const APP_VERSION = "r6.46"; window.APP_VER_APP = APP_VERSION;
 const $ = id => document.getElementById(id), esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const CATS = [ { id: "study", name: "学習系" }, { id: "regime", name: "体制系" }, { id: "culture", name: "教養系" } ];
 const FL = ["", "#D9534F", "#F0AD4E", "#5CB85C", "#5BC0DE", "#E87DB4", "#8FD3E8", "#9B7BD4"];
@@ -3809,7 +3809,12 @@ function aifixPreview(sh){ const { items, errs } = aifixParse(sh.paste), want = 
       if (!t) { warn.push("足すカード:ノートタイプ「" + (x.notetype || "?") + "」がない(飛ばす)"); return; } const c = src && [...A2.S.cards.values()].find(y => y.nid === src.id), deck = c ? c.deck : null; if (!deck) { warn.push("足すカード:入れるデッキがわからない(飛ばす)"); return; }
       const f = {}; Object.entries(x.f || {}).forEach(([k, v]) => { if (t.fields.includes(k)) f[k] = v == null ? "" : String(v); else warn.push("足すカード:「" + k + "」という欄は「" + t.name + "」にない(飛ばす)"); });
       if (!Object.values(f).some(v => v.trim())) { warn.push("足すカード:中身が空(飛ばす)"); return; }
-      if (A2.isDup && A2.isDup(t, f)) { warn.push("足すカード:「" + aiShort(f[t.fields[0]]) + "」はもうある(飛ばす)"); return; }
+      // 分けたカード(元のノートから足したもの)は、見出しの語が同じなのがふつう。中身まで全部同じときだけ重なりとみなす
+      const same = (g, h) => t.fields.every(k => A2.norm(g[k] || "") === A2.norm(h[k] || ""));
+      if (src && src.nt === t.id && want.has(src.id)) {
+        const srcNew = (items.find(y => y.id === src.id && !y.new) || {}).f, srcF = srcNew ? Object.assign({}, src.f, srcNew) : src.f;
+        if (same(f, srcF) || adds.some(a => a.t.id === t.id && same(a.f, f)) || [...A2.S.notes.values()].some(n => n.nt === t.id && n.id !== src.id && same(n.f, f))) { warn.push("分けたカード:「" + aiShort(f[t.fields[0]]) + "」は中身まで同じカードがもうある(飛ばす)"); return; }
+      } else if (A2.isDup && A2.isDup(t, f)) { warn.push("足すカード:「" + aiShort(f[t.fields[0]]) + "」はもうある(飛ばす)"); return; }
       adds.push({ t, deck, f, tags: Array.isArray(x.tags) ? x.tags.map(String).filter(Boolean) : (src && src.nt === t.id ? (src.tags || []).slice() : []), from: src }); return; }
     if (seen.has(x.id)) return; seen.add(x.id); const n = A2.S.notes.get(x.id); if (!n) { warn.push("「" + x.id + "」というノートがない(飛ばす)"); return; } if (!want.has(x.id)) warn.push("「" + x.id + "」は選んだカードのノートではない(それでも直す)");
     const t = A2.S.notetypes.get(n.nt), f = Object.assign({}, n.f), ch = [];
@@ -4654,7 +4659,7 @@ if (document.readyState === "complete") boot1(); else { document.addEventListene
 /* ── exercise.js ── */
 /* Anki2 演習 — 材料(問題集・ばらの問題)・解法の地図・結果・画面いっぱいの演習。データは分野ごとに A2.S.exsub */
 "use strict";
-window.APP_VER_EX = "r6.45";
+window.APP_VER_EX = "r6.46";
 const EXK = [ ["常に", "常に意識", "読んでいるあいだ、ずっと意識すること"], ["もし", "もし〜なら", "何かに出会ったら、こうする"], ["型", "問題の型", "この型の問題が出たら、こう解く"], ["手順", "手順", "この順番で進める"] ];
 let EXV = { fview: "flow", fopen: [], flink: null, fsx: {}, sub: null, tab: "材料", area: null, kind: "常に", mat: null, run: null, mopen: {}, mstep: {}, adding: false };
 /* r5.17 お試し:EXV.trial = { sid, doc(写し), subj?, ent? } のあいだは、その分野の記録を写しに向ける。写しは保存しない */
@@ -6667,7 +6672,7 @@ document.addEventListener("input", e => { const t = e.target; if (!V.sheet) retu
    ・変わった分のファイルがたまったら、どれかの端末が全体のファイル(sync/notes/… など)にまとめ直し、古いものを片づける
    ・記録は1件ずつ見比べて、新しいほうを残す。消した印も伝える。復習の記録は足すだけ */
 "use strict";
-window.APP_VER_SYNC = "r6.45";
+window.APP_VER_SYNC = "r6.46";
 const SYNC = { busy: false, err: "", last: 0, timer: null, note: "", again: false, p: null };
 const STORES_SYNC = ["notetypes", "decks", "subjects", "stages", "notes", "cards", "revlog", "exsub", "memos", "wh", "cfg"];   // 先に入れ物(ノートタイプ・デッキ)、次にノート、それからカードと記録
 const conn = () => A2.S.meta.conn || null;
