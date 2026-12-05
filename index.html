@@ -530,7 +530,7 @@ details.syn summary{cursor:pointer;color:var(--wave)}
 .fxct .fw{font-size:.7rem;color:var(--sub)}
 .fxgo{margin-top:.5rem;background:#fff;border:1.5px solid var(--ink);border-radius:12px;padding:.45rem .6rem;display:flex;flex-direction:column;gap:.3rem}.fxgo .fxsite{font-size:.76rem}
 .fxsum{display:flex;gap:.8rem;flex-wrap:wrap;font-size:.85rem}.fxsum b{font-size:1rem}.fxsum .left{color:#B5432F}
-.aifxopt{margin:.2rem 0 .4rem}.aifxopt summary{cursor:pointer}
+.aifxopt{margin:.2rem 0 .4rem}.aid.off{opacity:.55}.aisw{display:flex;flex-wrap:wrap;align-items:center;gap:.3rem .6rem;font-size:.78rem;color:#8A5A12;background:#FBF1DC;border-radius:6px;padding:.25rem .5rem;margin-bottom:.3rem}.aifxopt summary{cursor:pointer}
 .fxai{display:flex;flex-direction:column;gap:.3rem;border:1px dashed #D98C7E;border-radius:10px;padding:.55rem .65rem;margin:.3rem 0 .6rem;background:#FFF8F6}
 .fxgrp{margin:.9rem 0 .2rem}.fxgrp h4{margin:0 0 .35rem;font-size:.95rem;display:flex;align-items:baseline;gap:.5rem}.fxgrp h4 small{font-weight:400;color:var(--sub);font-size:.78rem}
 .fxsite{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem;font-size:.82rem}.fxsite select{font:inherit;font-size:.84rem;padding:.25rem .4rem;border:1px solid var(--rule);border-radius:6px;background:#fff;max-width:100%}
@@ -1671,7 +1671,7 @@ A2.fixFromRecord = async items => { const fix = []; items.forEach(({ c, r }) => 
     fix.push(x); }); if (fix.length) await A2.save("cards", fix); return fix.length; };
 /* 記録が正:カードの状態が復習の記録と食い違っていたら、記録どおりに直す(全部の端末で自動に) */
 A2.healFromRecords = async () => { const au = A2.audit(); if (!au.bad.length) return 0; return await A2.fixFromRecord(au.bad); };
-A2.VER = "r6.46";
+A2.VER = "r6.47";
 window.A2 = A2;
 
 </script>
@@ -1679,7 +1679,7 @@ window.A2 = A2;
 /* ── app.js ── */
 /* Anki2 r1 — 画面。データは core.js の A2.S にある */
 "use strict";
-const APP_VERSION = "r6.46"; window.APP_VER_APP = APP_VERSION;
+const APP_VERSION = "r6.47"; window.APP_VER_APP = APP_VERSION;
 const $ = id => document.getElementById(id), esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const CATS = [ { id: "study", name: "学習系" }, { id: "regime", name: "体制系" }, { id: "culture", name: "教養系" } ];
 const FL = ["", "#D9534F", "#F0AD4E", "#5CB85C", "#5BC0DE", "#E87DB4", "#8FD3E8", "#9B7BD4"];
@@ -3756,8 +3756,11 @@ function aifixGroups(ids){ const nids = [...new Set(ids.map(id => (A2.S.cards.ge
   nids.forEach(id => { const n = A2.S.notes.get(id); if (!n) return; if (!by.has(n.nt)) by.set(n.nt, []); by.get(n.nt).push(n); });
   return [...by].map(([ntId, notes]) => ({ nt: A2.S.notetypes.get(ntId), notes })).filter(g => g.nt); }
 function aifixChunks(sh){ const out = [], size = +sh.size || 0; aifixGroups(sh.ids).forEach(g => { const step = size > 0 ? size : g.notes.length; for (let i = 0; i < g.notes.length; i += step) out.push({ nt: g.nt, notes: g.notes.slice(i, i + step), from: i + 1, total: g.notes.length }); }); return out; }
+// 同じ語(重複を見る欄が同じ)のほかのノート。AI に「もうある意味」を見せ、足すカードが重なっていないかを見るのに使う
+function sameWordNotes(t, f, skipId){ const ks = A2.dupKeys(t); if (ks.every(k => !A2.norm(f[k] || ""))) return []; return [...A2.S.notes.values()].filter(n => n.nt === t.id && n.id !== skipId && ks.every(k => A2.norm(n.f[k] || "") === A2.norm(f[k] || ""))); }
+function noteGist(t, n){ const ks = A2.dupKeys(t), k = ["意味", "訳語", "語義", "答え", "裏"].find(x => t.fields.includes(x) && !ks.includes(x) && String(n.f[x] || "").trim()) || t.fields.find(x => !ks.includes(x) && String(n.f[x] || "").replace(/<[^>]+>/g, "").trim()); return k ? aiShort(n.f[k]) : "(中身なし)"; }
 function aifixText(sh, k){ const ch = aifixChunks(sh), c = ch[k]; if (!c) return ""; const t = c.nt, F = "```";
-  const data = c.notes.map(n => { const m = sh.fix ? fixOfNote(n.id) : null; return Object.assign({ id: n.id }, sh.fix ? { want: fxWant(m) || "(メモなし:カードを見て、まずい所を直す)" } : {}, sh.fix && sh.site ? { std: !!(m && m.std !== false) } : {}, { f: Object.fromEntries(t.fields.map(f => [f, n.f[f] == null ? "" : n.f[f]])), tags: n.tags || [] }); });
+  const data = c.notes.map(n => { const m = sh.fix ? fixOfNote(n.id) : null; return Object.assign({ id: n.id }, sh.fix ? { want: fxWant(m) || "(メモなし:カードを見て、まずい所を直す)" } : {}, sh.fix && sh.site ? { std: !!(m && m.std !== false) } : {}, (() => { const sw = sameWordNotes(t, n.f, n.id).slice(0, 8).map(x => noteGist(t, x)); return sw.length ? { same_word: sw } : {}; })(), { f: Object.fromEntries(t.fields.map(f => [f, n.f[f] == null ? "" : n.f[f]])), tags: n.tags || [] }); });
   const site = sh.fix && sh.site ? links().find(l => l.id === sh.site) : null;
   if (site) { const nStd = data.filter(x => x.std).length; return [
     "あなたは Anki2(自作の暗記アプリ)のカードを、そのカードを作ったサイトの決まりに沿って作り直し、そのサイトの決まりも直す手伝いをします。", "",
@@ -3773,7 +3776,8 @@ function aifixText(sh, k){ const ch = aifixChunks(sh), c = ch[k]; if (!c) return
     "- 最初の行に「#anki2-fix-result」、そのあとに " + F + "json で囲んだ JSON の配列(作り直したノート・足すカード)",
     "- 配列のあとに、必ず「## サイトに足す決まり」の見出しを書き、その下に決まりを「- 」の箇条書きで(なければ「なし」)", "",
     "# ノートを書くときの決まり",
-    "- \"want\" \"std\" は読むだけ。返すときは書かない",
+    "- \"want\" \"std\" \"same_word\" は読むだけ。返すときは書かない",
+    "- \"same_word\" は、同じ語のカードがもうあるときの、それぞれの意味。その意味のカードは足さない(足すと重なる)",
     "- \"id\" は絶対に変えない。ノートを消さない",
     "- カードを足してよい:1枚に入れすぎで分けるとき(元のノートを1つ目にして、残りを足す)、want が関連するカードを求めているとき、作り直すうえで足りないカードがあるとき。足すカードも同じ配列に {\"new\": true, \"from\": \"元のノートの id\", \"f\": {…}} の形で入れる(元のノートと同じデッキに入る)。別のノートタイプで足すときは \"notetype\": \"ノートタイプの名前\" も書き、そのノートタイプの欄の名前で f を書く。むやみに増やさない",
     "- 欄の名前は変えない。欄の中身は HTML のまま扱う(<br> <b> などは使ってよい)。[sound:…] や <img src=\"…\">、MathJax の \\( \\) はそのまま残す",
@@ -3787,6 +3791,7 @@ function aifixText(sh, k){ const ch = aifixChunks(sh), c = ch[k]; if (!c) return
     "# 直してほしいこと", (sh.ins || "").trim() || (sh.fix ? "ノートごとの \"want\" に書いたこと(復習しているときに、本人が「ここを直したい」と書いたメモ)" : "(ここに書く)"), "",
     "# 決まり",
     sh.fix ? "- \"want\" は直したいこと(読むだけ。返すときは書かなくてよい)。want に合わせて直し、ほかに明らかなまちがいがあれば一緒に直す" : "",
+    "- \"same_word\" があれば、同じ語のカードがもうある(それぞれの意味)。その意味のカードは足さない。返すときは書かない",
     "- 各ノートの \"f\"(欄の名前と中身)を、直してほしいことに合わせて書き換える",
     "- \"id\" は絶対に変えない。ノートを消さない",
     "- 直してほしいことがカードを足すことを求めているとき(分けたい・関連するカードも など)だけ、同じ配列に {\"new\": true, \"from\": \"元のノートの id\", \"f\": {…}} の形で足してよい(元のノートと同じデッキに入る。別のノートタイプなら \"notetype\": \"名前\" も)",
@@ -3815,7 +3820,8 @@ function aifixPreview(sh){ const { items, errs } = aifixParse(sh.paste), want = 
         const srcNew = (items.find(y => y.id === src.id && !y.new) || {}).f, srcF = srcNew ? Object.assign({}, src.f, srcNew) : src.f;
         if (same(f, srcF) || adds.some(a => a.t.id === t.id && same(a.f, f)) || [...A2.S.notes.values()].some(n => n.nt === t.id && n.id !== src.id && same(n.f, f))) { warn.push("分けたカード:「" + aiShort(f[t.fields[0]]) + "」は中身まで同じカードがもうある(飛ばす)"); return; }
       } else if (A2.isDup && A2.isDup(t, f)) { warn.push("足すカード:「" + aiShort(f[t.fields[0]]) + "」はもうある(飛ばす)"); return; }
-      adds.push({ t, deck, f, tags: Array.isArray(x.tags) ? x.tags.map(String).filter(Boolean) : (src && src.nt === t.id ? (src.tags || []).slice() : []), from: src }); return; }
+      const sw = sameWordNotes(t, f, src && src.id).filter(n => !(src && n.id === src.id)), ai = adds.length;
+      adds.push({ t, deck, f, tags: Array.isArray(x.tags) ? x.tags.map(String).filter(Boolean) : (src && src.nt === t.id ? (src.tags || []).slice() : []), from: src, sw: sw.map(n => noteGist(t, n)), i: ai, on: !sw.length || !!(sh.addOk && sh.addOk[ai]) }); return; }
     if (seen.has(x.id)) return; seen.add(x.id); const n = A2.S.notes.get(x.id); if (!n) { warn.push("「" + x.id + "」というノートがない(飛ばす)"); return; } if (!want.has(x.id)) warn.push("「" + x.id + "」は選んだカードのノートではない(それでも直す)");
     const t = A2.S.notetypes.get(n.nt), f = Object.assign({}, n.f), ch = [];
     Object.entries(x.f || {}).forEach(([k, v]) => { if (!t.fields.includes(k)) { warn.push("「" + k + "」という欄は「" + t.name + "」にない(飛ばす)"); return; } v = v == null ? "" : String(v); if ((n.f[k] || "") !== v) { ch.push({ k, a: n.f[k] || "", b: v }); f[k] = v; } });
@@ -3836,8 +3842,8 @@ function aifixSheet(sh){ const gs = aifixGroups(sh.ids), ch = aifixChunks(sh), n
     <div class="row" style="margin:.4rem 0"><button class="btn sm" data-aiprev>見比べる</button></div>
     ${pv ? `<h2>${sh.fix ? 3 : 4}. 見比べて直す<small>直る ${pv.rows.length}件・${pv.adds.length ? "足す " + pv.adds.length + "件・" : ""}変わらない ${pv.same}件</small></h2>${pv.warn.length ? `<div class="auditbar bad" style="margin:.3rem 0;display:block">${pv.warn.slice(0, 8).map(esc).join("<br>")}${pv.warn.length > 8 ? "<br>…ほか " + (pv.warn.length - 8) + "件" : ""}</div>` : ""}
       <div class="aidiff">${pv.rows.slice(0, 40).map(r => `<div class="aid"><b>${esc(aiShort(r.n.f[A2.S.notetypes.get(r.n.nt).fields[0]]))}</b>${r.ch.map(x => `<div class="aik">${esc(x.k)}</div><div class="aia">${esc(aiShort(x.a))}</div><div class="aib">${esc(aiShort(x.b))}</div>`).join("")}</div>`).join("")}${pv.rows.length > 40 ? `<p class="note">…ほか ${pv.rows.length - 40}件</p>` : ""}</div>
-      ${pv.adds.length ? `<div class="aidiff">${pv.adds.slice(0, 30).map(a => `<div class="aid"><b>＋ 足す:${esc(aiShort(a.f[a.t.fields[0]]))}</b><span class="note" style="margin-left:.5rem">${esc(a.t.name)}・${esc((A2.S.decks.get(a.deck) || {}).name || "")}${a.from ? "・「" + esc(aiShort(a.from.f[A2.S.notetypes.get(a.from.nt).fields[0]])) + "」から" : ""}</span>${a.t.fields.filter(k => (a.f[k] || "").trim()).slice(0, 4).map(k => `<div class="aik">${esc(k)}</div><div class="aib" style="grid-column:2/4">${esc(aiShort(a.f[k]))}</div>`).join("")}</div>`).join("")}${pv.adds.length > 30 ? `<p class="note">…ほか ${pv.adds.length - 30}件</p>` : ""}</div>` : ""}
-      ${pv.rows.length || pv.adds.length ? `<div class="row" style="margin:.5rem 0"><button class="btn shu" data-aiapply>${[pv.rows.length ? pv.rows.length + "件を直す" : "", pv.adds.length ? pv.adds.length + "件を足す" : ""].filter(Boolean).join("・")}</button></div>` : ""}` : ""}
+      ${pv.adds.length ? `<div class="aidiff">${pv.adds.slice(0, 30).map(a => `<div class="aid${a.on ? "" : " off"}">${a.sw.length ? `<div class="aisw">同じ語のカードがもうある:${a.sw.map(esc).join(" ／ ")}<button class="btn sm ${a.on ? "" : "ghost "}" data-aiaddok="${a.i}">${a.on ? "足す(押すと足さない)" : "足さない(押すと足す)"}</button></div>` : ""}<b>＋ 足す:${esc(aiShort(a.f[a.t.fields[0]]))}</b><span class="note" style="margin-left:.5rem">${esc(a.t.name)}・${esc((A2.S.decks.get(a.deck) || {}).name || "")}${a.from ? "・「" + esc(aiShort(a.from.f[A2.S.notetypes.get(a.from.nt).fields[0]])) + "」から" : ""}</span>${a.t.fields.filter(k => (a.f[k] || "").trim()).slice(0, 4).map(k => `<div class="aik">${esc(k)}</div><div class="aib" style="grid-column:2/4">${esc(aiShort(a.f[k]))}</div>`).join("")}</div>`).join("")}${pv.adds.length > 30 ? `<p class="note">…ほか ${pv.adds.length - 30}件</p>` : ""}</div>` : ""}
+      ${pv.rows.length || pv.adds.length ? `<div class="row" style="margin:.5rem 0"><button class="btn shu" data-aiapply>${[pv.rows.length ? pv.rows.length + "件を直す" : "", pv.adds.some(a => a.on) ? pv.adds.filter(a => a.on).length + "件を足す" : ""].filter(Boolean).join("・")}</button></div>` : ""}` : ""}
     ${undo ? `<div class="note" style="margin-top:.8rem;border-top:1px solid var(--rule);padding-top:.5rem">前に直したもの:${new Date(undo.at).toLocaleString("ja-JP", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" })}・${undo.notes.length}件 <button class="linkx" data-aiundo>直す前に戻す</button></div>` : ""}`; }
 /* ───── 音声・画像を付ける(Anki のクリップの印・録音ボタンと同じ) ─────
    ファイルは端末のメディアの保存場所に入れ、同期で roadmap/apps/anki2/media/ に送る。欄には [sound:名前] か <img src="名前"> を入れる */
@@ -4366,11 +4372,12 @@ document.addEventListener("click", async e => { if (e.target.closest(".lka")) re
   if (d.aimkdeck != null) { AI.mkDeck = d.aimkdeck === "1"; render(); return; }
   if (d.aicopy != null && V.sheet && V.sheet.k === "aifix") { const sh = V.sheet, txt = aifixText(sh, +d.aicopy); try { await navigator.clipboard.writeText(txt); toast("コピーした(" + (+d.aicopy + 1) + "回目)。AIに貼って、直したものを3に貼る"); } catch (e) { V.sheet = { k: "msg", t: "コピーできなかった", b: txt }; render(); } A2.setMeta("aifixLast", sh.ins || ""); return; }
   if (b.hasAttribute("data-aiprev") && V.sheet && V.sheet.k === "aifix") { const el = $("aifix-paste"); if (el) V.sheet.paste = el.value; if (!V.sheet.paste.trim()) { toast("AIの返事を貼ってから"); return; } render(); return; }
+  if (d.aiaddok != null && V.sheet && V.sheet.k === "aifix") { const sh = V.sheet; sh.addOk = sh.addOk || {}; const i = +d.aiaddok; sh.addOk[i] = !sh.addOk[i]; render(); return; }
   if (b.hasAttribute("data-aiapply") && V.sheet && V.sheet.k === "aifix") { const pv = aifixPreview(V.sheet); if (!pv.rows.length && !pv.adds.length) return;
-    if (!confirm([pv.rows.length ? pv.rows.length + "件のノートを直す" : "", pv.adds.length ? pv.adds.length + "件のカードを足す" : ""].filter(Boolean).join("・") + "?(直す前の中身は控えておくので、あとで戻せる)")) return;
+    if (!confirm([pv.rows.length ? pv.rows.length + "件のノートを直す" : "", pv.adds.some(a => a.on) ? pv.adds.filter(a => a.on).length + "件のカードを足す" : ""].filter(Boolean).join("・") + "?(直す前の中身は控えておくので、あとで戻せる)")) return;
     if (pv.rows.length) await A2.setMeta("aifixUndo", { at: Date.now(), notes: pv.rows.map(r => ({ id: r.n.id, f: JSON.parse(JSON.stringify(r.n.f)), tags: (r.n.tags || []).slice() })) });
     const ns = pv.rows.map(r => Object.assign(r.n, { f: r.f, tags: r.tags })); if (ns.length) await A2.save("notes", ns);
-    let nAdd = 0; for (const a of pv.adds) nAdd += (await addNoteNow(a.t.id, a.deck, a.f, a.tags)) ? 1 : 0;
+    let nAdd = 0; for (const a of pv.adds.filter(x => x.on)) nAdd += (await addNoteNow(a.t.id, a.deck, a.f, a.tags)) ? 1 : 0;
     const site = V.sheet.fix && V.sheet.site ? links().find(l => l.id === V.sheet.site) : null, sr = site ? siteRulesOf(V.sheet.paste) : null; let sqMsg = "";
     if (site && sr && sr.rules) { const q = { id: "SQ" + Date.now().toString(36), site: site.id, name: site.name, url: site.url, rules: sr.rules, at: Date.now(), done: sr.edited }; await siteQSave(siteQ().concat([q])); sqMsg = sr.edited ? "。サイトも書き換え済み" : "。サイトに足す決まりは「反映待ち」に入れた"; }
     V.sheet.paste = ""; const fxN = V.sheet.fix ? await fixDone([...new Set(ns.map(n => n.id).concat(pv.adds.map(a => a.from && a.from.id).filter(Boolean)))], "ai") : 0;
@@ -4659,7 +4666,7 @@ if (document.readyState === "complete") boot1(); else { document.addEventListene
 /* ── exercise.js ── */
 /* Anki2 演習 — 材料(問題集・ばらの問題)・解法の地図・結果・画面いっぱいの演習。データは分野ごとに A2.S.exsub */
 "use strict";
-window.APP_VER_EX = "r6.46";
+window.APP_VER_EX = "r6.47";
 const EXK = [ ["常に", "常に意識", "読んでいるあいだ、ずっと意識すること"], ["もし", "もし〜なら", "何かに出会ったら、こうする"], ["型", "問題の型", "この型の問題が出たら、こう解く"], ["手順", "手順", "この順番で進める"] ];
 let EXV = { fview: "flow", fopen: [], flink: null, fsx: {}, sub: null, tab: "材料", area: null, kind: "常に", mat: null, run: null, mopen: {}, mstep: {}, adding: false };
 /* r5.17 お試し:EXV.trial = { sid, doc(写し), subj?, ent? } のあいだは、その分野の記録を写しに向ける。写しは保存しない */
@@ -6672,7 +6679,7 @@ document.addEventListener("input", e => { const t = e.target; if (!V.sheet) retu
    ・変わった分のファイルがたまったら、どれかの端末が全体のファイル(sync/notes/… など)にまとめ直し、古いものを片づける
    ・記録は1件ずつ見比べて、新しいほうを残す。消した印も伝える。復習の記録は足すだけ */
 "use strict";
-window.APP_VER_SYNC = "r6.46";
+window.APP_VER_SYNC = "r6.47";
 const SYNC = { busy: false, err: "", last: 0, timer: null, note: "", again: false, p: null };
 const STORES_SYNC = ["notetypes", "decks", "subjects", "stages", "notes", "cards", "revlog", "exsub", "memos", "wh", "cfg"];   // 先に入れ物(ノートタイプ・デッキ)、次にノート、それからカードと記録
 const conn = () => A2.S.meta.conn || null;
