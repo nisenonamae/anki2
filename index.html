@@ -1671,7 +1671,7 @@ A2.fixFromRecord = async items => { const fix = []; items.forEach(({ c, r }) => 
     fix.push(x); }); if (fix.length) await A2.save("cards", fix); return fix.length; };
 /* 記録が正:カードの状態が復習の記録と食い違っていたら、記録どおりに直す(全部の端末で自動に) */
 A2.healFromRecords = async () => { const au = A2.audit(); if (!au.bad.length) return 0; return await A2.fixFromRecord(au.bad); };
-A2.VER = "r6.47";
+A2.VER = "r6.48";
 window.A2 = A2;
 
 </script>
@@ -1679,7 +1679,7 @@ window.A2 = A2;
 /* ── app.js ── */
 /* Anki2 r1 — 画面。データは core.js の A2.S にある */
 "use strict";
-const APP_VERSION = "r6.47"; window.APP_VER_APP = APP_VERSION;
+const APP_VERSION = "r6.48"; window.APP_VER_APP = APP_VERSION;
 const $ = id => document.getElementById(id), esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const CATS = [ { id: "study", name: "学習系" }, { id: "regime", name: "体制系" }, { id: "culture", name: "教養系" } ];
 const FL = ["", "#D9534F", "#F0AD4E", "#5CB85C", "#5BC0DE", "#E87DB4", "#8FD3E8", "#9B7BD4"];
@@ -3260,10 +3260,15 @@ async function fixSave(mode){ const sh = V.sheet; if (!sh || sh.k !== "fix") ret
   await A2.save("memos", [m ? Object.assign(m, { text, std, mod: now }) : { id: "FX" + now.toString(36) + Math.random().toString(36).slice(2, 6), kind: "fix", cid: c.id, nid: n.id, deck: c.deck, text, std, t: now, done: false }]);
   if (mode === "now") { const site = fixSiteFor(n.nt, n.id); V.sheet = { k: "aifix", ids: [c.id], ins: "", tmpl: true, size: 50, paste: "", fix: true, now: true, site: site ? site.id : "" }; se("add"); toast("直す箱に入れた。下の依頼をコピーして AI に貼り、返事を貼れば直る"); render(); return; }   // 今すぐ:このカードだけ AI で作り直す(復習中なら、閉じると直ったカードで続く)
   const r = V.rv, cur = r && rvCur(), skip = mode === "skip" && cur && cur.id === c.id;
-  if (skip) { cur.bury = true; cur.buryDay = A2.today(); await A2.save("cards", [cur]); r.answered.add(cur.id); if (r.curMain) r.mi++; r.cur = null; r.back = false; }   // 評価せずに明日へ(「明日へ延期」と同じ)
+  if (skip) { cur.bury = true; cur.buryDay = A2.today(); cur.buryFix = true; await A2.save("cards", [cur]); r.answered.add(cur.id); if (r.curMain) r.mi++; r.cur = null; r.back = false; }   // 評価せずに明日へ(「明日へ延期」と同じ)
   if (sh.ret === "fixbox") { V.sheet = { k: "fixbox", brush: sh.brush, hows: sh.hows }; toast("このカードだけのメモを直した"); render(); return; }
   V.sheet = null; se("add"); toast((m ? "直す箱のメモを直した" : "直す箱に入れた") + (skip ? "。このカードは明日へ回した" : "。このまま答えて続けよう")); render(); }
-async function fixDone(nids, how){ const ms = fixOpen().filter(m => nids.includes(m.nid)); if (!ms.length) return 0; const now = Date.now(); ms.forEach(m => { m.done = true; m.made = how; m.doneAt = now; m.mod = now; if (how === "ai" && m.std !== false && fixSiteOf(m)) m.stdAt = now; }); await A2.save("memos", ms); return ms.length; }
+async function fixDone(nids, how){ const ms = fixOpen().filter(m => nids.includes(m.nid)); if (!ms.length) return 0; const now = Date.now(); ms.forEach(m => { m.done = true; m.made = how; m.doneAt = now; m.mod = now; if (how === "ai" && m.std !== false && fixSiteOf(m)) m.stdAt = now; }); await A2.save("memos", ms); await fixUnbury(ms); return ms.length; }
+// 「あとで直す」で今日飛ばしたカードは、直したら今日の分に戻す(今日のうちに覚えられるように)
+async function fixUnburyToday(){ const today = A2.today(); const ms = [...A2.S.memos.values()].filter(m => m.kind === "fix" && m.done && m.doneAt && A2.dayOf(m.doneAt) === today && A2.dayOf(m.t) === today); return ms.length ? await fixUnbury(ms) : 0; }
+async function fixUnbury(ms){ const today = A2.today(), nids = new Set(ms.map(m => m.nid)), ub = [];
+  for (const c of A2.S.cards.values()) if (nids.has(c.nid) && c.bury && c.buryDay === today) { const m = ms.find(x => x.nid === c.nid); if (!(c.buryFix || (m && A2.dayOf(m.t) === today))) continue; const x = Object.assign({}, c); delete x.bury; delete x.buryDay; delete x.buryFix; ub.push(x); if (V.rv && V.rv.answered) V.rv.answered.delete(c.id); }
+  if (ub.length) { await A2.save("cards", ub); toast("直したカード " + ub.length + "枚を、今日の分に戻した"); } return ub.length; }
 /* 作ったサイト(AIのツール):ノートタイプごとに一度決めれば覚える(cfg「fixsite」)。決めていなければ、デッキの分野のカードづくりを使う */
 const fixSiteMap = () => ((A2.S.cfg.get("fixsite") || {}).v) || {};
 function fixSiteFor(ntId, nid){ const id = fixSiteMap()[ntId]; if (id === "-") return null; const ls = links(); if (id) { const l = ls.find(x => x.id === id); if (l) return l; }
@@ -4647,7 +4652,7 @@ window.addEventListener("error", e => logErr((e.message || "") + " @" + (e.filen
 window.addEventListener("unhandledrejection", e => logErr("(非同期) " + ((e.reason && (e.reason.stack || e.reason.message)) || e.reason)));
 async function boot(){ shownDay = null; const vers = { core: (window.A2 || {}).VER, app: APP_VERSION, ex: window.APP_VER_EX, sync: window.APP_VER_SYNC };
   if (Object.values(vers).some(v => v !== APP_VERSION)) { $("app").innerHTML = `<p class="notice">ファイルの版がそろっていない(${Object.entries(vers).map(([k, v]) => k + ":" + (v || "なし")).join("・")})。置き換えの途中かもしれないので、少し待ってから再読み込みしてください。データはそのまま残っている。</p><button class="btn" data-reload>再読み込み</button>`; return; }
-  try { await A2.open(); await A2.loadAll(); } catch (e) { $("app").innerHTML = '<p class="notice">この端末のブラウザに保存できない:' + esc(e.message) + "</p>"; return; } render();
+  try { await A2.open(); await A2.loadAll(); fixUnburyToday().then(n => { if (n) render(); }).catch(() => {}); } catch (e) { $("app").innerHTML = '<p class="notice">この端末のブラウザに保存できない:' + esc(e.message) + "</p>"; return; } render();
   /* 開いたときの点検は、知らせるだけで、何も変えない(同期の途中だと、届く途中のカードを消してしまうため) */
   try { if (!A2.S.cfg.get("roll") && Number.isFinite(A2.S.meta.roll) && A2.S.meta.roll !== 4) await A2.save("cfg", [{ id: "roll", v: A2.S.meta.roll }]); } catch (e) {}
   setTimeout(async () => { try { const h = await A2.healFromRecords(); if (h) toast("復習の記録と食い違っていた " + h + "枚を、記録どおりに直した"); } catch (e) { logErr(e.message); } }, 1500);
@@ -4666,7 +4671,7 @@ if (document.readyState === "complete") boot1(); else { document.addEventListene
 /* ── exercise.js ── */
 /* Anki2 演習 — 材料(問題集・ばらの問題)・解法の地図・結果・画面いっぱいの演習。データは分野ごとに A2.S.exsub */
 "use strict";
-window.APP_VER_EX = "r6.47";
+window.APP_VER_EX = "r6.48";
 const EXK = [ ["常に", "常に意識", "読んでいるあいだ、ずっと意識すること"], ["もし", "もし〜なら", "何かに出会ったら、こうする"], ["型", "問題の型", "この型の問題が出たら、こう解く"], ["手順", "手順", "この順番で進める"] ];
 let EXV = { fview: "flow", fopen: [], flink: null, fsx: {}, sub: null, tab: "材料", area: null, kind: "常に", mat: null, run: null, mopen: {}, mstep: {}, adding: false };
 /* r5.17 お試し:EXV.trial = { sid, doc(写し), subj?, ent? } のあいだは、その分野の記録を写しに向ける。写しは保存しない */
@@ -6679,7 +6684,7 @@ document.addEventListener("input", e => { const t = e.target; if (!V.sheet) retu
    ・変わった分のファイルがたまったら、どれかの端末が全体のファイル(sync/notes/… など)にまとめ直し、古いものを片づける
    ・記録は1件ずつ見比べて、新しいほうを残す。消した印も伝える。復習の記録は足すだけ */
 "use strict";
-window.APP_VER_SYNC = "r6.47";
+window.APP_VER_SYNC = "r6.48";
 const SYNC = { busy: false, err: "", last: 0, timer: null, note: "", again: false, p: null };
 const STORES_SYNC = ["notetypes", "decks", "subjects", "stages", "notes", "cards", "revlog", "exsub", "memos", "wh", "cfg"];   // 先に入れ物(ノートタイプ・デッキ)、次にノート、それからカードと記録
 const conn = () => A2.S.meta.conn || null;
