@@ -1447,7 +1447,10 @@ async function splitSiblings(nids){ let made = 0, skip = 0; const now = Date.now
       const f = Object.assign({}, x.f); if (head && !A2.emptyField(f[head])) { const q = Object.keys(f).find(k => k !== head && /^個別\d|網羅の問い$/.test(k) && !A2.emptyField(f[k])); const lab = q ? String(f[q]).replace(/<[^>]*>/g, "").split("::")[0].trim().slice(0, 24) : tn(x.c.ord); f[head] = String(f[head]) + "(" + (lab || tn(x.c.ord)) + ")"; }
       const nn = { id: "n" + now.toString(36) + "_" + made + Math.floor(Math.random() * 1000), nt: nt.id, f, tags: (n.tags || []).slice(), mod: now, split: nid }; newNotes.push(nn); moved.push(Object.assign(x.c, { nid: nn.id, mod: now })); made++; }); }
   if (newNotes.length) await A2.save("notes", newNotes); if (keepNotes.length) await A2.save("notes", keepNotes); if (moved.length) await A2.save("cards", moved);
-  return { made, skip }; }
+  const ub = await splitUnbury(new Set(nids.concat(newNotes.map(n => n.id)))); return { made, skip, ub }; }
+// 分けたら兄弟でなくなるので、兄弟だからと今日延期されていたカードを今日の分に戻す(「あとで直す」で飛ばしたものは戻さない)
+async function splitUnbury(nidSet){ const today = A2.today(), ub = []; for (const c of A2.S.cards.values()) if (nidSet.has(c.nid) && c.bury && c.buryDay === today && !c.buryFix) { delete c.bury; delete c.buryDay; delete c.burySib; ub.push(c); } if (ub.length) await A2.save("cards", ub); return ub.length; }
+async function splitUnburyToday(){ const today = A2.today(), ids = new Set(); for (const n of A2.S.notes.values()) if (n.split && A2.dayOf(n.mod || 0) === today) { ids.add(n.id); ids.add(n.split); } return ids.size ? splitUnbury(ids) : 0; }
 // 網羅のカード:同じノートに個別のカードがなければ、「同じ表」か「同じ見出し(後ろの(…)を除く)」のノートを仲間として待つ
 const headBase = s => String(s || "").replace(/<[^>]*>/g, "").replace(/[(（][^()（）]*[)）]\s*$/, "").trim();
 function groupWaitNotes(n, nt){ const hk = nt.fields.find(k => /^(見出し)$/.test(k)), tk = nt.fields.find(k => k === "表"), hb = hk ? headBase(n.f[hk]) : "", tb = tk ? A2.norm(n.f[tk] || "") : "";
@@ -1723,7 +1726,7 @@ A2.fixFromRecord = async items => { const fix = []; items.forEach(({ c, r }) => 
     fix.push(x); }); if (fix.length) await A2.save("cards", fix); return fix.length; };
 /* 記録が正:カードの状態が復習の記録と食い違っていたら、記録どおりに直す(全部の端末で自動に) */
 A2.healFromRecords = async () => { const au = A2.audit(); if (!au.bad.length) return 0; return await A2.fixFromRecord(au.bad); };
-A2.VER = "r6.50";
+A2.VER = "r6.51";
 window.A2 = A2;
 
 </script>
@@ -1731,7 +1734,7 @@ window.A2 = A2;
 /* ── app.js ── */
 /* Anki2 r1 — 画面。データは core.js の A2.S にある */
 "use strict";
-const APP_VERSION = "r6.50"; window.APP_VER_APP = APP_VERSION;
+const APP_VERSION = "r6.51"; window.APP_VER_APP = APP_VERSION;
 const $ = id => document.getElementById(id), esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const CATS = [ { id: "study", name: "学習系" }, { id: "regime", name: "体制系" }, { id: "culture", name: "教養系" } ];
 const FL = ["", "#D9534F", "#F0AD4E", "#5CB85C", "#5BC0DE", "#E87DB4", "#8FD3E8", "#9B7BD4"];
@@ -3167,7 +3170,7 @@ async function answer(k){ const r = V.rv, c = rvCur(); if (!c) return;
   const opt = A2.optOf(c);
   if (o.lapse && c.lapses >= (+opt.leech || 8) && !note.tags.includes("leech")) { note.tags.push("leech"); toast("何度も忘れているので「leech」のタグを付けた(作り直しを考えるとよい)"); }
   const srdSib = (A2.S.notetypes.get((A2.S.notes.get(c.nid) || {}).nt) || {}).gen === "srd";   // そろばんの段は、同じノートでも別々の練習。1つやっても他の段は延期しない
-  if (opt.burySib && !srdSib) for (const s of A2.S.cards.values()) if (s.nid === c.nid && s.id !== c.id && !s.susp && (s.st === "新規" || s.st === "復習")) { snap.sibs.push(JSON.parse(JSON.stringify(s))); s.bury = true; s.buryDay = today; }
+  if (opt.burySib && !srdSib) for (const s of A2.S.cards.values()) if (s.nid === c.nid && s.id !== c.id && !s.susp && (s.st === "新規" || s.st === "復習")) { snap.sibs.push(JSON.parse(JSON.stringify(s))); s.bury = true; s.buryDay = today; s.burySib = true; }
   const rl = { id: "r" + now, cid: c.id, t: now, g: k, ivl: o.st === "復習" ? o.ivl : -Math.round(o.wait * 60), last, ms: Math.round(sec * 1000), kind: snap.c.st === "新規" || snap.c.st === "学習中" ? 0 : snap.c.st === "再学習" ? 2 : 1 };
   rl.src = "a2"; if (r.px) rl.x = Object.assign({}, r.px); if (r.pSec) { rl.x = Object.assign(rl.x || {}, { shownSec: Math.round(sec) }); rl.ms = Math.round(r.pSec * 1000); } snap.px = r.px; snap.pSec = r.pSec; snap.sug = r.sug; r.px = null; r.pSec = null; r.sug = null;
   Object.values(nt.auto || {}).forEach(r0 => { const [rr, arg] = String(r0 || "").split("|"); if (rr === "pagelog") { const v = pageValue(arg).replace(/^[\s,、]+/, ""); if (v) rl.x = Object.assign(rl.x || {}, { page: v }); } });
@@ -4620,7 +4623,7 @@ document.addEventListener("click", async e => { if (e.target.closest(".lka")) re
     if (d.bact === "split") { const nids = [...new Set(cs.map(c => c.nid))], multi = nids.filter(id => [...A2.S.cards.values()].filter(c => c.nid === id).length > 1);
       if (!multi.length) { toast("選んだカードに、兄弟のあるものがない"); return; }
       if (!confirm(multi.length + "つのノートの兄弟カードを、1枚ずつ別のノートに分けます。学習の記録はそのまま。分けたあとは、1枚を答えても、ほかが延期されなくなります。")) return;
-      const r = await splitSiblings(multi); toast(r.made + "枚を別のノートに分けた" + (r.skip ? "(" + r.skip + "つは分けられなかった)" : "")); render(); return; }
+      const r = await splitSiblings(multi); toast(r.made + "枚を別のノートに分けた" + (r.ub ? "。延期されていた " + r.ub + "枚を今日の分に戻した" : "") + (r.skip ? "(" + r.skip + "つは分けられなかった)" : "")); render(); return; }
   if (d.bact === "sgreset") { const cs = Object.keys(V.bsel).filter(id => V.bsel[id]).map(id => A2.S.cards.get(id)).filter(c => c && c.sgo); if (!cs.length) return;
     if (!confirm(cs.length + "枚のカードの段階の型を、既定(デッキ → ノートタイプ・カードの種類)に戻す?")) return; cs.forEach(c => { delete c.sgo; const ty = A2.stageTypeOf(c); if (c.sg && ty) c.sg.i = Math.min(c.sg.i || 0, ty.stages.length - 1); }); await A2.save("cards", cs); toast(cs.length + "枚を既定に戻した"); render(); return; }
     if (d.bact === "none") V.bsel = {}; else if (d.bact === "susp") { cs.forEach(c => c.susp = !c.susp); await A2.save("cards", cs); } else if (d.bact === "reset") { const now = Date.now(); cs.forEach(c => { Object.assign(c, { st: "新規", ivl: 0, s: null, d: null, pos: 0 }); delete c.dueDay; delete c.dueMs; }); await A2.save("cards", cs); await A2.save("revlog", cs.map((c, i) => ({ id: "rM" + now + "_" + i, cid: c.id, t: now + i, g: 0, ivl: 0, last: 0, ms: 0, kind: 4, src: "a2" })), { keepMod: true }); }
@@ -4786,7 +4789,7 @@ window.addEventListener("error", e => logErr((e.message || "") + " @" + (e.filen
 window.addEventListener("unhandledrejection", e => logErr("(非同期) " + ((e.reason && (e.reason.stack || e.reason.message)) || e.reason)));
 async function boot(){ shownDay = null; const vers = { core: (window.A2 || {}).VER, app: APP_VERSION, ex: window.APP_VER_EX, sync: window.APP_VER_SYNC };
   if (Object.values(vers).some(v => v !== APP_VERSION)) { $("app").innerHTML = `<p class="notice">ファイルの版がそろっていない(${Object.entries(vers).map(([k, v]) => k + ":" + (v || "なし")).join("・")})。置き換えの途中かもしれないので、少し待ってから再読み込みしてください。データはそのまま残っている。</p><button class="btn" data-reload>再読み込み</button>`; return; }
-  try { await A2.open(); await A2.loadAll(); fixUnburyToday().then(n => { if (n) render(); }).catch(() => {}); } catch (e) { $("app").innerHTML = '<p class="notice">この端末のブラウザに保存できない:' + esc(e.message) + "</p>"; return; } render();
+  try { await A2.open(); await A2.loadAll(); fixUnburyToday().then(n => { if (n) render(); }).catch(() => {}); splitUnburyToday().then(n => { if (n) { toast("分けたカード " + n + "枚を、今日の分に戻した"); render(); } }).catch(() => {}); } catch (e) { $("app").innerHTML = '<p class="notice">この端末のブラウザに保存できない:' + esc(e.message) + "</p>"; return; } render();
   /* 開いたときの点検は、知らせるだけで、何も変えない(同期の途中だと、届く途中のカードを消してしまうため) */
   try { if (!A2.S.cfg.get("roll") && Number.isFinite(A2.S.meta.roll) && A2.S.meta.roll !== 4) await A2.save("cfg", [{ id: "roll", v: A2.S.meta.roll }]); } catch (e) {}
   setTimeout(async () => { try { const h = await A2.healFromRecords(); if (h) toast("復習の記録と食い違っていた " + h + "枚を、記録どおりに直した"); } catch (e) { logErr(e.message); } }, 1500);
@@ -4805,7 +4808,7 @@ if (document.readyState === "complete") boot1(); else { document.addEventListene
 /* ── exercise.js ── */
 /* Anki2 演習 — 材料(問題集・ばらの問題)・解法の地図・結果・画面いっぱいの演習。データは分野ごとに A2.S.exsub */
 "use strict";
-window.APP_VER_EX = "r6.50";
+window.APP_VER_EX = "r6.51";
 const EXK = [ ["常に", "常に意識", "読んでいるあいだ、ずっと意識すること"], ["もし", "もし〜なら", "何かに出会ったら、こうする"], ["型", "問題の型", "この型の問題が出たら、こう解く"], ["手順", "手順", "この順番で進める"] ];
 let EXV = { fview: "flow", fopen: [], flink: null, fsx: {}, sub: null, tab: "材料", area: null, kind: "常に", mat: null, run: null, mopen: {}, mstep: {}, adding: false };
 /* r5.17 お試し:EXV.trial = { sid, doc(写し), subj?, ent? } のあいだは、その分野の記録を写しに向ける。写しは保存しない */
@@ -6818,7 +6821,7 @@ document.addEventListener("input", e => { const t = e.target; if (!V.sheet) retu
    ・変わった分のファイルがたまったら、どれかの端末が全体のファイル(sync/notes/… など)にまとめ直し、古いものを片づける
    ・記録は1件ずつ見比べて、新しいほうを残す。消した印も伝える。復習の記録は足すだけ */
 "use strict";
-window.APP_VER_SYNC = "r6.50";
+window.APP_VER_SYNC = "r6.51";
 const SYNC = { busy: false, err: "", last: 0, timer: null, note: "", again: false, p: null };
 const STORES_SYNC = ["notetypes", "decks", "subjects", "stages", "notes", "cards", "revlog", "exsub", "memos", "wh", "cfg"];   // 先に入れ物(ノートタイプ・デッキ)、次にノート、それからカードと記録
 const conn = () => A2.S.meta.conn || null;
