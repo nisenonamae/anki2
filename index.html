@@ -1431,13 +1431,36 @@ async function srdSeed(){
   if (decks.length) await A2.save("decks", decks); await A2.save("notes", notes); await A2.save("cards", cards);
   await A2.save("cfg", [{ id: "srd_seed", v: { at: now } }]); return { cards: cards.length };
 }
+
+/* r6.50 兄弟を分ける:1つのノートから何枚もできているカードを、1枚ずつ別のノートにする(学習の記録はそのまま)。
+   そのカードを作るのに要らない欄(ほかのカードだけを作る欄)を空にして、新しいノートに移す。見出しの欄があれば、後ろに(問い)を足して見分ける */
+function splitIsolate(nt, f, ord){ let g = Object.assign({}, f); const ok = x => A2.genOrds({ f: x, nt: nt.id }, nt);
+  for (let pass = 0; pass < 3; pass++) { let cur = ok(g); if (!cur.includes(ord)) return null; if (cur.length === 1) return g;
+    for (const k of nt.fields) { if (A2.emptyField(g[k])) continue; const h = Object.assign({}, g, { [k]: "" }), o = ok(h); if (o.includes(ord) && o.length < cur.length) { g = h; cur = o; if (cur.length === 1) return g; } } }
+  return ok(g).length === 1 ? g : null; }
+async function splitSiblings(nids){ let made = 0, skip = 0; const now = Date.now(), newNotes = [], moved = [], keepNotes = [];
+  for (const nid of nids) { const n = A2.S.notes.get(nid), nt = n && A2.S.notetypes.get(n.nt); if (!nt || nt.cloze || nt.gen) { skip++; continue; }
+    const cs = [...A2.S.cards.values()].filter(c => c.nid === nid).sort((a, b) => a.ord - b.ord); if (cs.length < 2) continue;
+    const head = nt.fields.find(k => /^(見出し|語|Word|単語)$/.test(k)), tn = o => ((nt.tmpls[o] || {}).name || "カード " + (o + 1));
+    const plans = cs.map(c => ({ c, f: splitIsolate(nt, n.f, c.ord) })); if (plans.some(x => !x.f)) { skip++; continue; }
+    plans.forEach((x, i) => { if (i === 0) { keepNotes.push(Object.assign(n, { f: x.f, mod: now })); return; }
+      const f = Object.assign({}, x.f); if (head && !A2.emptyField(f[head])) { const q = Object.keys(f).find(k => k !== head && /^個別\d|網羅の問い$/.test(k) && !A2.emptyField(f[k])); const lab = q ? String(f[q]).replace(/<[^>]*>/g, "").split("::")[0].trim().slice(0, 24) : tn(x.c.ord); f[head] = String(f[head]) + "(" + (lab || tn(x.c.ord)) + ")"; }
+      const nn = { id: "n" + now.toString(36) + "_" + made + Math.floor(Math.random() * 1000), nt: nt.id, f, tags: (n.tags || []).slice(), mod: now, split: nid }; newNotes.push(nn); moved.push(Object.assign(x.c, { nid: nn.id, mod: now })); made++; }); }
+  if (newNotes.length) await A2.save("notes", newNotes); if (keepNotes.length) await A2.save("notes", keepNotes); if (moved.length) await A2.save("cards", moved);
+  return { made, skip }; }
+// 網羅のカード:同じノートに個別のカードがなければ、「同じ表」か「同じ見出し(後ろの(…)を除く)」のノートを仲間として待つ
+const headBase = s => String(s || "").replace(/<[^>]*>/g, "").replace(/[(（][^()（）]*[)）]\s*$/, "").trim();
+function groupWaitNotes(n, nt){ const hk = nt.fields.find(k => /^(見出し)$/.test(k)), tk = nt.fields.find(k => k === "表"), hb = hk ? headBase(n.f[hk]) : "", tb = tk ? A2.norm(n.f[tk] || "") : "";
+  if (!hb && !tb) return []; const out = []; for (const m of A2.S.notes.values()) { if (m.id === n.id || m.nt !== n.nt) continue; if ((tb && tk && A2.norm(m.f[tk] || "") === tb) || (hb && hk && headBase(m.f[hk]) === hb)) out.push(m.id); } return out; }
 A2.waitOf = c => { if (!c || c.st !== "新規") return null; const n = A2.S.notes.get(c.nid), nt = n && A2.S.notetypes.get(n.nt); if (!nt) return null;
   if (nt.gen === "srd") { const L = SRD_LV[c.ord]; if (!L || !L[2].length) return null; const W0 = A2.waitIdx(), sib = W0.byNote.get(n.id) || [];
     const wait = L[2].map(k => SRD_LV.findIndex(x => x[0] === k)).filter(o => { const p = sib.find(x => x.ord === o); return p && !p.susp && !A2.inReview(p); });
     return wait.length ? "段:" + wait.map(o => SRD_LV[o][1]).join("、") + " がまだ" : null; }
   const tn = (nt.tmpls[c.ord] || {}).name || "", hasPre = nt.fields.includes("前提") && !A2.emptyField(n.f["前提"]); if (!/^(網羅|通し)/.test(tn) && !hasPre) return null;
   const W = A2.waitIdx(); if (W.memo.has(c.id)) return W.memo.get(c.id); let why = null;
-  if (/^(網羅|通し)/.test(tn)) { const sib = (W.byNote.get(n.id) || []).filter(x => x.id !== c.id && !x.susp && !/^(網羅|通し)/.test((nt.tmpls[x.ord] || {}).name || "")); if (sib.some(x => !A2.inReview(x))) why = /^通し/.test(tn) ? "通し:穴と並べ替えのカードがまだ" : "網羅:個別のカードがまだ"; }
+  if (/^(網羅|通し)/.test(tn)) { const isPart = x => x.id !== c.id && !x.susp && !/^(網羅|通し)/.test((nt.tmpls[x.ord] || {}).name || ""); let sib = (W.byNote.get(n.id) || []).filter(isPart);
+    if (!sib.length && /^網羅/.test(tn)) sib = groupWaitNotes(n, nt).flatMap(id => (W.byNote.get(id) || []).filter(isPart));   // 兄弟に分けたとき:同じ表・同じ見出しのノートの個別を待つ
+    if (sib.some(x => !A2.inReview(x))) why = /^通し/.test(tn) ? "通し:穴と並べ替えのカードがまだ" : "網羅:個別のカードがまだ"; }
   if (!why && hasPre) { const names = String(n.f["前提"]).replace(/<[^>]*>/g, "").replace(/&nbsp;/g, " ").split(/[、,，;；]/).map(x => x.trim()).filter(Boolean);
     const wait = names.filter(nm => (W.heads.get(A2.norm(nm)) || []).some(nid => nid !== n.id && !W.allRev(nid))); if (wait.length) why = "前提:" + wait.join("、"); }
   W.memo.set(c.id, why); return why; };
@@ -1700,7 +1723,7 @@ A2.fixFromRecord = async items => { const fix = []; items.forEach(({ c, r }) => 
     fix.push(x); }); if (fix.length) await A2.save("cards", fix); return fix.length; };
 /* 記録が正:カードの状態が復習の記録と食い違っていたら、記録どおりに直す(全部の端末で自動に) */
 A2.healFromRecords = async () => { const au = A2.audit(); if (!au.bad.length) return 0; return await A2.fixFromRecord(au.bad); };
-A2.VER = "r6.49";
+A2.VER = "r6.50";
 window.A2 = A2;
 
 </script>
@@ -1708,7 +1731,7 @@ window.A2 = A2;
 /* ── app.js ── */
 /* Anki2 r1 — 画面。データは core.js の A2.S にある */
 "use strict";
-const APP_VERSION = "r6.49"; window.APP_VER_APP = APP_VERSION;
+const APP_VERSION = "r6.50"; window.APP_VER_APP = APP_VERSION;
 const $ = id => document.getElementById(id), esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const CATS = [ { id: "study", name: "学習系" }, { id: "regime", name: "体制系" }, { id: "culture", name: "教養系" } ];
 const FL = ["", "#D9534F", "#F0AD4E", "#5CB85C", "#5BC0DE", "#E87DB4", "#8FD3E8", "#9B7BD4"];
@@ -3607,7 +3630,7 @@ function browser(){ if (V.bkind === "ex") return bkTabs() + exBrowser(); let xs 
   return `${bkTabs()}${backBar}<div class="bsearch"><input id="bq" placeholder="言葉で探す(表・裏・欄の中身)" value="${esc(V.bq)}"></div><div class="qchips">${quick}</div>${bar}
     <details class="syn"><summary>くわしい書き方(使わなくてよい)</summary>書き方:<code>deck:英語*</code> <code>tag:単語帳</code> <code>is:due</code> <code>is:new</code> <code>is:suspended</code> <code>flag:1</code> <code>prop:ivl&gt;20</code> <code>rated:1</code> <code>-tag:xx</code>(除く)</details>
     <div class="bsort">並べ方 <select id="bsort">${[["due", "次の復習"], ["ivl", "間隔の長い順"], ["lapses", "忘れた回数"], ["deck", "デッキ"], ["front", "表の文字"], ["kind", "名札(欄「種類」)"], ["theme", "テーマ(欄「テーマ」)"]].map(([k, t]) => `<option value="${k}"${V.bsort === k ? " selected" : ""}>${t}</option>`).join("")}</select><span style="margin-left:auto">${xs.length}枚${sel.length ? "・" + sel.length + "枚を選んでいる" : ""}</span>${xs.length ? (sel.length === xs.length ? '<button class="linkx" data-bact="none" style="margin-left:.6rem">選ぶのをやめる</button>' : `<button class="linkx" data-ball style="margin-left:.6rem">全部選ぶ(${xs.length}枚)</button>`) : ""}</div>
-    ${sel.length ? `<div class="bact"><button class="btn sm" data-bact="deck">デッキを変える</button><button class="btn ghost sm" data-bact="tag">タグを足す</button><button class="btn ghost sm" data-bact="susp">一時停止の切り替え</button><button class="btn ghost sm" data-bact="flag">旗</button><button class="btn ghost sm" data-bact="aifix">AIで直す</button><button class="btn ghost sm" data-bact="reset">新規に戻す</button>${sel.some(id => (A2.S.cards.get(id) || {}).sgo) ? '<button class="btn ghost sm" data-bact="sgreset">段階を既定に戻す</button>' : ""}<button class="btn ghost sm" data-bact="del" style="color:var(--shu)">消す</button><button class="linkx" data-bact="none">選ぶのをやめる</button></div>` : ""}
+    ${sel.length ? `<div class="bact"><button class="btn sm" data-bact="deck">デッキを変える</button><button class="btn ghost sm" data-bact="tag">タグを足す</button><button class="btn ghost sm" data-bact="susp">一時停止の切り替え</button><button class="btn ghost sm" data-bact="flag">旗</button><button class="btn ghost sm" data-bact="aifix">AIで直す</button><button class="btn ghost sm" data-bact="split" title="1つのノートから何枚もできているカードを、1枚ずつ別のノートにする(兄弟でなくなる)">兄弟を分ける</button><button class="btn ghost sm" data-bact="reset">新規に戻す</button>${sel.some(id => (A2.S.cards.get(id) || {}).sgo) ? '<button class="btn ghost sm" data-bact="sgreset">段階を既定に戻す</button>' : ""}<button class="btn ghost sm" data-bact="del" style="color:var(--shu)">消す</button><button class="linkx" data-bact="none">選ぶのをやめる</button></div>` : ""}
     <div class="btable">${shown.map(c => { const d = A2.S.decks.get(c.deck), n = A2.S.notes.get(c.nid), nt = A2.S.notetypes.get(n.nt), wt = !c.susp && A2.waitOf(c), st = c.susp ? "一時停止" : wt ? "待ち(" + wt + ")" : c.st;
       return `<div class="brow"><input type="checkbox" data-bsel="${c.id}"${V.bsel[c.id] ? " checked" : ""} aria-label="選ぶ"><button data-card="${c.id}" style="border:0;background:none;text-align:left;padding:0"><b>${esc(cardFront(c)) || "(表が空)"}</b><span class="stt s-${st === "復習" ? "習熟" : st === "新規" ? "新規" : "復習中"}">${st}</span>${c.flag ? ` <span class="fl" style="background:${FL[c.flag]}"></span>` : ""}<div class="meta">${esc(d.name)}・${esc(nt ? nt.name : "")}</div><div class="bstg${A2.stageTypeOf(c) ? " on" : ""}${c.sgo === "none" ? " none" : ""}" data-cstg="${c.id}" title="押すと、このカードの段階を見る・変える">${esc(stageLabel(c) + (c.sgo === "none" ? "(このカードだけ)" : ""))} ›</div></button><span class="due">${c.st === "新規" ? "まだ" : c.dueDay != null ? (c.dueDay - today <= 0 ? "今日" : (c.dueDay - today) + "日後") : "今日"}<br>間隔 ${c.ivl || 0}日</span></div>`; }).join("") || '<p class="note" style="padding:.5rem .7rem;margin:0">見つからない。</p>'}</div>
     ${xs.length > shown.length ? `<button class="madd" data-bmore>あと ${xs.length - shown.length} 枚を出す</button>` : ""}`; }
@@ -4594,6 +4617,10 @@ document.addEventListener("click", async e => { if (e.target.closest(".lka")) re
   if (b.hasAttribute("data-bmore")) { V.bmax = (V.bmax || 200) + 400; render(); return; }
   if (d.bact) { const ids = Object.keys(V.bsel).filter(k => V.bsel[k]), cs = ids.map(id => A2.S.cards.get(id)).filter(Boolean);
     if (d.bact === "aifix") { V.sheet = { k: "aifix", ids, ins: A2.S.meta.aifixLast || "", tmpl: false, size: 50, paste: "" }; render(); return; }
+    if (d.bact === "split") { const nids = [...new Set(cs.map(c => c.nid))], multi = nids.filter(id => [...A2.S.cards.values()].filter(c => c.nid === id).length > 1);
+      if (!multi.length) { toast("選んだカードに、兄弟のあるものがない"); return; }
+      if (!confirm(multi.length + "つのノートの兄弟カードを、1枚ずつ別のノートに分けます。学習の記録はそのまま。分けたあとは、1枚を答えても、ほかが延期されなくなります。")) return;
+      const r = await splitSiblings(multi); toast(r.made + "枚を別のノートに分けた" + (r.skip ? "(" + r.skip + "つは分けられなかった)" : "")); render(); return; }
   if (d.bact === "sgreset") { const cs = Object.keys(V.bsel).filter(id => V.bsel[id]).map(id => A2.S.cards.get(id)).filter(c => c && c.sgo); if (!cs.length) return;
     if (!confirm(cs.length + "枚のカードの段階の型を、既定(デッキ → ノートタイプ・カードの種類)に戻す?")) return; cs.forEach(c => { delete c.sgo; const ty = A2.stageTypeOf(c); if (c.sg && ty) c.sg.i = Math.min(c.sg.i || 0, ty.stages.length - 1); }); await A2.save("cards", cs); toast(cs.length + "枚を既定に戻した"); render(); return; }
     if (d.bact === "none") V.bsel = {}; else if (d.bact === "susp") { cs.forEach(c => c.susp = !c.susp); await A2.save("cards", cs); } else if (d.bact === "reset") { const now = Date.now(); cs.forEach(c => { Object.assign(c, { st: "新規", ivl: 0, s: null, d: null, pos: 0 }); delete c.dueDay; delete c.dueMs; }); await A2.save("cards", cs); await A2.save("revlog", cs.map((c, i) => ({ id: "rM" + now + "_" + i, cid: c.id, t: now + i, g: 0, ivl: 0, last: 0, ms: 0, kind: 4, src: "a2" })), { keepMod: true }); }
@@ -4778,7 +4805,7 @@ if (document.readyState === "complete") boot1(); else { document.addEventListene
 /* ── exercise.js ── */
 /* Anki2 演習 — 材料(問題集・ばらの問題)・解法の地図・結果・画面いっぱいの演習。データは分野ごとに A2.S.exsub */
 "use strict";
-window.APP_VER_EX = "r6.49";
+window.APP_VER_EX = "r6.50";
 const EXK = [ ["常に", "常に意識", "読んでいるあいだ、ずっと意識すること"], ["もし", "もし〜なら", "何かに出会ったら、こうする"], ["型", "問題の型", "この型の問題が出たら、こう解く"], ["手順", "手順", "この順番で進める"] ];
 let EXV = { fview: "flow", fopen: [], flink: null, fsx: {}, sub: null, tab: "材料", area: null, kind: "常に", mat: null, run: null, mopen: {}, mstep: {}, adding: false };
 /* r5.17 お試し:EXV.trial = { sid, doc(写し), subj?, ent? } のあいだは、その分野の記録を写しに向ける。写しは保存しない */
@@ -6791,7 +6818,7 @@ document.addEventListener("input", e => { const t = e.target; if (!V.sheet) retu
    ・変わった分のファイルがたまったら、どれかの端末が全体のファイル(sync/notes/… など)にまとめ直し、古いものを片づける
    ・記録は1件ずつ見比べて、新しいほうを残す。消した印も伝える。復習の記録は足すだけ */
 "use strict";
-window.APP_VER_SYNC = "r6.49";
+window.APP_VER_SYNC = "r6.50";
 const SYNC = { busy: false, err: "", last: 0, timer: null, note: "", again: false, p: null };
 const STORES_SYNC = ["notetypes", "decks", "subjects", "stages", "notes", "cards", "revlog", "exsub", "memos", "wh", "cfg"];   // 先に入れ物(ノートタイプ・デッキ)、次にノート、それからカードと記録
 const conn = () => A2.S.meta.conn || null;
