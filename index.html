@@ -530,6 +530,35 @@ details.syn summary{cursor:pointer;color:var(--wave)}
 .fxct .fw{font-size:.7rem;color:var(--sub)}
 .fxgo{margin-top:.5rem;background:#fff;border:1.5px solid var(--ink);border-radius:12px;padding:.45rem .6rem;display:flex;flex-direction:column;gap:.3rem}.fxgo .fxsite{font-size:.76rem}
 .fxsum{display:flex;gap:.8rem;flex-wrap:wrap;font-size:.85rem}.fxsum b{font-size:1rem}.fxsum .left{color:#B5432F}
+
+/* r6.49 学習メモ */
+.memo{position:fixed;top:0;right:0;bottom:0;width:min(440px,38vw);z-index:40;display:flex;flex-direction:column;background:#FFFDF7;border-left:1.5px solid var(--ink);box-sizing:border-box}
+.memo[hidden]{display:none}
+.memo.full{width:100%;border-left:none}
+body.memo-on #app{margin-right:min(440px,38vw)}
+body.memo-on #app.wrap{max-width:none;padding-right:1rem}
+body.memo-page{background:#FFFDF7}
+.mm-h{display:flex;align-items:center;gap:.5rem;padding:.5rem .7rem;background:var(--paper,#F6F3EC);border-bottom:1px solid var(--rule)}
+.mm-h b{font-size:.95rem;white-space:nowrap}.mm-card{flex:1;min-width:0;font-size:.74rem;color:var(--sub);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mm-seg{display:inline-flex;border:1px solid var(--rule);border-radius:999px;overflow:hidden;flex:none}.mm-seg button{border:none;background:#fff;padding:.08rem .55rem;font:inherit;font-size:.74rem;color:var(--sub);cursor:pointer}.mm-seg button.on{background:var(--ink);color:#fff;font-weight:700}
+.mm-x{border:none;background:none;font-size:1.1rem;color:var(--sub);cursor:pointer;padding:0 .2rem}
+.mm-body{flex:1;min-height:0;display:flex;flex-direction:column}
+.mm-ta{flex:1 1 50%;min-height:0;border:none;resize:none;outline:none;padding:.3rem .9rem;font:inherit;font-size:1.08rem;line-height:36px;color:var(--ink);background:repeating-linear-gradient(transparent 0 35px,#E9E2D2 35px 36px);background-attachment:local}
+.mm-dw{flex:1 1 50%;min-height:0;position:relative;border-top:1px dashed #C9C0B0;background:#fff;touch-action:none}
+.mm-dw.grid{background:linear-gradient(#E3B9AE,#E3B9AE) center/100% 1px no-repeat,linear-gradient(#E3B9AE,#E3B9AE) center/1px 100% no-repeat,repeating-linear-gradient(90deg,transparent 0 calc(25% - 1px),#F1E4DF calc(25% - 1px) 25%),#fff}
+.mm-dw canvas{position:absolute;inset:0;touch-action:none;cursor:crosshair}
+.m-type .mm-ta{flex:1 1 100%}.m-type .mm-dw{display:none}
+.m-draw .mm-ta{display:none}.m-draw .mm-dw{flex:1 1 100%;border-top:none}
+.mm-tools{position:absolute;right:.4rem;top:.4rem;display:flex;gap:.25rem;background:rgba(255,255,255,.9);border:1px solid var(--rule);border-radius:999px;padding:.15rem .3rem;z-index:1}
+.mm-col{width:1.3rem;height:1.3rem;border-radius:50%;border:2px solid #fff;background:var(--c);box-shadow:0 0 0 1px var(--rule);cursor:pointer;padding:0}.mm-col.on{box-shadow:0 0 0 2px var(--c)}
+.mm-tb{border:none;background:none;font:inherit;font-size:.85rem;color:var(--sub);cursor:pointer;padding:0 .2rem;border-radius:6px}.mm-tb.on{background:var(--ink);color:#fff}
+.mm-f{display:flex;justify-content:space-between;align-items:center;gap:.4rem;padding:.4rem .7rem;border-top:1px solid var(--rule);background:var(--paper,#F6F3EC);font-size:.74rem;color:var(--sub)}
+.mm-f span:last-child{display:flex;gap:.3rem;flex-wrap:wrap;justify-content:flex-end}
+.mm-f button,.mm-vh button{border:1px solid var(--rule);background:#fff;border-radius:999px;padding:.02rem .55rem;font:inherit;font-size:.72rem;color:var(--ink);cursor:pointer}
+.mm-view{position:absolute;left:.6rem;right:.6rem;top:3rem;max-height:60%;overflow:auto;background:#fff;border:1.5px solid var(--ink);border-radius:12px;padding:.5rem .7rem;box-shadow:0 8px 24px rgba(0,0,0,.15);z-index:2}
+.mm-vh{display:flex;justify-content:space-between;align-items:center;font-size:.8rem}.mm-vf{font-size:.75rem;color:var(--sub);margin:.2rem 0}
+.mm-view pre{white-space:pre-wrap;font:inherit;font-size:.95rem;margin:.3rem 0}.mm-view svg{width:100%;height:auto;background:#FAF8F2;border-radius:8px}
+.rvmemo{border:1px solid var(--rule);background:#fff;border-radius:999px;padding:0 .6rem;font:inherit;font-size:.78rem;color:var(--sub);cursor:pointer;margin-left:.4rem}.rvmemo.on{background:var(--ink);color:#fff;border-color:var(--ink)}
 .aifxopt{margin:.2rem 0 .4rem}.aid.off{opacity:.55}.aisw{display:flex;flex-wrap:wrap;align-items:center;gap:.3rem .6rem;font-size:.78rem;color:#8A5A12;background:#FBF1DC;border-radius:6px;padding:.25rem .5rem;margin-bottom:.3rem}.aifxopt summary{cursor:pointer}
 .fxai{display:flex;flex-direction:column;gap:.3rem;border:1px dashed #D98C7E;border-radius:10px;padding:.55rem .65rem;margin:.3rem 0 .6rem;background:#FFF8F6}
 .fxgrp{margin:.9rem 0 .2rem}.fxgrp h4{margin:0 0 .35rem;font-size:.95rem;display:flex;align-items:baseline;gap:.5rem}.fxgrp h4 small{font-weight:400;color:var(--sub);font-size:.78rem}
@@ -1671,7 +1700,7 @@ A2.fixFromRecord = async items => { const fix = []; items.forEach(({ c, r }) => 
     fix.push(x); }); if (fix.length) await A2.save("cards", fix); return fix.length; };
 /* 記録が正:カードの状態が復習の記録と食い違っていたら、記録どおりに直す(全部の端末で自動に) */
 A2.healFromRecords = async () => { const au = A2.audit(); if (!au.bad.length) return 0; return await A2.fixFromRecord(au.bad); };
-A2.VER = "r6.48";
+A2.VER = "r6.49";
 window.A2 = A2;
 
 </script>
@@ -1679,7 +1708,7 @@ window.A2 = A2;
 /* ── app.js ── */
 /* Anki2 r1 — 画面。データは core.js の A2.S にある */
 "use strict";
-const APP_VERSION = "r6.48"; window.APP_VER_APP = APP_VERSION;
+const APP_VERSION = "r6.49"; window.APP_VER_APP = APP_VERSION;
 const $ = id => document.getElementById(id), esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const CATS = [ { id: "study", name: "学習系" }, { id: "regime", name: "体制系" }, { id: "culture", name: "教養系" } ];
 const FL = ["", "#D9534F", "#F0AD4E", "#5CB85C", "#5BC0DE", "#E87DB4", "#8FD3E8", "#9B7BD4"];
@@ -2928,7 +2957,7 @@ function rwSum(){ if (!rwOn()) return ""; const o = rwOpt(), w = rwCalc(); if (!
 function rwPrefs(){ const o = rwOpt(); return `<h2>ごほうび<small>復習の画面に出すもの。1つずつ入・切できる</small></h2>${RW_ITEMS.map(([k, t]) => `<label class="chk" style="border:0"><input type="checkbox" data-rwopt="${k}"${o[k] ? " checked" : ""}> ${t}</label>`).join("")}
     <div class="f"><label>入試の日(次の期日がこの日以降のカードを「入試まで」に数える。空にすると出さない)</label><input type="date" data-rwopt="exam" value="${esc(o.exam || "")}" style="width:100%;padding:.4rem .5rem;border:1px solid var(--rule);border-radius:3px"></div>`; }
 function rvTop(){ const r = V.rv, k = rvCounts(r), fin = rvFinished(r), total = fin + k.rest, pct = total ? fin / total * 100 : 0, rwo = rwOpt(), rww = rwOn() ? rwCalc() : null, rwk = !!(rww && rwo.streak), pop = RWS.pop; RWS.pop = false;
-  return `<div class="rvstick${rww && RWS.glow ? " g-" + RWS.glow : ""}"><div class="rvtop"><button class="back" data-rvend>‹ やめる</button><b>${esc(r.title.split("::").pop())}</b><span class="cnt">${(() => { const c = rvCur(), kind = !c ? "" : c.st === "新規" ? "n" : (isLearn(c) && c.dueMs != null) ? "l" : "r";   // 今のカードの種類に下線(本家と同じ)
+  return `<div class="rvstick${rww && RWS.glow ? " g-" + RWS.glow : ""}"><div class="rvtop"><button class="back" data-rvend>‹ やめる</button><b>${esc(r.title.split("::").pop())}</b>${window.innerWidth >= 900 ? `<button class="rvmemo${MEMO.on ? " on" : ""}" data-memotog title="学習メモ(思い出している途中を書きとめる)">メモ</button>` : ""}<span class="cnt">${(() => { const c = rvCur(), kind = !c ? "" : c.st === "新規" ? "n" : (isLearn(c) && c.dueMs != null) ? "l" : "r";   // 今のカードの種類に下線(本家と同じ)
       const sk = c && A2.stageOf(c) ? "s" : kind;
       return `<span class="n${sk === "n" ? " cur" : ""}">${k.n}</span> + <span class="l${sk === "l" ? " cur" : ""}">${k.l}</span> + <span class="r${sk === "r" ? " cur" : ""}">${k.r}</span>${k.s || sk === "s" ? ` + <span class="s${sk === "s" ? " cur" : ""}" title="段階を踏んでいるカード">${k.s}</span>` : ""}`; })()}</span></div>
     <div class="seekrow${rwk ? " t" + rwTier(rww.stk) : ""}"><div class="seek"><i style="width:${pct}%"></i><b${rwk ? ` class="stk${pop ? " pop" : ""}"` : ""} style="left:${pct}%">${rwk && rww.stk ? rww.stk : ""}</b></div><span class="seekn"><b>${fin}</b> / ${total}</span><button class="rwd" data-rvrwd${r.back || r.hist.length ? "" : " disabled"} aria-label="巻き戻し(長押し)" title="長押しで巻き戻し:${r.back ? "このカードの表へ" : "ひとつ前のカードの表へ"}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5a7 7 0 1 1-6.6 4.7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M4.2 4.6v5.2h5.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>${rww ? rwLine(rwo, rww) : ""}${gmOn() ? gmPanel() : ""}<div class="rvbig" id="rvtime">${rvTimeHtml()}</div></div>`; }
@@ -4180,7 +4209,7 @@ function sheetHtml(){ const sh = V.sheet; if (!sh) return "";
   return ""; }
 
 /* ───── 描く(同じ画面の中では、スクロールの位置と復習のカードの枠を保つ) ───── */
-function render(){ shownDay = A2.today(); const sk = typeof scrollSave === "function" ? scrollSave() : null, y = window.scrollY, exFull = V.mode === "ex" && !V.rv && (typeof EXV !== "undefined") && (EXV.run || EXV.peek);
+function render(){ if (MEMO.page) { document.title = "学習メモ"; $("app").innerHTML = ""; $("bot").innerHTML = ""; memoAfter(); return; } shownDay = A2.today(); const sk = typeof scrollSave === "function" ? scrollSave() : null, y = window.scrollY, exFull = V.mode === "ex" && !V.rv && (typeof EXV !== "undefined") && (EXV.run || EXV.peek);
   document.body.classList.toggle("fullmode", !!(V.rv || exFull)); document.body.classList.toggle("rvmode", !!V.rv);
   if (V.rv) rvEnsure();
   if (V.rv && V.rv.cur && $("rv-frame")) {   // 復習中:カードの枠には触らず、上の帯と下のボタンだけ描き直す
@@ -4189,12 +4218,88 @@ function render(){ shownDay = A2.today(); const sk = typeof scrollSave === "func
   const body = V.rv ? review() : V.mode === "anki" ? ankiHome() : V.mode === "ex" ? exView() : V.mode === "br" ? browser() : V.mode === "make" ? make() : stats();
   if (V.rv) { rvFrameEl = null; $("app").innerHTML = `<div class="rvfull" id="rv-wrap">${body}</div>`; mountReview(); }
   else if (exFull) $("app").innerHTML = body;
-  else $("app").innerHTML = `<header class="head"><h1>Anki2</h1><small>${APP_VERSION}・${title}${window.syncBadge ? syncBadge() : ""}<button class="hdbtn" data-moreopen>その他</button></small></header>${body}`;
+  else $("app").innerHTML = `<header class="head"><h1>Anki2</h1><small>${APP_VERSION}・${title}${window.syncBadge ? syncBadge() : ""}<button class="hdbtn" data-memoopen title="学習メモだけの窓を開く(左右に並べて使う)">学習メモ</button><button class="hdbtn" data-moreopen>その他</button></small></header>${body}`;
   $("bot").innerHTML = V.rv || exFull ? "" : todayBar() + [["anki", "復習"], ["ex", "演習"], ["br", "ブラウザ"], ["make", "作る"], ["st", "統計"]].map(([k, t]) => `<button data-bot="${k}" aria-selected="${V.mode === k}">${t}</button>`).join("");
   afterRender(y); if (sk) scrollBack(sk); if (typeof hwMountAll === "function") hwMountAll(); }
 const ntsKindSeg = sh => `<div class="kseg" style="margin:.1rem 0 .6rem"><button data-ntskind="card" aria-pressed="${sh.kind !== "ex"}">カード</button><button data-ntskind="ex" aria-pressed="${sh.kind === "ex"}">問題</button></div>`;
 const sheetKey = () => V.sheet.k + "|" + (V.sheet.id || "") + "|" + (V.sheet.back ? 1 : 0) + "|" + (V.sheet.ti || 0) + (V.sheet.side || "") + "|" + (V.sheet.pv == null ? "" : V.sheet.pv);
-function afterRender(y){ if (!V.rv && WB.on) { WB.on = false; WB.pass = false; } if (typeof wbTB === "function") wbTB(); const old = $("sheetwrap");
+/* ───── r6.49 学習メモ:思い出している途中のことを書きとめる紙(打つ・描く)。カードが変わると白紙に戻り、前回のメモはカードごとに残す
+   ・広い画面の復習では、右にメモを並べられる(上の「メモ」で出し入れ。端末に覚える)
+   ・「学習メモ」だけの窓(#memo)も開ける:Chrome の窓を左右に並べれば、片方で学習・片方でメモ。今のカードは窓どうしで知らせ合う */
+const MEMO = { on: false, page: location.hash === "#memo", cid: null, front: "", back: false, text: "", strokes: [], redo: [], prev: null, mode: "both", grid: false, color: "#26221e", el: null, cv: null, bc: null, view: null, saveT: null };
+try { const s = JSON.parse(localStorage.getItem("a2-memo-opt") || "{}"); MEMO.on = !!s.on; MEMO.mode = s.mode || "both"; MEMO.grid = !!s.grid; } catch (e) {}
+const memoOpt = () => { try { localStorage.setItem("a2-memo-opt", JSON.stringify({ on: MEMO.on, mode: MEMO.mode, grid: MEMO.grid })); } catch (e) {} };
+const MEMO_COLORS = [["#26221e", "黒"], ["#b5432f", "赤"], ["#2f4f8a", "青"]];
+try { MEMO.bc = new BroadcastChannel("anki2-memo"); } catch (e) {}
+// 窓どうしで:カードが変わった・メモが変わった、を知らせ合う
+function memoPost(msg){ try { MEMO.bc && MEMO.bc.postMessage(msg); } catch (e) {} }
+if (MEMO.bc) MEMO.bc.onmessage = e => { const m = e.data || {};
+  if (m.t === "card") { if (MEMO.page) { memoSetCard(m.cid, m.front, m.back); memoRender(); } }
+  else if (m.t === "memo" && m.cid === MEMO.cid) { MEMO.text = m.text; MEMO.strokes = m.strokes || []; memoRender(true); }
+  else if (m.t === "hello" && !MEMO.page && V.rv && MEMO.cid) { memoPost({ t: "card", cid: MEMO.cid, front: MEMO.front0, back: MEMO.back }); memoPost({ t: "memo", cid: MEMO.cid, text: MEMO.text, strokes: MEMO.strokes }); } };
+const memoEmpty = () => !String(MEMO.text || "").trim() && !MEMO.strokes.length;
+// カードが変わったら:今のメモを「前回のメモ」としてカードに残し、白紙に戻す
+function memoSetCard(cid, front, back){ MEMO.back = !!back; MEMO.front = front || MEMO.front; if (cid === MEMO.cid) return;
+  if (MEMO.cid && !memoEmpty()) { MEMO.prev = { cid: MEMO.cid, front: MEMO.front0 || "", text: MEMO.text, strokes: MEMO.strokes }; memoKeep(MEMO.cid, MEMO.text, MEMO.strokes); }
+  MEMO.cid = cid; MEMO.front0 = front || ""; MEMO.text = ""; MEMO.strokes = []; MEMO.redo = []; MEMO.view = null; }
+async function memoKeep(cid, text, strokes){ try { await A2.save("memos", [{ id: "RM" + cid, kind: "rmemo", cid, text: String(text || "").slice(0, 4000), strokes: memoPack(strokes), t: Date.now(), mod: Date.now() }]); } catch (e) {} }
+// 線は 0〜1000 の整数に丸めて持つ(画面の広さが変わっても同じ形)
+const memoPack = ss => (ss || []).slice(-300).map(s => ({ c: s.c, p: s.p.slice(0, 600).map(([x, y]) => [Math.round(x), Math.round(y)]) }));
+function memoNeed(){ return MEMO.page || (MEMO.on && V.rv && window.innerWidth >= 900 && !(V.rv && V.rv.wait)); }
+// 毎回の描き直しのあと:出すか隠すか、今のカード
+function memoAfter(){ const need = memoNeed(); document.body.classList.toggle("memo-on", !!need && !MEMO.page); document.body.classList.toggle("memo-page", MEMO.page);
+  if (!need) { if (MEMO.el) MEMO.el.hidden = true; return; }
+  if (!MEMO.page && V.rv) { const c = rvCur(); if (c) { const ch = c.id !== MEMO.cid || !!V.rv.back !== MEMO.back; memoSetCard(c.id, cardFront(c).slice(0, 120), V.rv.back); if (ch) memoPost({ t: "card", cid: c.id, front: MEMO.front0, back: !!V.rv.back }); } }
+  memoRender(); }
+function memoRender(soft){ let el = MEMO.el; if (!el) { el = MEMO.el = document.createElement("aside"); el.id = "memo"; el.className = "memo"; document.body.appendChild(el); memoBind(el); }
+  el.hidden = false; el.classList.toggle("full", MEMO.page);
+  const n = String(MEMO.text || "").split("\n").filter(x => x.trim()).length, has = !!MEMO.cid;
+  if (soft && el.querySelector("textarea")) { const ta = el.querySelector("textarea"); if (document.activeElement !== ta) ta.value = MEMO.text; memoDraw(); const cnt = el.querySelector(".mm-cnt"); if (cnt) cnt.textContent = n + "行"; return; }
+  const keepFocus = document.activeElement && document.activeElement.id === "memo-ta", selS = keepFocus ? document.activeElement.selectionStart : 0;
+  el.innerHTML = `<div class="mm-h"><b>学習メモ</b><span class="mm-card">${MEMO.page ? (has ? esc(MEMO.front0 || "") + (MEMO.back ? " ・ 答え" : "") : "Anki2 で学習を始めると、ここが今のカード用の紙になる") : "このカードだけ。次で白紙に"}</span>
+      <span class="mm-seg">${[["type", "打つ"], ["both", "両方"], ["draw", "描く"]].map(([k, l]) => `<button data-mmmode="${k}" class="${MEMO.mode === k ? "on" : ""}">${l}</button>`).join("")}</span>
+      ${MEMO.page ? "" : '<button class="mm-x" data-memotog title="メモを閉じる">×</button>'}</div>
+    <div class="mm-body m-${MEMO.mode}">
+      <textarea id="memo-ta" class="mm-ta" placeholder="思い出したことを、1行に1つずつ" spellcheck="false">${esc(MEMO.text)}</textarea>
+      <div class="mm-dw${MEMO.grid ? " grid" : ""}"><canvas id="memo-cv"></canvas>
+        <div class="mm-tools">${MEMO_COLORS.map(([c, l]) => `<button class="mm-col${MEMO.color === c ? " on" : ""}" data-mmcol="${c}" style="--c:${c}" aria-label="${l}"></button>`).join("")}<button class="mm-tb${MEMO.color === "erase" ? " on" : ""}" data-mmcol="erase" title="消しゴム(線ごと消す)">⌫</button><button class="mm-tb" data-mmundo title="1つ戻す">↶</button><button class="mm-tb${MEMO.grid ? " on" : ""}" data-mmgrid title="漢字の練習用の十字の線">田</button></div></div>
+    </div>
+    ${MEMO.view ? memoViewHtml() : ""}
+    <div class="mm-f"><span class="mm-cnt">${n}行</span><span>${MEMO.prev ? '<button data-mmview="prev">前のカード</button>' : ""}${has && A2.S.memos.get("RM" + MEMO.cid) ? '<button data-mmview="last">前回のメモ</button>' : ""}<button data-mmclear>白紙に</button>${MEMO.page ? "" : '<button data-memopop title="学習メモだけの窓を開く">別の窓で</button>'}</span></div>`;
+  MEMO.cv = el.querySelector("#memo-cv"); memoSize();
+  if (keepFocus) { const ta = el.querySelector("#memo-ta"); ta.focus(); try { ta.setSelectionRange(selS, selS); } catch (e) {} } }
+// 前のカード・前回のメモ(このカードを前にやったとき)を、紙の上に重ねて見る
+function memoViewHtml(){ const v = MEMO.view === "prev" ? MEMO.prev : A2.S.memos.get("RM" + MEMO.cid); if (!v) return "";
+  return `<div class="mm-view"><div class="mm-vh"><b>${MEMO.view === "prev" ? "前のカードのメモ" : "前回このカードで書いたメモ" + (v.t ? "(" + new Date(v.t).toLocaleDateString("ja-JP") + ")" : "")}</b><button data-mmview="">閉じる</button></div>${MEMO.view === "prev" && v.front ? `<div class="mm-vf">${esc(v.front)}</div>` : ""}<pre>${esc(v.text || "")}</pre>${(v.strokes || []).length ? `<svg viewBox="0 0 1000 ${Math.max(200, ...v.strokes.flatMap(s => s.p.map(p => p[1] + 20)))}">${v.strokes.map(s => `<polyline points="${s.p.map(p => p.join(",")).join(" ")}" fill="none" stroke="${s.c}" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>`).join("")}</svg>` : ""}</div>`; }
+function memoSize(){ const cv = MEMO.cv; if (!cv) return; const box = cv.parentNode, w = box.clientWidth, h = box.clientHeight, dpr = window.devicePixelRatio || 1; if (!w || !h) return;
+  cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); cv.style.width = w + "px"; cv.style.height = h + "px"; memoDraw(); }
+function memoDraw(){ const cv = MEMO.cv; if (!cv || !cv.width) return; const ctx = cv.getContext("2d"), dpr = window.devicePixelRatio || 1, k = cv.width / dpr / 1000; ctx.setTransform(dpr * k, 0, 0, dpr * k, 0, 0); ctx.clearRect(0, 0, 1000, cv.height / dpr / k); ctx.lineCap = "round"; ctx.lineJoin = "round";
+  MEMO.strokes.forEach(s => { ctx.strokeStyle = s.c; ctx.lineWidth = 6; ctx.beginPath(); s.p.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); if (s.p.length === 1) ctx.lineTo(s.p[0][0] + .1, s.p[0][1] + .1); ctx.stroke(); }); }
+function memoChanged(){ clearTimeout(MEMO.saveT); MEMO.saveT = setTimeout(() => memoPost({ t: "memo", cid: MEMO.cid, text: MEMO.text, strokes: MEMO.strokes }), 250); const cnt = MEMO.el && MEMO.el.querySelector(".mm-cnt"); if (cnt) cnt.textContent = String(MEMO.text || "").split("\n").filter(x => x.trim()).length + "行"; }
+function memoBind(el){
+  el.addEventListener("input", e => { if (e.target.id === "memo-ta") { MEMO.text = e.target.value; memoChanged(); } });
+  el.addEventListener("keydown", e => { if (e.target.id !== "memo-ta") return; if (e.key === "Escape") { e.preventDefault(); e.target.blur(); return; } e.stopPropagation(); });   // 打っている間は、判定などのキーを効かせない
+  el.addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; const d = b.dataset; setTimeout(() => { if (document.activeElement === b) b.blur(); }, 0);
+    if (d.mmmode) { MEMO.mode = d.mmmode; memoOpt(); memoRender(); return; }
+    if (d.mmcol) { MEMO.color = d.mmcol; el.querySelectorAll("[data-mmcol]").forEach(x => x.classList.toggle("on", x.dataset.mmcol === MEMO.color)); return; }
+    if (b.hasAttribute("data-mmundo")) { const s = MEMO.strokes.pop(); if (s) MEMO.redo.push(s); memoDraw(); memoChanged(); return; }
+    if (b.hasAttribute("data-mmgrid")) { MEMO.grid = !MEMO.grid; memoOpt(); memoRender(); return; }
+    if (b.hasAttribute("data-mmclear")) { if (memoEmpty()) return; MEMO.text = ""; MEMO.strokes = []; memoRender(); memoChanged(); return; }
+    if (d.mmview != null) { MEMO.view = d.mmview || null; memoRender(); return; }
+    if (b.hasAttribute("data-memopop")) { window.open(location.pathname + location.search + "#memo", "anki2-memo", "width=520,height=" + Math.min(900, screen.availHeight)); MEMO.on = false; memoOpt(); memoAfter(); return; }
+    if (b.hasAttribute("data-memotog")) { MEMO.on = false; memoOpt(); memoAfter(); render(); return; } });
+  // 描く:指・ペン・マウス・トラックパッド。消しゴムは触れた線ごと消す
+  let cur = null; const pt = e => { const r = MEMO.cv.getBoundingClientRect(), k = 1000 / r.width; return [(e.clientX - r.left) * k, (e.clientY - r.top) * k]; };
+  el.addEventListener("pointerdown", e => { if (e.target.id !== "memo-cv") return; e.preventDefault(); try { e.target.setPointerCapture(e.pointerId); } catch (x) {}
+    const p = pt(e); if (MEMO.color === "erase") { cur = { erase: true }; memoErase(p); return; } cur = { c: MEMO.color, p: [p] }; MEMO.strokes.push(cur); MEMO.redo = []; memoDraw(); });
+  el.addEventListener("pointermove", e => { if (!cur) return; e.preventDefault(); (e.getCoalescedEvents ? e.getCoalescedEvents() : [e]).forEach(x => { const p = pt(x); if (cur.erase) memoErase(p); else cur.p.push(p); }); memoDraw(); });
+  const end = () => { if (cur) { cur = null; memoChanged(); } }; ["pointerup", "pointercancel"].forEach(ev => el.addEventListener(ev, end));
+}
+function memoErase([x, y]){ const n = MEMO.strokes.length; MEMO.strokes = MEMO.strokes.filter(s => !s.p.some(([a, b]) => (a - x) * (a - x) + (b - y) * (b - y) < 400)); if (MEMO.strokes.length !== n) memoDraw(); }
+window.addEventListener("resize", () => { if (MEMO.el && !MEMO.el.hidden) { memoAfter(); memoSize(); } });
+if (MEMO.page) memoPost({ t: "hello" });
+
+function afterRender(y){ if (typeof memoAfter === "function") setTimeout(memoAfter, 0); if (!V.rv && WB.on) { WB.on = false; WB.pass = false; } if (typeof wbTB === "function") wbTB(); const old = $("sheetwrap");
   if (V.sheet) { const keep = old && old.dataset.k === sheetKey() && V.sheet.k === "card";
     const html0 = sheetHtml(); if (!V.sheet) { if (old) old.remove(); } else
     if (!keep) { if (old) old.remove(); const w = document.createElement("div"); w.id = "sheetwrap"; w.dataset.k = sheetKey(); w.innerHTML = `<div class="sheetbg" data-x></div><div class="sheet${V.sheet.k === "card" ? " wide" : ""}"><button class="close" data-x>閉じる</button>${html0}</div>`; document.body.appendChild(w);
@@ -4433,6 +4538,8 @@ document.addEventListener("click", async e => { if (e.target.closest(".lka")) re
   if (d.fxwhy != null && V.sheet && V.sheet.k === "fix") { const t = $("fx-text"); let v = t ? t.value : ""; const w = d.fxwhy; v = v.includes(w) ? v.replace(w, "").replace(/^[、\s]+|[、\s]+$/g, "").replace(/、、+/g, "、") : (v.trim() ? v.trim() + "、" : "") + w; V.sheet.text = v; V.sheet.std = !!(($("fx-std") || {}).checked); render(); setTimeout(() => { const t2 = $("fx-text"); if (t2) { t2.focus(); t2.setSelectionRange(t2.value.length, t2.value.length); } }, 30); return; }
   if (b.hasAttribute("data-fxsave")) { fixSave(b.dataset.fxsave); return; }
   if (b.hasAttribute("data-fxnow") && V.sheet && V.sheet.k === "fix") { V.sheet = { k: "card", id: V.sheet.id, back: V.rv ? V.rv.back : false }; render(); return; }
+  if (b.hasAttribute("data-memotog") && !b.closest("#memo")) { MEMO.on = !MEMO.on; memoOpt(); render(); return; }
+  if (b.hasAttribute("data-memoopen")) { window.open(location.pathname + location.search + "#memo", "anki2-memo", "width=520,height=" + Math.min(900, screen.availHeight)); return; }
   if (b.hasAttribute("data-fxbox")) { V.sheet = { k: "fixbox" }; render(); return; }
   // r6.43 直す箱の仕分け
   if (V.sheet && V.sheet.k === "fixbox") { const sh = V.sheet;
@@ -4671,7 +4778,7 @@ if (document.readyState === "complete") boot1(); else { document.addEventListene
 /* ── exercise.js ── */
 /* Anki2 演習 — 材料(問題集・ばらの問題)・解法の地図・結果・画面いっぱいの演習。データは分野ごとに A2.S.exsub */
 "use strict";
-window.APP_VER_EX = "r6.48";
+window.APP_VER_EX = "r6.49";
 const EXK = [ ["常に", "常に意識", "読んでいるあいだ、ずっと意識すること"], ["もし", "もし〜なら", "何かに出会ったら、こうする"], ["型", "問題の型", "この型の問題が出たら、こう解く"], ["手順", "手順", "この順番で進める"] ];
 let EXV = { fview: "flow", fopen: [], flink: null, fsx: {}, sub: null, tab: "材料", area: null, kind: "常に", mat: null, run: null, mopen: {}, mstep: {}, adding: false };
 /* r5.17 お試し:EXV.trial = { sid, doc(写し), subj?, ent? } のあいだは、その分野の記録を写しに向ける。写しは保存しない */
@@ -6684,7 +6791,7 @@ document.addEventListener("input", e => { const t = e.target; if (!V.sheet) retu
    ・変わった分のファイルがたまったら、どれかの端末が全体のファイル(sync/notes/… など)にまとめ直し、古いものを片づける
    ・記録は1件ずつ見比べて、新しいほうを残す。消した印も伝える。復習の記録は足すだけ */
 "use strict";
-window.APP_VER_SYNC = "r6.48";
+window.APP_VER_SYNC = "r6.49";
 const SYNC = { busy: false, err: "", last: 0, timer: null, note: "", again: false, p: null };
 const STORES_SYNC = ["notetypes", "decks", "subjects", "stages", "notes", "cards", "revlog", "exsub", "memos", "wh", "cfg"];   // 先に入れ物(ノートタイプ・デッキ)、次にノート、それからカードと記録
 const conn = () => A2.S.meta.conn || null;
