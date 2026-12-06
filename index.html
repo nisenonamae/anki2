@@ -1726,7 +1726,7 @@ A2.fixFromRecord = async items => { const fix = []; items.forEach(({ c, r }) => 
     fix.push(x); }); if (fix.length) await A2.save("cards", fix); return fix.length; };
 /* 記録が正:カードの状態が復習の記録と食い違っていたら、記録どおりに直す(全部の端末で自動に) */
 A2.healFromRecords = async () => { const au = A2.audit(); if (!au.bad.length) return 0; return await A2.fixFromRecord(au.bad); };
-A2.VER = "r6.51";
+A2.VER = "r6.52";
 window.A2 = A2;
 
 </script>
@@ -1734,7 +1734,7 @@ window.A2 = A2;
 /* ── app.js ── */
 /* Anki2 r1 — 画面。データは core.js の A2.S にある */
 "use strict";
-const APP_VERSION = "r6.51"; window.APP_VER_APP = APP_VERSION;
+const APP_VERSION = "r6.52"; window.APP_VER_APP = APP_VERSION;
 const $ = id => document.getElementById(id), esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const CATS = [ { id: "study", name: "学習系" }, { id: "regime", name: "体制系" }, { id: "culture", name: "教養系" } ];
 const FL = ["", "#D9534F", "#F0AD4E", "#5CB85C", "#5BC0DE", "#E87DB4", "#8FD3E8", "#9B7BD4"];
@@ -4261,7 +4261,7 @@ try { MEMO.bc = new BroadcastChannel("anki2-memo"); } catch (e) {}
 function memoPost(msg){ try { MEMO.bc && MEMO.bc.postMessage(msg); } catch (e) {} }
 if (MEMO.bc) MEMO.bc.onmessage = e => { const m = e.data || {};
   if (m.t === "card") { if (MEMO.page) { memoSetCard(m.cid, m.front, m.back); memoRender(); } }
-  else if (m.t === "memo" && m.cid === MEMO.cid) { MEMO.text = m.text; MEMO.strokes = m.strokes || []; memoRender(true); }
+  else if (m.t === "memo" && m.cid === MEMO.cid) { MEMO.text = m.text; MEMO.strokes = m.strokes || []; if (memoNeed()) memoRender(true); }   // 出していない窓では、中身だけ受け取って開かない
   else if (m.t === "hello" && !MEMO.page && V.rv && MEMO.cid) { memoPost({ t: "card", cid: MEMO.cid, front: MEMO.front0, back: MEMO.back }); memoPost({ t: "memo", cid: MEMO.cid, text: MEMO.text, strokes: MEMO.strokes }); } };
 const memoEmpty = () => !String(MEMO.text || "").trim() && !MEMO.strokes.length;
 // カードが変わったら:今のメモを「前回のメモ」としてカードに残し、白紙に戻す
@@ -4808,7 +4808,7 @@ if (document.readyState === "complete") boot1(); else { document.addEventListene
 /* ── exercise.js ── */
 /* Anki2 演習 — 材料(問題集・ばらの問題)・解法の地図・結果・画面いっぱいの演習。データは分野ごとに A2.S.exsub */
 "use strict";
-window.APP_VER_EX = "r6.51";
+window.APP_VER_EX = "r6.52";
 const EXK = [ ["常に", "常に意識", "読んでいるあいだ、ずっと意識すること"], ["もし", "もし〜なら", "何かに出会ったら、こうする"], ["型", "問題の型", "この型の問題が出たら、こう解く"], ["手順", "手順", "この順番で進める"] ];
 let EXV = { fview: "flow", fopen: [], flink: null, fsx: {}, sub: null, tab: "材料", area: null, kind: "常に", mat: null, run: null, mopen: {}, mstep: {}, adding: false };
 /* r5.17 お試し:EXV.trial = { sid, doc(写し), subj?, ent? } のあいだは、その分野の記録を写しに向ける。写しは保存しない */
@@ -6821,7 +6821,7 @@ document.addEventListener("input", e => { const t = e.target; if (!V.sheet) retu
    ・変わった分のファイルがたまったら、どれかの端末が全体のファイル(sync/notes/… など)にまとめ直し、古いものを片づける
    ・記録は1件ずつ見比べて、新しいほうを残す。消した印も伝える。復習の記録は足すだけ */
 "use strict";
-window.APP_VER_SYNC = "r6.51";
+window.APP_VER_SYNC = "r6.52";
 const SYNC = { busy: false, err: "", last: 0, timer: null, note: "", again: false, p: null };
 const STORES_SYNC = ["notetypes", "decks", "subjects", "stages", "notes", "cards", "revlog", "exsub", "memos", "wh", "cfg"];   // 先に入れ物(ノートタイプ・デッキ)、次にノート、それからカードと記録
 const conn = () => A2.S.meta.conn || null;
