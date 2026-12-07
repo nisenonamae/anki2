@@ -1378,7 +1378,7 @@ A2.counts = prefix => { const ids = new Set(A2.deckIds(prefix)), now = Date.now(
 A2.newDoneToday = () => { const t = A2.today(), first = new Map(); for (const r of A2.S.revlog.values()) { const f = first.get(r.cid); if (!f || r.t < f) first.set(r.cid, r.t); }
   const o = {}; for (const [cid, t0] of first) { if (A2.dayOf(t0) !== t) continue; const c = A2.S.cards.get(cid); if (!c) continue; const d = A2.S.decks.get(c.deck); if (!d) continue; const p = d.name.split("::"); p.forEach((_, i) => { const k = p.slice(0, i + 1).join("::"); o[k] = (o[k] || 0) + 1; }); } return o; };
 /* r6.16 新規の待ち:(a)「網羅」で始まるカードの種類は、同じノートのほかのカード(一時停止を除く)が全部「復習」に入ってから。
-   (b) 欄「前提」に書いた見出し(「、」で区切る)のノートのカードが全部「復習」に入るまで、そのノートは新規に出さない(その見出しのノートがなければ待たない) */
+   (b) 欄「前提」で待たせるのは r6.60 でやめた(前提を学び終えても出てこないことがあり、いらないと決めた)。欄はあっても見ない */
 A2.HEAD_F = ["見出し", "語", "Word", "Term"];
 A2.inReview = c => c.st === "復習" || c.st === "再学習";
 A2.waitIdx = () => { const key = A2.S.cards.size + ":" + A2.S.notes.size + ":" + (A2._rlTick || 0) + ":" + (A2._ntTick || 0), now = Date.now();
@@ -1467,7 +1467,7 @@ A2.waitOf = c => { if (!c || c.st !== "新規") return null; const n = A2.S.note
   if (nt.gen === "srd") { const L = SRD_LV[c.ord]; if (!L || !L[2].length) return null; const W0 = A2.waitIdx(), sib = W0.byNote.get(n.id) || [];
     const wait = L[2].map(k => SRD_LV.findIndex(x => x[0] === k)).filter(o => { const p = sib.find(x => x.ord === o); return p && !p.susp && !A2.inReview(p); });
     return wait.length ? "段:" + wait.map(o => SRD_LV[o][1]).join("、") + " がまだ" : null; }
-  const tn = (nt.tmpls[c.ord] || {}).name || "", hasPre = nt.fields.includes("前提") && !A2.emptyField(n.f["前提"]); if (!/^(網羅|通し)/.test(tn) && !hasPre) return null;
+  const tn = (nt.tmpls[c.ord] || {}).name || "", hasPre = false; if (!/^(網羅|通し)/.test(tn) && !hasPre) return null;
   const W = A2.waitIdx(); if (W.memo.has(c.id)) return W.memo.get(c.id); let why = null;
   if (/^(網羅|通し)/.test(tn)) { const isPart = x => x.id !== c.id && !x.susp && !/^(網羅|通し)/.test((nt.tmpls[x.ord] || {}).name || ""); let sib = (W.byNote.get(n.id) || []).filter(isPart);
     if (!sib.length && /^網羅/.test(tn)) sib = groupWaitNotes(n, nt).flatMap(id => (W.byNote.get(id) || []).filter(isPart));   // 兄弟に分けたとき:同じ表・同じ見出しのノートの個別を待つ
@@ -1734,7 +1734,7 @@ A2.fixFromRecord = async items => { const fix = []; items.forEach(({ c, r }) => 
     fix.push(x); }); if (fix.length) await A2.save("cards", fix); return fix.length; };
 /* 記録が正:カードの状態が復習の記録と食い違っていたら、記録どおりに直す(全部の端末で自動に) */
 A2.healFromRecords = async () => { const au = A2.audit(); if (!au.bad.length) return 0; return await A2.fixFromRecord(au.bad); };
-A2.VER = "r6.59";
+A2.VER = "r6.60";
 window.A2 = A2;
 
 </script>
@@ -1742,7 +1742,7 @@ window.A2 = A2;
 /* ── app.js ── */
 /* Anki2 r1 — 画面。データは core.js の A2.S にある */
 "use strict";
-const APP_VERSION = "r6.59"; window.APP_VER_APP = APP_VERSION;
+const APP_VERSION = "r6.60"; window.APP_VER_APP = APP_VERSION;
 const $ = id => document.getElementById(id), esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const CATS = [ { id: "study", name: "学習系" }, { id: "regime", name: "体制系" }, { id: "culture", name: "教養系" } ];
 const FL = ["", "#D9534F", "#F0AD4E", "#5CB85C", "#5BC0DE", "#E87DB4", "#8FD3E8", "#9B7BD4"];
@@ -4861,7 +4861,7 @@ if (document.readyState === "complete") boot1(); else { document.addEventListene
 /* ── exercise.js ── */
 /* Anki2 演習 — 材料(問題集・ばらの問題)・解法の地図・結果・画面いっぱいの演習。データは分野ごとに A2.S.exsub */
 "use strict";
-window.APP_VER_EX = "r6.59";
+window.APP_VER_EX = "r6.60";
 const EXK = [ ["常に", "常に意識", "読んでいるあいだ、ずっと意識すること"], ["もし", "もし〜なら", "何かに出会ったら、こうする"], ["型", "問題の型", "この型の問題が出たら、こう解く"], ["手順", "手順", "この順番で進める"] ];
 let EXV = { fview: "flow", fopen: [], flink: null, fsx: {}, sub: null, tab: "材料", area: null, kind: "常に", mat: null, run: null, mopen: {}, mstep: {}, adding: false };
 /* r5.17 お試し:EXV.trial = { sid, doc(写し), subj?, ent? } のあいだは、その分野の記録を写しに向ける。写しは保存しない */
@@ -6879,7 +6879,7 @@ document.addEventListener("input", e => { const t = e.target; if (!V.sheet) retu
    ・変わった分のファイルがたまったら、どれかの端末が全体のファイル(sync/notes/… など)にまとめ直し、古いものを片づける
    ・記録は1件ずつ見比べて、新しいほうを残す。消した印も伝える。復習の記録は足すだけ */
 "use strict";
-window.APP_VER_SYNC = "r6.59";
+window.APP_VER_SYNC = "r6.60";
 const SYNC = { busy: false, err: "", last: 0, timer: null, note: "", again: false, p: null };
 const STORES_SYNC = ["notetypes", "decks", "subjects", "stages", "notes", "cards", "revlog", "exsub", "memos", "wh", "cfg"];   // 先に入れ物(ノートタイプ・デッキ)、次にノート、それからカードと記録
 const conn = () => A2.S.meta.conn || null;
