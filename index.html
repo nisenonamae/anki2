@@ -539,7 +539,9 @@ body.memo-on #app{margin-right:min(440px,38vw)}
 body.memo-on #app.wrap{max-width:none;padding-right:1rem}
 body.memo-page{background:#FFFDF7}
 .mm-h{display:flex;align-items:center;gap:.5rem;padding:.5rem .7rem;background:var(--paper,#F6F3EC);border-bottom:1px solid var(--rule)}
-.mm-h b{font-size:.95rem;white-space:nowrap}.mm-card{flex:1;min-width:0;font-size:.74rem;color:var(--sub);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mm-h b{font-size:.95rem;white-space:nowrap}
+.mm-ky{flex:0 0 auto;font-size:.68rem;border-radius:999px;padding:.05rem .5rem;background:#EEF0F8;color:#2f4f8a;font-weight:700;white-space:nowrap}.mm-ky i{font-style:normal}.mm-ky .t{display:none}
+.memo.typing .mm-ky{background:#F3EEE4;color:#6e665c}.memo.typing .mm-ky .t{display:inline}.memo.typing .mm-ky .s{display:none}.mm-card{flex:1;min-width:0;font-size:.74rem;color:var(--sub);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .mm-seg{display:inline-flex;border:1px solid var(--rule);border-radius:999px;overflow:hidden;flex:none}.mm-seg button{border:none;background:#fff;padding:.08rem .55rem;font:inherit;font-size:.74rem;color:var(--sub);cursor:pointer}.mm-seg button.on{background:var(--ink);color:#fff;font-weight:700}
 .mm-x{border:none;background:none;font-size:1.1rem;color:var(--sub);cursor:pointer;padding:0 .2rem}
 .mm-body{flex:1;min-height:0;display:flex;flex-direction:column}
@@ -1726,7 +1728,7 @@ A2.fixFromRecord = async items => { const fix = []; items.forEach(({ c, r }) => 
     fix.push(x); }); if (fix.length) await A2.save("cards", fix); return fix.length; };
 /* 記録が正:カードの状態が復習の記録と食い違っていたら、記録どおりに直す(全部の端末で自動に) */
 A2.healFromRecords = async () => { const au = A2.audit(); if (!au.bad.length) return 0; return await A2.fixFromRecord(au.bad); };
-A2.VER = "r6.53";
+A2.VER = "r6.54";
 window.A2 = A2;
 
 </script>
@@ -1734,7 +1736,7 @@ window.A2 = A2;
 /* ── app.js ── */
 /* Anki2 r1 — 画面。データは core.js の A2.S にある */
 "use strict";
-const APP_VERSION = "r6.53"; window.APP_VER_APP = APP_VERSION;
+const APP_VERSION = "r6.54"; window.APP_VER_APP = APP_VERSION;
 const $ = id => document.getElementById(id), esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const CATS = [ { id: "study", name: "学習系" }, { id: "regime", name: "体制系" }, { id: "culture", name: "教養系" } ];
 const FL = ["", "#D9534F", "#F0AD4E", "#5CB85C", "#5BC0DE", "#E87DB4", "#8FD3E8", "#9B7BD4"];
@@ -4265,8 +4267,9 @@ if (MEMO.bc) MEMO.bc.onmessage = e => { const m = e.data || {};
   else if (m.t === "key" && !MEMO.page) rvKeyFrom(m.k, m.rep);
   else if (m.t === "hello" && !MEMO.page && V.rv && MEMO.cid) { memoPost({ t: "card", cid: MEMO.cid, front: MEMO.front0, back: MEMO.back }); memoPost({ t: "memo", cid: MEMO.cid, text: MEMO.text, strokes: MEMO.strokes }); } };
 const memoEmpty = () => !String(MEMO.text || "").trim() && !MEMO.strokes.length;
-// 学習メモから学習を操作する(r6.53):メモに打っている間も ←↑→↓ は判定・答えを見るに使う(Shift を押しながらなら、ふつうに文字の中を動く・変換中は効かせない)。
-// 別の窓のメモからは、窓どうしの知らせで学習の窓へ送る
+// 学習メモから学習を操作する(r6.54):打っている間(文字の欄にいる間)は、矢印は文字の中を動く。
+// Esc を押すか紙に描くと文字の欄から出て、矢印は学習の操作(答えを見る・判定)になる。別の窓のメモからは、窓どうしの知らせで学習の窓へ送る。
+// 別の窓では、欄の外で文字を打ち始めると、そのまま文字の欄に戻る
 const MEMO_FWD = new Set(["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "PageUp", "PageDown", " ", "Enter", "1", "2", "3", "4"]);
 function rvKeyFrom(k, rep){ if (!V.rv || V.sheet || !rvCur()) return; rvKey({ key: k, repeat: !!rep, preventDefault(){} }); }
 function memoSendKey(k, rep){ if (MEMO.page) memoPost({ t: "key", k, rep: !!rep }); else rvKeyFrom(k, rep); }
@@ -4274,7 +4277,9 @@ function memoArrow(e){ if (!/^Arrow/.test(e.key) || e.shiftKey || e.ctrlKey || e
   e.preventDefault(); e.stopPropagation(); memoSendKey(e.key, e.repeat); return true; }
 // 別の窓のメモで、文字を打つ欄の外(描く紙など)にいるときは、学習のキーをそのまま学習の窓へ
 if (MEMO.page) document.addEventListener("keydown", e => { const t = e.target; if (t && (/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) || t.isContentEditable)) return;
-  if (e.ctrlKey || e.metaKey || e.altKey || !MEMO_FWD.has(e.key)) return; e.preventDefault(); memoSendKey(e.key, e.repeat); });
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  if (MEMO_FWD.has(e.key)) { e.preventDefault(); memoSendKey(e.key, e.repeat); return; }
+  if ((e.key.length === 1 || e.key === "Process" || e.isComposing) && MEMO.mode !== "draw") { const ta = document.getElementById("memo-ta"); if (ta) { ta.focus(); try { ta.setSelectionRange(ta.value.length, ta.value.length); } catch (x) {} } } });
 // カードが変わったら:今のメモを「前回のメモ」としてカードに残し、白紙に戻す
 function memoSetCard(cid, front, back){ MEMO.back = !!back; MEMO.front = front || MEMO.front; if (cid === MEMO.cid) return;
   if (MEMO.cid && !memoEmpty()) { MEMO.prev = { cid: MEMO.cid, front: MEMO.front0 || "", text: MEMO.text, strokes: MEMO.strokes }; memoKeep(MEMO.cid, MEMO.text, MEMO.strokes); }
@@ -4285,8 +4290,9 @@ const memoPack = ss => (ss || []).slice(-300).map(s => ({ c: s.c, p: s.p.slice(0
 function memoNeed(){ return MEMO.page || (MEMO.on && V.rv && window.innerWidth >= 900 && !(V.rv && V.rv.wait)); }
 // 毎回の描き直しのあと:出すか隠すか、今のカード
 function memoAfter(){ const need = memoNeed(); document.body.classList.toggle("memo-on", !!need && !MEMO.page); document.body.classList.toggle("memo-page", MEMO.page);
-  if (!need) { if (MEMO.el) MEMO.el.hidden = true; return; }
+  // カードが変わったら、この窓でメモを出していなくても別の窓のメモへ知らせる(r6.54。出していないと知らせず、別の窓のメモが前のカードのままだった)
   if (!MEMO.page && V.rv) { const c = rvCur(); if (c) { const ch = c.id !== MEMO.cid || !!V.rv.back !== MEMO.back; memoSetCard(c.id, cardFront(c).slice(0, 120), V.rv.back); if (ch) memoPost({ t: "card", cid: c.id, front: MEMO.front0, back: !!V.rv.back }); } }
+  if (!need) { if (MEMO.el) MEMO.el.hidden = true; return; }
   memoRender(); }
 function memoRender(soft){ let el = MEMO.el; if (!el) { el = MEMO.el = document.createElement("aside"); el.id = "memo"; el.className = "memo"; document.body.appendChild(el); memoBind(el); }
   el.hidden = false; el.classList.toggle("full", MEMO.page);
@@ -4294,6 +4300,7 @@ function memoRender(soft){ let el = MEMO.el; if (!el) { el = MEMO.el = document.
   if (soft && el.querySelector("textarea")) { const ta = el.querySelector("textarea"); if (document.activeElement !== ta) ta.value = MEMO.text; memoDraw(); const cnt = el.querySelector(".mm-cnt"); if (cnt) cnt.textContent = n + "行"; return; }
   const keepFocus = document.activeElement && document.activeElement.id === "memo-ta", selS = keepFocus ? document.activeElement.selectionStart : 0;
   el.innerHTML = `<div class="mm-h"><b>学習メモ</b><span class="mm-card">${MEMO.page ? (has ? esc(MEMO.front0 || "") + (MEMO.back ? " ・ 答え" : "") : "Anki2 で学習を始めると、ここが今のカード用の紙になる") : "このカードだけ。次で白紙に"}</span>
+      <span class="mm-ky"><i class="t">文字の中を動く・Escで学習へ</i><i class="s">矢印で学習</i></span>
       <span class="mm-seg">${[["type", "打つ"], ["both", "両方"], ["draw", "描く"]].map(([k, l]) => `<button data-mmmode="${k}" class="${MEMO.mode === k ? "on" : ""}">${l}</button>`).join("")}</span>
       ${MEMO.page ? "" : '<button class="mm-x" data-memotog title="メモを閉じる">×</button>'}</div>
     <div class="mm-body m-${MEMO.mode}">
@@ -4314,10 +4321,11 @@ function memoDraw(){ const cv = MEMO.cv; if (!cv || !cv.width) return; const ctx
   MEMO.strokes.forEach(s => { ctx.strokeStyle = s.c; ctx.lineWidth = 6; ctx.beginPath(); s.p.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); if (s.p.length === 1) ctx.lineTo(s.p[0][0] + .1, s.p[0][1] + .1); ctx.stroke(); }); }
 function memoChanged(){ clearTimeout(MEMO.saveT); MEMO.saveT = setTimeout(() => memoPost({ t: "memo", cid: MEMO.cid, text: MEMO.text, strokes: MEMO.strokes }), 250); const cnt = MEMO.el && MEMO.el.querySelector(".mm-cnt"); if (cnt) cnt.textContent = String(MEMO.text || "").split("\n").filter(x => x.trim()).length + "行"; }
 function memoBind(el){
+  const mark = () => el.classList.toggle("typing", !!(document.activeElement && document.activeElement.id === "memo-ta"));
+  el.addEventListener("focusin", mark); el.addEventListener("focusout", () => setTimeout(mark, 0));
   el.addEventListener("input", e => { if (e.target.id === "memo-ta") { MEMO.text = e.target.value; memoChanged(); } });
   el.addEventListener("keydown", e => { if (e.target.id !== "memo-ta") return; if (e.key === "Escape") { e.preventDefault(); e.target.blur(); return; }
-    if (memoArrow(e)) return;   // 矢印だけは、打っている間も学習の操作に回す(r6.53)
-    e.stopPropagation(); });   // ほかのキーは、打っている間は判定などに効かせない
+    e.stopPropagation(); });   // 打っている間は、矢印は文字の中を動く。判定などのキーも効かせない(Esc か、紙に描くと、矢印が学習に戻る)
   el.addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; const d = b.dataset; setTimeout(() => { if (document.activeElement === b) b.blur(); }, 0);
     if (d.mmmode) { MEMO.mode = d.mmmode; memoOpt(); memoRender(); return; }
     if (d.mmcol) { MEMO.color = d.mmcol; el.querySelectorAll("[data-mmcol]").forEach(x => x.classList.toggle("on", x.dataset.mmcol === MEMO.color)); return; }
@@ -4329,7 +4337,7 @@ function memoBind(el){
     if (b.hasAttribute("data-memotog")) { MEMO.on = false; memoOpt(); memoAfter(); render(); return; } });
   // 描く:指・ペン・マウス・トラックパッド。消しゴムは触れた線ごと消す
   let cur = null; const pt = e => { const r = MEMO.cv.getBoundingClientRect(), k = 1000 / r.width; return [(e.clientX - r.left) * k, (e.clientY - r.top) * k]; };
-  el.addEventListener("pointerdown", e => { if (e.target.id !== "memo-cv") return; e.preventDefault(); try { e.target.setPointerCapture(e.pointerId); } catch (x) {}
+  el.addEventListener("pointerdown", e => { if (e.target.id !== "memo-cv") return; e.preventDefault(); if (document.activeElement && document.activeElement.id === "memo-ta") document.activeElement.blur(); try { e.target.setPointerCapture(e.pointerId); } catch (x) {}
     const p = pt(e); if (MEMO.color === "erase") { cur = { erase: true }; memoErase(p); return; } cur = { c: MEMO.color, p: [p] }; MEMO.strokes.push(cur); MEMO.redo = []; memoDraw(); });
   el.addEventListener("pointermove", e => { if (!cur) return; e.preventDefault(); (e.getCoalescedEvents ? e.getCoalescedEvents() : [e]).forEach(x => { const p = pt(x); if (cur.erase) memoErase(p); else cur.p.push(p); }); memoDraw(); });
   const end = () => { if (cur) { cur = null; memoChanged(); } }; ["pointerup", "pointercancel"].forEach(ev => el.addEventListener(ev, end));
@@ -4821,7 +4829,7 @@ if (document.readyState === "complete") boot1(); else { document.addEventListene
 /* ── exercise.js ── */
 /* Anki2 演習 — 材料(問題集・ばらの問題)・解法の地図・結果・画面いっぱいの演習。データは分野ごとに A2.S.exsub */
 "use strict";
-window.APP_VER_EX = "r6.53";
+window.APP_VER_EX = "r6.54";
 const EXK = [ ["常に", "常に意識", "読んでいるあいだ、ずっと意識すること"], ["もし", "もし〜なら", "何かに出会ったら、こうする"], ["型", "問題の型", "この型の問題が出たら、こう解く"], ["手順", "手順", "この順番で進める"] ];
 let EXV = { fview: "flow", fopen: [], flink: null, fsx: {}, sub: null, tab: "材料", area: null, kind: "常に", mat: null, run: null, mopen: {}, mstep: {}, adding: false };
 /* r5.17 お試し:EXV.trial = { sid, doc(写し), subj?, ent? } のあいだは、その分野の記録を写しに向ける。写しは保存しない */
@@ -6834,7 +6842,7 @@ document.addEventListener("input", e => { const t = e.target; if (!V.sheet) retu
    ・変わった分のファイルがたまったら、どれかの端末が全体のファイル(sync/notes/… など)にまとめ直し、古いものを片づける
    ・記録は1件ずつ見比べて、新しいほうを残す。消した印も伝える。復習の記録は足すだけ */
 "use strict";
-window.APP_VER_SYNC = "r6.53";
+window.APP_VER_SYNC = "r6.54";
 const SYNC = { busy: false, err: "", last: 0, timer: null, note: "", again: false, p: null };
 const STORES_SYNC = ["notetypes", "decks", "subjects", "stages", "notes", "cards", "revlog", "exsub", "memos", "wh", "cfg"];   // 先に入れ物(ノートタイプ・デッキ)、次にノート、それからカードと記録
 const conn = () => A2.S.meta.conn || null;
