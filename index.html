@@ -1734,7 +1734,7 @@ A2.fixFromRecord = async items => { const fix = []; items.forEach(({ c, r }) => 
     fix.push(x); }); if (fix.length) await A2.save("cards", fix); return fix.length; };
 /* 記録が正:カードの状態が復習の記録と食い違っていたら、記録どおりに直す(全部の端末で自動に) */
 A2.healFromRecords = async () => { const au = A2.audit(); if (!au.bad.length) return 0; return await A2.fixFromRecord(au.bad); };
-A2.VER = "r6.62";
+A2.VER = "r6.63";
 window.A2 = A2;
 
 </script>
@@ -1742,7 +1742,7 @@ window.A2 = A2;
 /* ── app.js ── */
 /* Anki2 r1 — 画面。データは core.js の A2.S にある */
 "use strict";
-const APP_VERSION = "r6.62"; window.APP_VER_APP = APP_VERSION;
+const APP_VERSION = "r6.63"; window.APP_VER_APP = APP_VERSION;
 const $ = id => document.getElementById(id), esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const CATS = [ { id: "study", name: "学習系" }, { id: "regime", name: "体制系" }, { id: "culture", name: "教養系" } ];
 const FL = ["", "#D9534F", "#F0AD4E", "#5CB85C", "#5BC0DE", "#E87DB4", "#8FD3E8", "#9B7BD4"];
@@ -2385,7 +2385,7 @@ window.addEventListener("message", e => { const d = e.data; if (!d || !d.a2api |
   else if (d.a2api === "setTime") { if (d.arg > 0 && d.arg < 36000) r.pSec = d.arg; }
   else if (d.a2api === "suggest") { r.sug = [1, 2, 3, 4].includes(+d.arg) ? +d.arg : null; if (r.back) { const el = $("rv-ctl"); if (el) el.innerHTML = rvCtl(); } }
   else if (d.a2api === "answer") { if ([1, 2, 3, 4].includes(+d.arg)) { r.back = true; answer(+d.arg); } }
-  else if (d.a2api === "fld") { FLDLAST = "card"; }
+  else if (d.a2api === "fld") { fldLast("card"); }
   else if (d.a2api === "key") { if (!V.sheet && typeof d.arg === "string") rvKey({ key: d.arg, repeat: !!d.rep, preventDefault(){} }); }
   else if (d.a2api === "bar") { r.bar = barNorm(d.arg); r.barSent = 0; if (!r.back) { const el = $("rv-ctl"); if (el) el.innerHTML = rvCtl(); } }
   else if (d.a2api === "flip") { if (!r.back) { r.back = true; se("flip"); render(); } } });
@@ -2425,7 +2425,7 @@ async function showInFrame(frame, card, back, fOver){ if (!frame) return; const 
   const h = A2.history(card.id), info = { flowSym: nt.flowSym || "hide", id: card.id, back: !!back, state: card.st, reps: card.reps || 0, lapses: card.lapses || 0, ivl: card.ivl || 0, stability: card.s || null, difficulty: card.d || null, history: h.map(r => ({ t: r.t, grade: r.g, sec: Math.round((r.ms || 0) / 1000), x: r.x || null, src: A2.revSrc(r) })), stage: A2.stageInfo(card) };
   const isRv = frame.id === "rv-frame", media = await fieldMedia(fOver || note.f);
   if (frame.id === "pv-frame" && V.sheet && V.sheet.k === "card") { const Pb = pvState(); if (!back) V.sheet.pvb = {}; else Object.assign(Pb, { ans: 0, hint: "", gmore: false }); pvCtlRender(); }
-  const go2 = () => { try { frame.contentWindow.A2CARD = info; frame.contentWindow.A2MEDIA = media; frame.contentWindow.A2PREVIEW = !isRv; } catch (e) {} frame.contentWindow.a2show(html, css, "card card" + (card.ord + 1)); if (isRv) zmAfterShow(frame); };
+  const go2 = () => { try { frame.contentWindow.A2CARD = info; frame.contentWindow.A2MEDIA = media; frame.contentWindow.A2PREVIEW = !isRv; } catch (e) {} frame.contentWindow.a2show(html, css, "card card" + (card.ord + 1)); if (isRv) { zmAfterShow(frame); if (!back) fldAuto(frame, card); } };
   if (frame.contentWindow && frame.contentWindow.a2show) go2(); else frame.addEventListener("load", go2, { once: true });
   if (!isRv || A2.S.meta.autoplay === false || A2.optOf(card).noAuto) return;   // 自動で鳴らすのは復習のときだけ
   const m = back ? /\[sound:([^\]]+)\]/.exec(A2.cardHtml(card, true, fOver).slice(A2.cardHtml(card, false, fOver).length)) : /\[sound:([^\]]+)\]/.exec(A2.cardHtml(card, false, fOver)); if (!m) return;
@@ -4303,7 +4303,17 @@ const memoEmpty = () => !String(MEMO.text || "").trim() && !MEMO.strokes.length;
 // 別の窓では、欄の外で文字を打ち始めると、そのまま文字の欄に戻る
 // Esc は行ったり来たり(r6.55):文字の欄にいれば学習へ、学習にいればメモの文字の欄へ(どちらの窓でも)
 // r6.62 最後に使ったのがカードの書く欄なら、そちらへ戻る
-let FLDLAST = null;
+let FLDLAST = (() => { try { return localStorage.getItem("a2-fldlast"); } catch (x) { return null; } })();
+const fldLast = v => { if (FLDLAST === v) return; FLDLAST = v; try { localStorage.setItem("a2-fldlast", v); } catch (x) {} };
+// r6.63 次のカードの表が出たら、書く欄に自動で入る(前に書く欄を使っていたとき。マウスのある端末だけ:スマホでキーボードが勝手に出ないように)
+function fldAuto(frame, card){ if (FLDLAST !== "card" || !matchMedia("(pointer: fine)").matches) return;
+  const tryF = k => { if (!V.rv || V.sheet || rvCur() !== card || V.rv.back || MEMO.page) return; let d = null; try { d = frame.contentDocument; } catch (x) {} if (!d) return;
+    if (d.activeElement && /^(INPUT|TEXTAREA)$/.test(d.activeElement.tagName)) return;
+    const f = Array.from(d.querySelectorAll('textarea, input:not([type]), input[type="text"], input[type="search"], [contenteditable="true"], [contenteditable=""]')).find(x => !x.disabled && !x.readOnly && x.getClientRects().length);
+    if (!f) { if (k < 3) setTimeout(() => tryF(k + 1), 200); return; }
+    const ae = document.activeElement; if (ae && ae !== document.body && ae !== frame && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)) return;   // ほかの欄(メモなど)で打っているときは取らない
+    try { frame.focus(); f.focus({ preventScroll: true }); } catch (x) {} };
+  setTimeout(() => tryF(0), 120); }
 document.addEventListener("keydown", e => { if (e.key !== "Escape" || e.ctrlKey || e.metaKey || e.altKey || e.defaultPrevented) return;
   const t = e.target; if (t && (/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) || t.isContentEditable)) return;
   if (FLDLAST === "card" && !MEMO.page && V.rv && !V.sheet) { let fw = null, f = null; try { fw = rvFrameEl && rvFrameEl.contentWindow; f = fw && fw.__a2fld && fw.__a2fld(); } catch (x) {}
@@ -4364,7 +4374,7 @@ function memoBind(el){
   const mark = () => el.classList.toggle("typing", !!(document.activeElement && document.activeElement.id === "memo-ta"));
   el.addEventListener("focusin", mark); el.addEventListener("focusout", () => setTimeout(mark, 0));
   el.addEventListener("input", e => { if (e.target.id === "memo-ta") { MEMO.text = e.target.value; memoChanged(); } });
-  el.addEventListener("focusin", e => { if (e.target.id === "memo-ta") FLDLAST = "memo"; });
+  el.addEventListener("focusin", e => { if (e.target.id === "memo-ta") fldLast("memo"); });
   el.addEventListener("keydown", e => { if (e.target.id !== "memo-ta") return; if (e.key === "Escape") { e.preventDefault(); e.target.blur(); return; }
     e.stopPropagation(); });   // 打っている間は、矢印は文字の中を動く。判定などのキーも効かせない(Esc か、紙に描くと、矢印が学習に戻る)
   el.addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; const d = b.dataset; setTimeout(() => { if (document.activeElement === b) b.blur(); }, 0);
@@ -4873,7 +4883,7 @@ if (document.readyState === "complete") boot1(); else { document.addEventListene
 /* ── exercise.js ── */
 /* Anki2 演習 — 材料(問題集・ばらの問題)・解法の地図・結果・画面いっぱいの演習。データは分野ごとに A2.S.exsub */
 "use strict";
-window.APP_VER_EX = "r6.62";
+window.APP_VER_EX = "r6.63";
 const EXK = [ ["常に", "常に意識", "読んでいるあいだ、ずっと意識すること"], ["もし", "もし〜なら", "何かに出会ったら、こうする"], ["型", "問題の型", "この型の問題が出たら、こう解く"], ["手順", "手順", "この順番で進める"] ];
 let EXV = { fview: "flow", fopen: [], flink: null, fsx: {}, sub: null, tab: "材料", area: null, kind: "常に", mat: null, run: null, mopen: {}, mstep: {}, adding: false };
 /* r5.17 お試し:EXV.trial = { sid, doc(写し), subj?, ent? } のあいだは、その分野の記録を写しに向ける。写しは保存しない */
@@ -6896,7 +6906,7 @@ document.addEventListener("input", e => { const t = e.target; if (!V.sheet) retu
    ・変わった分のファイルがたまったら、どれかの端末が全体のファイル(sync/notes/… など)にまとめ直し、古いものを片づける
    ・記録は1件ずつ見比べて、新しいほうを残す。消した印も伝える。復習の記録は足すだけ */
 "use strict";
-window.APP_VER_SYNC = "r6.62";
+window.APP_VER_SYNC = "r6.63";
 const SYNC = { busy: false, err: "", last: 0, timer: null, note: "", again: false, p: null };
 const STORES_SYNC = ["notetypes", "decks", "subjects", "stages", "notes", "cards", "revlog", "exsub", "memos", "wh", "cfg"];   // 先に入れ物(ノートタイプ・デッキ)、次にノート、それからカードと記録
 const conn = () => A2.S.meta.conn || null;
