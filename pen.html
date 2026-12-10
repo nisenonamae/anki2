@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
-<title>書き板(試し)</title>
+<title>書き板(試し2)</title>
 <style>
 :root{--ink:#26221E;--paper:#F6F3EC;--sub:#8A8275}
 *{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;background:#fff;font-family:"M PLUS Rounded 1c","Hiragino Sans","Noto Sans JP",sans-serif;color:var(--ink)}
@@ -17,7 +17,8 @@ canvas{position:fixed;inset:0;touch-action:none}
 #bar svg{width:20px;height:20px}
 #mode{font-size:.72rem;color:var(--sub);font-weight:800;min-width:5.5em;text-align:center}
 #hint{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);font-size:.78rem;color:var(--sub);background:rgba(246,243,236,.9);border-radius:999px;padding:.3rem .9rem;z-index:3;white-space:nowrap}
-#cur{position:fixed;width:10px;height:10px;margin:-5px 0 0 -5px;border-radius:50%;border:2px solid #C9952B;pointer-events:none;z-index:4;display:none}
+#cur{position:fixed;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;border:2px solid #C9952B;pointer-events:none;z-index:4;display:none}
+#cur.dn{background:#C9952B;width:8px;height:8px;margin:-4px 0 0 -4px}
 </style>
 </head>
 <body>
@@ -28,16 +29,18 @@ canvas{position:fixed;inset:0;touch-action:none}
   <button data-c="#B5432F" aria-label="赤"><span class="sw" style="--c:#B5432F"></span></button>
   <button data-c="#2F4F8A" aria-label="青"><span class="sw" style="--c:#2F4F8A"></span></button>
   <i></i>
-  <button data-w="3" aria-label="細">細</button><button data-w="5" aria-pressed="true" aria-label="中">中</button><button data-w="8" aria-label="太">太</button>
+  <button data-w="2.5" aria-label="細">細</button><button data-w="4" aria-pressed="true" aria-label="中">中</button><button data-w="8" aria-label="太">太</button>
   <i></i>
-  <button data-s="0" aria-label="ぶれ止めなし">0</button><button data-s="10" aria-label="ぶれ止め弱">弱</button><button data-s="22" aria-pressed="true" aria-label="ぶれ止め強">強</button>
+  <button data-g="1" aria-label="等倍">1倍</button><button data-g="0.5" aria-label="2分の1">½</button><button data-g="0.33" aria-pressed="true" aria-label="3分の1">⅓</button><button data-g="0.25" aria-label="4分の1">¼</button>
+  <i></i>
+  <button data-s="0" aria-label="ぶれ止めなし">0</button><button data-s="10" aria-pressed="true" aria-label="ぶれ止め弱">弱</button><button data-s="22" aria-label="ぶれ止め強">強</button>
   <i></i>
   <button id="er" aria-label="消しゴム"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 21h10M5 15l9-9 5 5-9 9H7z"/></svg></button>
   <button id="un" aria-label="戻す"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button>
   <button id="cl" aria-label="全部消す"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button>
   <span id="mode"></span>
 </div>
-<div id="hint">押したまま書く ／ スペースを押している間も書ける ／ まっすぐな線は少し止めると直線になる</div>
+<div id="hint"></div>
 <script>
 "use strict";
 /* 書き板(試し):マウスやトラックパッドでもなめらかに書くための工夫
@@ -47,7 +50,7 @@ canvas{position:fixed;inset:0;touch-action:none}
 const cv = document.getElementById("cv"), g = cv.getContext("2d"), cur = document.getElementById("cur");
 let W, H, DPR = devicePixelRatio || 1;
 const strokes = [];            // {c, w, er, pts:[[x,y]]}
-let col = "#26221E", width = 5, string = 22, eraser = false;
+let col = "#26221E", width = 4, string = 10, eraser = false, gain = 0.33, locked = false;
 let now = null, pen = { x: 0, y: 0 }, mouse = { x: 0, y: 0 }, spaceDown = false, btnDown = false, stillT = 0;
 function size(){ W = innerWidth; H = innerHeight; cv.width = W * DPR; cv.height = H * DPR; cv.style.width = W + "px"; cv.style.height = H + "px"; g.setTransform(DPR, 0, 0, DPR, 0, 0); redraw(); }
 function drawStroke(s){
@@ -70,7 +73,7 @@ function move(){
   else {   // 1€フィルタ:速さを見て、ぶれ止めの強さを変える
     const ad = alpha(1, dt), rx = (mouse.x - pen.x) / dt, ry = (mouse.y - pen.y) / dt;
     F.dx += ad * (rx - F.dx); F.dy += ad * (ry - F.dy);
-    const sp = Math.hypot(F.dx, F.dy), minc = string > 15 ? 1.0 : 2.5, fc = minc + 0.004 * sp, a = alpha(fc, dt);
+    const sp = Math.hypot(F.dx, F.dy) / Math.max(gain, .25), minc = string > 15 ? 1.0 : 3.0, fc = minc + 0.006 * sp, a = alpha(fc, dt);
     pen.x += a * (mouse.x - pen.x); pen.y += a * (mouse.y - pen.y);
   }
   const l = now.pts[now.pts.length - 1];
@@ -83,23 +86,37 @@ function relax(p, n){   // 書き終わりに線を整える(端は動かさな�
 }
 function up(){
   if (!now) return;
-  now.pts.push([pen.x + (mouse.x - pen.x) * .5, pen.y + (mouse.y - pen.y) * .5]);
+  now.pts.push([mouse.x, mouse.y]);   // 速く書いても、書き終わりまでちゃんと届かせる
   if (!now.er && string) now.pts = relax(now.pts, string > 15 ? 3 : 1);
   const p = now.pts, a = p[0], b = p[p.length - 1];
   let len = 0; for (let i = 1; i < p.length; i++) len += Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]);
   const chord = Math.hypot(b[0] - a[0], b[1] - a[1]);
-  if (!now.er && chord > 30 && len / chord < 1.06 && performance.now() - stillT > 280) {   // ほぼまっすぐで最後に少し止めた → 直線に
+  if (!now.er && chord > 30 * Math.max(gain, .5) && len / chord < 1.06 && performance.now() - stillT > 280) {   // ほぼまっすぐで最後に少し止めた → 直線に
     let ex = b[0], ey = b[1]; const ang = Math.atan2(ey - a[1], ex - a[0]), sn = Math.round(ang / (Math.PI / 4)) * (Math.PI / 4);
     if (Math.abs(ang - sn) < .12) { ex = a[0] + Math.cos(sn) * chord; ey = a[1] + Math.sin(sn) * chord; }   // 水平・垂直・45°に寄せる
     now.pts = [a, [ex, ey]];
   }
   strokes.push(now); now = null; redraw();
 }
-function showCur(){ const on = spaceDown && !btnDown; cur.style.display = on ? "block" : "none"; if (on) { cur.style.left = pen.x + "px"; cur.style.top = pen.y + "px"; } }
-cv.addEventListener("pointerdown", e => { if (e.button === 2) { eraser = true; syncEr(); } mouse = { x: e.clientX, y: e.clientY }; btnDown = true; cv.setPointerCapture(e.pointerId); down(); });
-cv.addEventListener("pointermove", e => { const ev = e.getCoalescedEvents ? e.getCoalescedEvents() : [e]; (ev.length ? ev : [e]).forEach(q => { mouse = { x: q.clientX, y: q.clientY }; move(); }); if (!now) { pen = { x: mouse.x, y: mouse.y }; showCur(); } });
-cv.addEventListener("pointerup", e => { btnDown = false; if (!spaceDown) up(); if (e.button === 2) { eraser = false; syncEr(); } });
+function showCur(){ const on = locked || (spaceDown && !btnDown); cur.style.display = on ? "block" : "none"; cur.classList.toggle("dn", !!now); if (on) { const x = now ? pen.x : mouse.x, y = now ? pen.y : mouse.y; cur.style.left = x + "px"; cur.style.top = y + "px"; } }
+// ── 縮小筆:板をクリックするとマウスをつかまえ(Esc で離す)、動きを gain 倍にしてペン先を動かす。手は大きく、字は小さく
+const hint = document.getElementById("hint");
+function setHint(){ hint.textContent = gain < 1 ? (locked ? "大きく動かして小さく書く ／ ボタンかスペースを押している間だけ書ける ／ Esc で手を離す" : "板をクリックすると書き始められる(Esc で離す)") : "押したまま書く ／ スペースを押している間も書ける ／ 少し止めると直線になる"; }
+function step(dx, dy){ mouse.x = Math.min(W - 2, Math.max(2, mouse.x + dx * gain)); mouse.y = Math.min(H - 2, Math.max(2, mouse.y + dy * gain)); move(); if (!now) { pen.x = mouse.x; pen.y = mouse.y; } showCur(); }
+cv.addEventListener("pointerdown", e => {
+  if (gain < 1 && !locked) { mouse = { x: e.clientX, y: e.clientY }; pen = { ...mouse }; cv.requestPointerLock && cv.requestPointerLock(); return; }
+  if (e.button === 2) { eraser = true; syncEr(); }
+  if (!locked) { mouse = { x: e.clientX, y: e.clientY }; cv.setPointerCapture(e.pointerId); }
+  btnDown = true; down(); showCur();
+});
+cv.addEventListener("pointermove", e => {
+  const ev = e.getCoalescedEvents ? e.getCoalescedEvents() : []; const list = ev.length ? ev : [e];
+  if (locked) list.forEach(q => step(q.movementX, q.movementY));
+  else { list.forEach(q => { mouse = { x: q.clientX, y: q.clientY }; move(); }); if (!now) { pen = { x: mouse.x, y: mouse.y }; } showCur(); }
+});
+cv.addEventListener("pointerup", e => { btnDown = false; if (!spaceDown) up(); if (e.button === 2) { eraser = false; syncEr(); } showCur(); });
 cv.addEventListener("contextmenu", e => e.preventDefault());
+document.addEventListener("pointerlockchange", () => { locked = document.pointerLockElement === cv; if (!locked) { btnDown = false; up(); } showCur(); setHint(); });
 addEventListener("keydown", e => {
   if (e.code === "Space" && !e.repeat) { e.preventDefault(); spaceDown = true; down(); showCur(); }
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") { e.preventDefault(); strokes.pop(); redraw(); }
@@ -108,13 +125,15 @@ addEventListener("keydown", e => {
 addEventListener("keyup", e => { if (e.code === "Space") { spaceDown = false; if (!btnDown) up(); showCur(); } });
 document.querySelectorAll("#bar [data-c]").forEach(b => b.onclick = () => { col = b.dataset.c; eraser = false; syncEr(); press("[data-c]", b); });
 document.querySelectorAll("#bar [data-w]").forEach(b => b.onclick = () => { width = +b.dataset.w; press("[data-w]", b); });
+document.querySelectorAll("#bar [data-g]").forEach(b => b.onclick = () => { gain = +b.dataset.g; press("[data-g]", b); if (gain >= 1 && locked) document.exitPointerLock(); setHint(); });
 document.querySelectorAll("#bar [data-s]").forEach(b => b.onclick = () => { string = +b.dataset.s; press("[data-s]", b); });
 document.getElementById("er").onclick = () => { eraser = !eraser; syncEr(); };
 document.getElementById("un").onclick = () => { strokes.pop(); redraw(); };
 document.getElementById("cl").onclick = () => { strokes.length = 0; redraw(); };
 function press(sel, b){ document.querySelectorAll("#bar " + sel).forEach(x => x.setAttribute("aria-pressed", x === b)); }
 function syncEr(){ document.getElementById("er").setAttribute("aria-pressed", eraser); document.getElementById("mode").textContent = eraser ? "消しゴム" : ""; }
-addEventListener("resize", size); size();
+addEventListener("resize", size); size(); setHint();
+window.__pen = { step, down: () => { btnDown = true; down(); }, up: () => { btnDown = false; up(); }, lock: v => { locked = v; }, at: (x, y) => { mouse = { x, y }; pen = { x, y }; } };
 </script>
 </body>
 </html>
