@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
-<title>書き板(試し7)</title>
+<title>書き板(試し8)</title>
 <script defer src="https://cdn.jsdelivr.net/npm/mathlive@0.111.4/mathlive.min.js"></script>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/mathlive@0.111.4/mathlive-fonts.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/mathlive@0.111.4/mathlive-static.css">
@@ -229,6 +229,7 @@ function hitStroke(cx, cy){   // 画面の位置で
 
 /* ── 式 ──
    打つ欄は1つだけ(ED)。Enter で、いま打った式をその場に置き、ED はすぐ下の行へ動く */
+const moves = [];   // 「次へ」で動く前の場所
 let ED = null, edOn = false, pend = null, orig = null, lastEd = { x: 120, y: 110 };
 const items = () => [...world.querySelectorAll("math-field")].filter(m => m !== ED);
 const ser = m => ({ x: parseFloat(m.style.left), y: parseFloat(m.style.top), v: m.value, c: m.style.getPropertyValue("--c"), f: parseFloat(m.style.fontSize) });
@@ -245,7 +246,7 @@ function focusEd(){   // MathLive の focus() は欄を動かした直後だと�
 function placeEd(x, y, latex, c, f){
   setSel([]);
   ED.style.left = x + "px"; ED.style.top = y + "px"; ED.style.setProperty("--c", c || col); ED.style.fontSize = (f || fs) + "px";
-  ED.value = latex || ""; ED.classList.add("ed"); ED.classList.remove("hid"); edOn = true; document.body.classList.add("typing"); lastEd = { x, y }; focusEd();
+  moves.length = 0; ED.value = latex || ""; ED.classList.add("ed"); ED.classList.remove("hid"); edOn = true; document.body.classList.add("typing"); lastEd = { x, y }; focusEd();
   if (latex) ED.executeCommand("moveToMathfieldEnd");
 }
 function commit(next){   // いま打っている式を置く。next なら ED は下の行へ
@@ -393,7 +394,7 @@ const ACTIONS = [
   { id: "pow", n: "累乗", k: ";", pv: "x^{\\square}" },
   { id: "sub", n: "添字", k: "", pv: "x_{\\square}" },
   { id: "sq", n: "2乗", k: "", pv: "x^2" },
-  { id: "frac", n: "分数", k: "", pv: "\\frac{\\square}{\\square}" },
+  { id: "frac", n: "分数(分母から)", k: "/", pv: "\\frac{\\square}{\\blacksquare}" },
   { id: "sqrt", n: "ルート", k: "", pv: "\\sqrt{\\square}" },
   { id: "paren", n: "かっこ", k: "", pv: "(\\square)" },
   { id: "abs", n: "絶対値", k: "", pv: "|\\square|" },
@@ -403,15 +404,27 @@ const ACTIONS = [
   { id: "done", n: "書き終わる", k: "Escape" },
   { id: "clr", n: "行を空にする", k: "" },
 ];
+/* 分数の中で:もう片方(分子・分母)が空ならそちらへ、埋まっていれば分数の外へ */
+function fracHop(){
+  try {
+    const md = ED._mathfield.model, a = md.at(ED.position);
+    if (!a || !a.parent || a.parent.type !== "genfrac" || !/^(above|below)$/.test(a.parentBranch)) return false;
+    const other = a.parent.branch(a.parentBranch === "below" ? "above" : "below") || [];
+    const ph = other.find(x => x.type === "placeholder"), empty = other.every(x => x.type === "first" || x.type === "placeholder");
+    if (empty && ph) { const o = md.offsetOf(ph); ED.selection = { ranges: [[o - 1, o]], direction: "none" }; return true; }
+    ED.executeCommand("moveAfterParent"); return true;
+  } catch (e) { return false; }
+}
 const DO = {
-  next(){   // 後ろに空欄があればそこへ、なければ今の枠(肩・分母・√など)の外へ
+  next(){   // 分母にいて分子が空なら分子へ。後ろに空欄があればそこへ。なければ今の枠(肩・分母・√など)の外へ
+    if (fracHop()) return;
     const rest = ED.getValue(ED.position, ED.lastOffset, "latex");
     ED.executeCommand(/placeholder/.test(rest) ? "moveToNextPlaceholder" : "moveAfterParent"); },
   prev(){ ED.executeCommand("moveToPreviousGroup"); },
   pow(){ ED.executeCommand("moveToSuperscript"); },
   sub(){ ED.executeCommand("moveToSubscript"); },
   sq(){ ED.executeCommand("moveToSuperscript"); ED.executeCommand(["typedText", "2"]); ED.executeCommand("moveAfterParent"); },
-  frac(){ ED.executeCommand(["typedText", "/"]); },
+  frac(){ ED.insert("\\frac{#?}{#?}", { selectionMode: "placeholder" }); ED.executeCommand("moveToNextPlaceholder"); },   // 「3分の2」と言うので、分母から打つ
   sqrt(){ ED.insert("\\sqrt{#0}", { selectionMode: "placeholder" }); },
   paren(){ ED.insert("\\left(#0\\right)", { selectionMode: "placeholder" }); },
   abs(){ ED.insert("\\left|#0\\right|", { selectionMode: "placeholder" }); },
@@ -474,14 +487,20 @@ function buildShortcuts(){
 }
 
 function makeEd(){
-  ED = new MathfieldElement(); ED.mathVirtualKeyboardPolicy = "manual"; ED.smartFence = true; ED.smartSuperscript = true;
+  ED = new MathfieldElement(); ED.mathVirtualKeyboardPolicy = "manual"; ED.smartFence = true; ED.smartSuperscript = false;   // 肩からは Space で出る(勝手に出ると、Space で分子へ飛んでしまう)
   ED.classList.add("hid"); ED.style.left = "-99999px"; ED.style.top = "0px"; world.appendChild(ED);
   ED.addEventListener("keydown", e => {
     if (e.isComposing || rec) return;
     if (!edOn) return boardKey(e, true);
-    const c = comboOf(e); if (!c || !keyMap[c]) return;
-    if (ED.mode === "text" && keyMap[c] !== "text" && (c.length === 1 || c === "Space")) return;   // 文字モード中は、文字はそのまま打てる
-    e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation(); DO[keyMap[c]]();
+    const c = comboOf(e); if (!c) return;
+    const stop = () => { e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation(); };
+    // 「次へ」をうっかり押したら:すぐの Backspace(または「前へ」)で、押す前の場所に戻る。何度でも戻れる
+    if ((c === "Backspace" || keyMap[c] === "prev") && moves.length) { stop(); const m = moves.pop(); ED.selection = m; return; }
+    const act = keyMap[c];
+    if (!act || (ED.mode === "text" && act !== "text" && (c.length === 1 || c === "Space"))) { moves.length = 0; return; }   // 文字モード中は、文字はそのまま打てる
+    stop();
+    if (act === "next") { moves.push(ED.selection); if (moves.length > 30) moves.shift(); DO.next(); return; }
+    moves.length = 0; DO[act]();
   }, true);
   buildKeys(); buildShortcuts();
 }
