@@ -448,6 +448,8 @@ details.syn summary{cursor:pointer;color:var(--wave)}
   #rv-ctl{flex:0 0 auto}
   #rv-ctl .btn.showans{padding:.75rem;margin:0 0 .35rem}
   #rv-ctl .ansbar{margin:0 0 .35rem}
+  #rv-ctl .stgans{margin:0 0 .35rem}
+  #rv-ctl .stgq{display:none}
   #rv-ctl .rvtools2{margin:0 0 .3rem}
   #rv-ctl .rvtools2 .tl{padding:.25rem 0;min-height:0}
   #rv-ctl > p.note{display:none}
@@ -462,7 +464,11 @@ details.syn summary{cursor:pointer;color:var(--wave)}
 .stglad span.past{background:color-mix(in srgb,var(--mid) 22%,var(--white))}.stglad span.now{background:var(--mid);color:#fff;border-color:var(--mid);font-weight:700}.stglad span.fs{border-style:dashed;color:var(--sub);background:transparent}
 .stgty{margin-left:auto;font-size:.72rem;color:var(--sub);font-weight:400}.stgask b,.stgnote b{margin-right:.3rem}.stgnote{color:var(--shu);font-weight:700}
 .cardbox.stg{border-radius:0 0 8px 8px;border-color:color-mix(in srgb,var(--mid) 35%,transparent)}
-.stgans{display:flex;flex-direction:column;gap:.4rem;margin:.8rem 0 .3rem}.stgq{font-size:.78rem;color:var(--sub);text-align:center}
+.stgans{display:grid;grid-template-columns:repeat(var(--n,3),1fr);gap:.4rem;margin:.7rem 0 .4rem}.stgq{grid-column:1/-1;font-size:.78rem;color:var(--sub);text-align:center}
+.stgans .sga{min-height:3.45rem;padding:.35rem .4rem;align-items:center;justify-content:center;text-align:center;min-width:0}
+.stgans .sga b{font-size:.88rem;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.stgans .sga small{font-size:.62rem;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.stgans .sga i{font-style:normal;font-size:.6rem;opacity:.55}
 .sga{border:1px solid var(--rule);background:var(--white);border-radius:6px;padding:.55rem .8rem;min-height:3.3rem;display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:0}
 .sga b{font-size:1.02rem}.sga small{font-size:.74rem;color:var(--sub);font-weight:400}
 .sga.sg-up{background:var(--wave-soft);border-color:color-mix(in srgb,var(--wave) 45%,transparent);color:var(--wave)}.sga.sg-down{background:var(--shu-soft);border-color:color-mix(in srgb,var(--shu) 35%,transparent);color:var(--shu)}
@@ -1734,7 +1740,7 @@ A2.fixFromRecord = async items => { const fix = []; items.forEach(({ c, r }) => 
     fix.push(x); }); if (fix.length) await A2.save("cards", fix); return fix.length; };
 /* 記録が正:カードの状態が復習の記録と食い違っていたら、記録どおりに直す(全部の端末で自動に) */
 A2.healFromRecords = async () => { const au = A2.audit(); if (!au.bad.length) return 0; return await A2.fixFromRecord(au.bad); };
-A2.VER = "r6.64";
+A2.VER = "r6.65";
 window.A2 = A2;
 
 </script>
@@ -1742,7 +1748,7 @@ window.A2 = A2;
 /* ── app.js ── */
 /* Anki2 r1 — 画面。データは core.js の A2.S にある */
 "use strict";
-const APP_VERSION = "r6.64"; window.APP_VER_APP = APP_VERSION;
+const APP_VERSION = "r6.65"; window.APP_VER_APP = APP_VERSION;
 const $ = id => document.getElementById(id), esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const CATS = [ { id: "study", name: "学習系" }, { id: "regime", name: "体制系" }, { id: "culture", name: "教養系" } ];
 const FL = ["", "#D9534F", "#F0AD4E", "#5CB85C", "#5BC0DE", "#E87DB4", "#8FD3E8", "#9B7BD4"];
@@ -3049,7 +3055,8 @@ function barPress(id){ const r = V.rv; if (!barOn() || id == null || !r.bar.some
 function rvGuardBlock(){ const r = V.rv; if (!r || !r.gsAt) return false; return btnOf(rvCur()).guard && Date.now() - r.gsAt < GUARD_MS; }
 function rvCtl(){ const r = V.rv, c = rvCur(), ivs = A2.nextWaits(c), S0 = A2.stageOf(c);
   const gma = gmOn() ? gmActsHtml() : "";
-  if (S0 && r.back) return `${gma}<div class="stgans"><div class="stgq">どこまでできた?</div>${A2.stageButtons(c).map((b, k) => `<button class="sga sg-${b.k}" data-sgrade="${b.k}"><b>${esc(b.label)}</b><small>${esc(b.sub)}</small></button>`).join("")}</div><div class="fliprow"><button class="linkx" data-toface>表に戻る</button></div>
+  if (S0 && r.back) return `${gma}${(() => { const B = A2.stageButtons(c).slice().reverse(), key = { up: 3, stay: 2, down: 1 };   // 横1列(左が下・右がクリア)。答えを隠さないように低くする
+      return `<div class="stgans" style="--n:${B.length}"><div class="stgq">どこまでできた?</div>${B.map(b => `<button class="sga sg-${b.k}" data-sgrade="${b.k}" title="${esc(b.sub)}"><b>${esc(b.label)}</b><small>${esc(b.sub)}</small><i>${key[b.k]}</i></button>`).join("")}</div>`; })()}<div class="fliprow"><button class="linkx" data-toface>表に戻る</button></div>
     ${rvToolsHtml(r, c)}
     <p class="note" style="text-align:center;margin-top:.5rem">キーボード:3 = いちばん上(クリア)・2 = まん中・1 = いちばん下・R で音をもう一度・Shift+V で録音・V で自分の声・Z で元に戻す</p>`;
   const B = btnOf(c), GL = ["もう一度", "難しい", "正解", "簡単"];
@@ -4883,7 +4890,7 @@ if (document.readyState === "complete") boot1(); else { document.addEventListene
 /* ── exercise.js ── */
 /* Anki2 演習 — 材料(問題集・ばらの問題)・解法の地図・結果・画面いっぱいの演習。データは分野ごとに A2.S.exsub */
 "use strict";
-window.APP_VER_EX = "r6.64";
+window.APP_VER_EX = "r6.65";
 const EXK = [ ["常に", "常に意識", "読んでいるあいだ、ずっと意識すること"], ["もし", "もし〜なら", "何かに出会ったら、こうする"], ["型", "問題の型", "この型の問題が出たら、こう解く"], ["手順", "手順", "この順番で進める"] ];
 let EXV = { fview: "flow", fopen: [], flink: null, fsx: {}, sub: null, tab: "材料", area: null, kind: "常に", mat: null, run: null, mopen: {}, mstep: {}, adding: false };
 /* r5.17 お試し:EXV.trial = { sid, doc(写し), subj?, ent? } のあいだは、その分野の記録を写しに向ける。写しは保存しない */
@@ -6906,7 +6913,7 @@ document.addEventListener("input", e => { const t = e.target; if (!V.sheet) retu
    ・変わった分のファイルがたまったら、どれかの端末が全体のファイル(sync/notes/… など)にまとめ直し、古いものを片づける
    ・記録は1件ずつ見比べて、新しいほうを残す。消した印も伝える。復習の記録は足すだけ */
 "use strict";
-window.APP_VER_SYNC = "r6.64";
+window.APP_VER_SYNC = "r6.65";
 const SYNC = { busy: false, err: "", last: 0, timer: null, note: "", again: false, p: null };
 const STORES_SYNC = ["notetypes", "decks", "subjects", "stages", "notes", "cards", "revlog", "exsub", "memos", "wh", "cfg"];   // 先に入れ物(ノートタイプ・デッキ)、次にノート、それからカードと記録
 const conn = () => A2.S.meta.conn || null;
