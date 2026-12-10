@@ -3,134 +3,207 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
-<title>書き板(試し3)</title>
+<title>書き板(試し4)</title>
+<script defer src="https://cdn.jsdelivr.net/npm/mathlive@0.111.4/mathlive.min.js"></script>
 <style>
 :root{--ink:#26221E;--paper:#F6F3EC;--sub:#8A8275}
-*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;background:#fff;font-family:"M PLUS Rounded 1c","Hiragino Sans","Noto Sans JP",sans-serif;color:var(--ink)}
-canvas{position:fixed;inset:0;touch-action:none}
-#bar{position:fixed;left:50%;top:12px;transform:translateX(-50%);display:flex;gap:6px;align-items:center;background:rgba(246,243,236,.94);border:1.5px solid #DCD5C7;border-radius:16px;padding:6px 8px;z-index:3;user-select:none}
-#bar button{border:0;background:none;width:38px;height:38px;border-radius:11px;cursor:pointer;display:grid;place-items:center;font:inherit;font-weight:800;font-size:.8rem;color:var(--ink)}
+*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;background:#FDFCF8;font-family:"M PLUS Rounded 1c","Hiragino Sans","Noto Sans JP",sans-serif;color:var(--ink)}
+#cv{position:fixed;inset:0;touch-action:none;z-index:1}
+#items{position:fixed;inset:0;z-index:2;pointer-events:none}
+math-field{position:absolute;display:inline-block;width:max-content;pointer-events:auto;background:transparent;border:0;outline:0;padding:2px 6px;border-radius:8px;min-width:24px;color:var(--c,#26221E);--caret-color:#C9952B;--selection-background-color:rgba(201,149,43,.25);--contains-highlight-background-color:transparent;cursor:text}
+math-field.ed{background:rgba(201,149,43,.09);box-shadow:0 0 0 1.5px rgba(201,149,43,.55)}
+math-field::part(virtual-keyboard-toggle),math-field::part(menu-toggle){display:none}
+math-field.mv{cursor:grabbing;box-shadow:0 0 0 1.5px var(--sub)}
+#bar{position:fixed;left:50%;top:12px;transform:translateX(-50%);display:flex;gap:6px;align-items:center;background:rgba(246,243,236,.95);border:1.5px solid #DCD5C7;border-radius:16px;padding:6px 8px;z-index:5;user-select:none}
+#bar button{border:0;background:none;min-width:36px;height:36px;border-radius:11px;cursor:pointer;display:grid;place-items:center;font:inherit;font-weight:800;font-size:.8rem;color:var(--ink);padding:0 6px}
 #bar button[aria-pressed="true"]{background:var(--ink);color:#fff}
-#bar .sw{width:20px;height:20px;border-radius:50%;background:var(--c)}
+#bar .sw{width:18px;height:18px;border-radius:50%;background:var(--c)}
 #bar button[aria-pressed="true"] .sw{box-shadow:0 0 0 2px #fff}
-#bar i{width:1px;height:26px;background:#DCD5C7;margin:0 2px}
-#bar svg{width:20px;height:20px}
-#mode{font-size:.72rem;color:var(--sub);font-weight:800;min-width:5.5em;text-align:center}
-#hint{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);font-size:.78rem;color:var(--sub);background:rgba(246,243,236,.9);border-radius:999px;padding:.3rem .9rem;z-index:3;white-space:nowrap}
-#cur{position:fixed;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;border:2px solid #C9952B;pointer-events:none;z-index:4;display:none}
-#cur.dn{background:#C9952B;width:8px;height:8px;margin:-4px 0 0 -4px}
+#bar i{width:1px;height:24px;background:#DCD5C7;margin:0 2px}
+#bar svg{width:19px;height:19px}
+#help{position:fixed;left:50%;top:64px;transform:translateX(-50%);background:#fff;border:1.5px solid #DCD5C7;border-radius:14px;padding:.7rem .9rem;z-index:6;font-size:.82rem;display:none;box-shadow:0 8px 24px rgba(38,34,30,.12)}
+#help.on{display:block}
+#help table{border-collapse:collapse}#help td{padding:.15rem .6rem}#help td:nth-child(odd){font-family:ui-monospace,Menlo,monospace;color:var(--sub);text-align:right}
+#hint{position:fixed;left:50%;bottom:12px;transform:translateX(-50%);font-size:.76rem;color:var(--sub);background:rgba(246,243,236,.92);border-radius:999px;padding:.3rem .9rem;z-index:5;white-space:nowrap}
 </style>
 </head>
 <body>
 <canvas id="cv"></canvas>
-<div id="cur"></div>
+<div id="items"></div>
 <div id="bar">
   <button data-c="#26221E" aria-pressed="true" aria-label="黒"><span class="sw" style="--c:#26221E"></span></button>
   <button data-c="#B5432F" aria-label="赤"><span class="sw" style="--c:#B5432F"></span></button>
   <button data-c="#2F4F8A" aria-label="青"><span class="sw" style="--c:#2F4F8A"></span></button>
   <i></i>
-  <button data-w="2.5" aria-label="細">細</button><button data-w="4" aria-pressed="true" aria-label="中">中</button><button data-w="8" aria-label="太">太</button>
+  <button data-f="24" aria-label="小さい字">小</button><button data-f="34" aria-pressed="true" aria-label="中くらいの字">中</button><button data-f="48" aria-label="大きい字">大</button>
   <i></i>
-  <button data-s="0" aria-label="ぶれ止めなし">0</button><button data-s="10" aria-pressed="true" aria-label="ぶれ止め弱">弱</button><button data-s="22" aria-label="ぶれ止め強">強</button>
-  <i></i>
-  <button id="er" aria-label="消しゴム"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 21h10M5 15l9-9 5 5-9 9H7z"/></svg></button>
+  <button id="arw" aria-label="線を矢印にする" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h15M14 7l5 5-5 5"/></svg></button>
   <button id="un" aria-label="戻す"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button>
   <button id="cl" aria-label="全部消す"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button>
-  <span id="mode"></span>
+  <button id="hp" aria-label="打ち方">?</button>
 </div>
-<div id="hint"></div>
+<div id="help"><table>
+<tr><td>x^2</td><td>x²</td><td>x_1</td><td>x₁</td></tr>
+<tr><td>a/b</td><td>分数</td><td>sqrt</td><td>√</td></tr>
+<tr><td>pi theta alpha</td><td>π θ α</td><td>infty</td><td>∞</td></tr>
+<tr><td>sin cos log</td><td>関数</td><td>lim int sum</td><td>lim ∫ Σ</td></tr>
+<tr><td>&lt;= &gt;= !=</td><td>≤ ≥ ≠</td><td>-&gt; =&gt;</td><td>→ ⇒</td></tr>
+<tr><td>→ キー</td><td>肩・分母から出る</td><td>Enter</td><td>すぐ下に次の行</td></tr>
+</table></div>
+<div id="hint">クリックして打つ ／ ドラッグで線 ／ Enter で次の行 ／ Esc で終わる ／ 右クリックで消す ／ 式はドラッグで動かす</div>
 <script>
 "use strict";
-/* 書き板(試し):マウスやトラックパッドでもなめらかに書くための工夫
-   ① ぶれ止め:ゆっくり書くときはぶれを強く消し、速く書くときは遅れないようにする(1€フィルタ)。書き終わりに線を整える
-   ② スペースを押している間はペンが下りる:ボタンを押したままにしなくていい(トラックパッドでも楽)
-   ③ 線の終わりで少し止まると、まっすぐな線に直る(分数の棒・矢印・座標軸) */
-const cv = document.getElementById("cv"), g = cv.getContext("2d"), cur = document.getElementById("cur");
+/* 書き板(試し4):キーボードとマウスを、得意なことで分ける
+   キーボード = 数式(打つそばから数式の形になる。MathLive)
+   マウス     = 置く場所と線(クリックした所に書く・ドラッグで線・少し止めると直線・右クリックで消す・式はドラッグで動かす)
+   Enter で、すぐ下に次の行。式変形をどんどん下に書いていける */
+const cv = document.getElementById("cv"), g = cv.getContext("2d"), box = document.getElementById("items");
+const KEY = "kakiita4";
 let W, H, DPR = devicePixelRatio || 1;
-const strokes = [];            // {c, w, er, pts:[[x,y]]}
-let col = "#26221E", width = 4, string = 10, eraser = false, gain = 1, locked = false;
-let now = null, pen = { x: 0, y: 0 }, mouse = { x: 0, y: 0 }, spaceDown = false, btnDown = false, stillT = 0;
+let col = "#26221E", fs = 34, arrow = false;
+const strokes = [], hist = [];
+let now = null, pen = { x: 0, y: 0 }, mouse = { x: 0, y: 0 }, stillT = 0, downAt = null, erasing = false;
+
+/* ── 線 ── */
 function size(){ W = innerWidth; H = innerHeight; cv.width = W * DPR; cv.height = H * DPR; cv.style.width = W + "px"; cv.style.height = H + "px"; g.setTransform(DPR, 0, 0, DPR, 0, 0); redraw(); }
 function drawStroke(s){
   const p = s.pts; if (!p.length) return;
-  g.globalCompositeOperation = s.er ? "destination-out" : "source-over";
-  g.strokeStyle = s.c; g.lineWidth = s.er ? s.w * 5 : s.w; g.lineCap = "round"; g.lineJoin = "round";
+  g.strokeStyle = s.c; g.lineWidth = s.w; g.lineCap = "round"; g.lineJoin = "round";
   g.beginPath(); g.moveTo(p[0][0], p[0][1]);
-  if (p.length < 3) { p.forEach(q => g.lineTo(q[0], q[1])); if (p.length === 1) g.lineTo(p[0][0] + .1, p[0][1]); }
+  if (p.length < 3) p.forEach(q => g.lineTo(q[0], q[1]));
   else { for (let i = 1; i < p.length - 1; i++) { const mx = (p[i][0] + p[i + 1][0]) / 2, my = (p[i][1] + p[i + 1][1]) / 2; g.quadraticCurveTo(p[i][0], p[i][1], mx, my); } const l = p[p.length - 1]; g.lineTo(l[0], l[1]); }
-  g.stroke(); g.globalCompositeOperation = "source-over";
+  g.stroke();
+  if (s.arrow && p.length >= 2) { const a = p[p.length - 2], b = p[p.length - 1], t = Math.atan2(b[1] - a[1], b[0] - a[0]), L = 10 + s.w * 2;
+    g.beginPath(); g.moveTo(b[0], b[1]); g.lineTo(b[0] - L * Math.cos(t - .45), b[1] - L * Math.sin(t - .45)); g.moveTo(b[0], b[1]); g.lineTo(b[0] - L * Math.cos(t + .45), b[1] - L * Math.sin(t + .45)); g.stroke(); }
 }
 function redraw(){ g.clearRect(0, 0, W, H); strokes.forEach(drawStroke); if (now) drawStroke(now); }
-function down(){ if (now) return; pen = { x: mouse.x, y: mouse.y }; F.dx = F.dy = 0; F.t = performance.now() / 1000; now = { c: col, w: width, er: eraser, pts: [[pen.x, pen.y]] }; stillT = performance.now(); }
-const F = { x: 0, y: 0, dx: 0, dy: 0, t: 0 };
-const alpha = (fc, dt) => { const tau = 1 / (2 * Math.PI * fc); return 1 / (1 + tau / dt); };
-function move(){
-  if (!now) return;
+const F = { dx: 0, dy: 0, t: 0 }, alpha = (fc, dt) => 1 / (1 + 1 / (2 * Math.PI * fc) / dt);
+function penMove(){
   const t = performance.now() / 1000, dt = Math.max(1 / 240, t - F.t); F.t = t;
-  if (eraser || !string) { pen.x = mouse.x; pen.y = mouse.y; }
-  else {   // 1€フィルタ:速さを見て、ぶれ止めの強さを変える
-    const ad = alpha(1, dt), rx = (mouse.x - pen.x) / dt, ry = (mouse.y - pen.y) / dt;
-    F.dx += ad * (rx - F.dx); F.dy += ad * (ry - F.dy);
-    const sp = Math.hypot(F.dx, F.dy) / Math.max(gain, .25), minc = string > 15 ? 1.0 : 3.0, fc = minc + 0.006 * sp, a = alpha(fc, dt);
-    pen.x += a * (mouse.x - pen.x); pen.y += a * (mouse.y - pen.y);
-  }
+  const ad = alpha(1, dt); F.dx += ad * ((mouse.x - pen.x) / dt - F.dx); F.dy += ad * ((mouse.y - pen.y) / dt - F.dy);
+  const a = alpha(3 + 0.006 * Math.hypot(F.dx, F.dy), dt); pen.x += a * (mouse.x - pen.x); pen.y += a * (mouse.y - pen.y);
   const l = now.pts[now.pts.length - 1];
-  if (Math.hypot(pen.x - l[0], pen.y - l[1]) > 0.8) { now.pts.push([pen.x, pen.y]); if (Math.hypot(mouse.x - l[0], mouse.y - l[1]) > 2) stillT = performance.now(); }
-  redraw(); showCur();
+  if (Math.hypot(pen.x - l[0], pen.y - l[1]) > .8) now.pts.push([pen.x, pen.y]);
+  redraw();
 }
-function relax(p, n){   // 書き終わりに線を整える(端は動かさない)
-  for (let k = 0; k < n; k++) { const q = p.map(v => v.slice()); for (let i = 1; i < p.length - 1; i++) { q[i][0] = (p[i - 1][0] + 2 * p[i][0] + p[i + 1][0]) / 4; q[i][1] = (p[i - 1][1] + 2 * p[i][1] + p[i + 1][1]) / 4; } p = q; }
-  return p;
-}
-function up(){
-  if (!now) return;
-  now.pts.push([mouse.x, mouse.y]);   // 速く書いても、書き終わりまでちゃんと届かせる
-  if (!now.er && string) now.pts = relax(now.pts, string > 15 ? 3 : 1);
-  const p = now.pts, a = p[0], b = p[p.length - 1];
+function relax(p){ for (let k = 0; k < 2; k++) { const q = p.map(v => v.slice()); for (let i = 1; i < p.length - 1; i++) { q[i][0] = (p[i - 1][0] + 2 * p[i][0] + p[i + 1][0]) / 4; q[i][1] = (p[i - 1][1] + 2 * p[i][1] + p[i + 1][1]) / 4; } p = q; } return p; }
+function penUp(){
+  now.pts.push([mouse.x, mouse.y]);
+  let p = relax(now.pts); const a = p[0], b = p[p.length - 1];
   let len = 0; for (let i = 1; i < p.length; i++) len += Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]);
-  const chord = Math.hypot(b[0] - a[0], b[1] - a[1]);
-  if (!now.er && chord > 30 * Math.max(gain, .5) && len / chord < 1.06 && performance.now() - stillT > 280) {   // ほぼまっすぐで最後に少し止めた → 直線に
+  const chord = Math.hypot(b[0] - a[0], b[1] - a[1]), straight = chord > 24 && len / chord < (arrow ? 1.25 : 1.08);
+  if (straight) {   // まっすぐな線(と矢印)は直線に。水平・垂直・45°に寄せる
     let ex = b[0], ey = b[1]; const ang = Math.atan2(ey - a[1], ex - a[0]), sn = Math.round(ang / (Math.PI / 4)) * (Math.PI / 4);
-    if (Math.abs(ang - sn) < .12) { ex = a[0] + Math.cos(sn) * chord; ey = a[1] + Math.sin(sn) * chord; }   // 水平・垂直・45°に寄せる
-    now.pts = [a, [ex, ey]];
+    if (Math.abs(ang - sn) < .14) { ex = a[0] + Math.cos(sn) * chord; ey = a[1] + Math.sin(sn) * chord; }
+    p = [a, [ex, ey]];
   }
-  strokes.push(now); now = null; redraw();
+  now.pts = p; now.arrow = arrow && straight;
+  strokes.push(now); hist.push({ k: "s" }); now = null; redraw(); save();
 }
-function showCur(){ const on = locked || (spaceDown && !btnDown); cur.style.display = on ? "block" : "none"; cur.classList.toggle("dn", !!now); if (on) { const x = now ? pen.x : mouse.x, y = now ? pen.y : mouse.y; cur.style.left = x + "px"; cur.style.top = y + "px"; } }
-// ── 縮小筆:板をクリックするとマウスをつかまえ(Esc で離す)、動きを gain 倍にしてペン先を動かす。手は大きく、字は小さく
-const hint = document.getElementById("hint");
-function setHint(){ hint.textContent = gain < 1 ? (locked ? "大きく動かして小さく書く ／ ボタンかスペースを押している間だけ書ける ／ Esc で手を離す" : "板をクリックすると書き始められる(Esc で離す)") : "押したまま書く ／ スペースを押している間も書ける ／ 少し止めると直線になる"; }
-function step(dx, dy){ mouse.x = Math.min(W - 2, Math.max(2, mouse.x + dx * gain)); mouse.y = Math.min(H - 2, Math.max(2, mouse.y + dy * gain)); move(); if (!now) { pen.x = mouse.x; pen.y = mouse.y; } showCur(); }
+function eraseAt(x, y){
+  let hit = false;
+  for (let i = strokes.length - 1; i >= 0; i--) { const p = strokes[i].pts; let near = p.some(q => Math.hypot(q[0] - x, q[1] - y) < 12);
+    if (!near && p.length === 2) { const [a, b] = p, L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, t = Math.max(0, Math.min(1, ((x - a[0]) * (b[0] - a[0]) + (y - a[1]) * (b[1] - a[1])) / L / L)); near = Math.hypot(a[0] + t * (b[0] - a[0]) - x, a[1] + t * (b[1] - a[1]) - y) < 10; }
+    if (near) { strokes.splice(i, 1); hit = true; } }
+  if (hit) { redraw(); save(); }
+}
+
+/* ── 式 ──
+   打つ欄は1つだけ(ED)。Enter を押すと、いま打った式をその場に置いて、ED はすぐ下の行へ動く。
+   欄を作り直さないので、Enter の直後に速く打っても1文字も抜けない */
+let ED = null, edOn = false;
+function item(x, y, latex, c, f){
+  const m = new MathfieldElement(); m.readOnly = true; m.mathVirtualKeyboardPolicy = "manual";
+  m.style.left = x + "px"; m.style.top = y + "px"; m.style.setProperty("--c", c || col); m.style.fontSize = (f || fs) + "px";
+  box.appendChild(m); m.value = latex; bindItem(m); return m;
+}
+function placeEd(x, y, latex, c, f){
+  ED.style.left = x + "px"; ED.style.top = y + "px"; ED.style.setProperty("--c", c || col); ED.style.fontSize = (f || fs) + "px";
+  ED.value = latex || ""; ED.classList.add("ed"); edOn = true; ED.focus();
+}
+function commit(next){   // いま打っている式を置く。next なら ED は下の行へ
+  if (!edOn) return;
+  const v = ED.value.trim(), x = parseFloat(ED.style.left), y = parseFloat(ED.style.top), c = ED.style.getPropertyValue("--c"), f = parseFloat(ED.style.fontSize);
+  let h = ED.getBoundingClientRect().height;
+  if (v) { const m = item(x, y, v, c, f); hist.push({ k: "m", el: m }); }
+  if (next) { ED.value = ""; ED.style.top = y + Math.max(h, f * 1.25) + 4 + "px"; ED.focus(); }
+  else { edOn = false; ED.value = ""; ED.classList.remove("ed"); ED.style.left = "-5000px"; ED.blur(); }
+  save();
+}
+function bindItem(m){
+  m.addEventListener("pointerdown", e => {
+    e.preventDefault(); e.stopPropagation();
+    if (e.button === 2) { m.remove(); save(); return; }
+    const sx = e.clientX, sy = e.clientY, ox = parseFloat(m.style.left), oy = parseFloat(m.style.top); let moved = false;
+    const mv = ev => { if (!moved && Math.hypot(ev.clientX - sx, ev.clientY - sy) > 5) { moved = true; m.classList.add("mv"); } if (moved) { m.style.left = ox + ev.clientX - sx + "px"; m.style.top = oy + ev.clientY - sy + "px"; } };
+    const upf = () => { removeEventListener("pointermove", mv); removeEventListener("pointerup", upf); m.classList.remove("mv");
+      if (moved) { save(); return; }
+      commit(false); placeEd(parseFloat(m.style.left), parseFloat(m.style.top), m.value, m.style.getPropertyValue("--c"), parseFloat(m.style.fontSize)); m.remove(); save(); };   // クリック=直す
+    addEventListener("pointermove", mv); addEventListener("pointerup", upf);
+  }, true);
+  m.addEventListener("contextmenu", e => e.preventDefault());
+}
+function makeEd(){
+  ED = new MathfieldElement(); ED.mathVirtualKeyboardPolicy = "manual"; ED.smartFence = true; ED.smartSuperscript = true;
+  ED.style.left = "-5000px"; ED.style.top = "0px"; box.appendChild(ED);
+  ED.addEventListener("keydown", e => {
+    if (e.key === "Enter") { e.preventDefault(); e.stopPropagation(); commit(true); }
+    else if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); commit(false); }
+  }, true);
+}
+
+/* ── 板の上:クリック=打つ、ドラッグ=線、右ドラッグ=消す ── */
 cv.addEventListener("pointerdown", e => {
-  if (e.button === 2) { eraser = true; syncEr(); }
-  if (!locked) { mouse = { x: e.clientX, y: e.clientY }; cv.setPointerCapture(e.pointerId); }
-  btnDown = true; down(); showCur();
+  cv.setPointerCapture(e.pointerId); mouse = { x: e.clientX, y: e.clientY };
+  if (edOn) commit(false);
+  if (e.button === 2) { erasing = true; eraseAt(mouse.x, mouse.y); return; }
+  downAt = { x: mouse.x, y: mouse.y };
 });
 cv.addEventListener("pointermove", e => {
   const ev = e.getCoalescedEvents ? e.getCoalescedEvents() : []; const list = ev.length ? ev : [e];
-  if (locked) list.forEach(q => step(q.movementX, q.movementY));
-  else { list.forEach(q => { mouse = { x: q.clientX, y: q.clientY }; move(); }); if (!now) { pen = { x: mouse.x, y: mouse.y }; } showCur(); }
+  for (const q of list) {
+    mouse = { x: q.clientX, y: q.clientY };
+    if (erasing) { eraseAt(mouse.x, mouse.y); continue; }
+    if (downAt && !now && Math.hypot(mouse.x - downAt.x, mouse.y - downAt.y) > 6) { pen = { ...downAt }; F.dx = F.dy = 0; F.t = performance.now() / 1000; now = { c: col, w: 3.5, pts: [[downAt.x, downAt.y]] }; }
+    if (now) penMove();
+  }
 });
-cv.addEventListener("pointerup", e => { btnDown = false; if (!spaceDown) up(); if (e.button === 2) { eraser = false; syncEr(); } showCur(); });
+cv.addEventListener("pointerup", () => {
+  if (erasing) { erasing = false; return; }
+  if (now) penUp();
+  else if (downAt) placeEd(downAt.x - 6, downAt.y - fs * 0.75);
+  downAt = null;
+});
 cv.addEventListener("contextmenu", e => e.preventDefault());
-document.addEventListener("pointerlockchange", () => { locked = document.pointerLockElement === cv; if (!locked) { btnDown = false; up(); } showCur(); setHint(); });
 addEventListener("keydown", e => {
-  if (e.code === "Space" && !e.repeat) { e.preventDefault(); spaceDown = true; down(); showCur(); }
-  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") { e.preventDefault(); strokes.pop(); redraw(); }
-  if (e.key.toLowerCase() === "e" && !e.repeat) { eraser = !eraser; syncEr(); }
+  if (edOn) return;
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") { e.preventDefault(); undo(); }
 });
-addEventListener("keyup", e => { if (e.code === "Space") { spaceDown = false; if (!btnDown) up(); showCur(); } });
-document.querySelectorAll("#bar [data-c]").forEach(b => b.onclick = () => { col = b.dataset.c; eraser = false; syncEr(); press("[data-c]", b); });
-document.querySelectorAll("#bar [data-w]").forEach(b => b.onclick = () => { width = +b.dataset.w; press("[data-w]", b); });
-document.querySelectorAll("#bar [data-g]").forEach(b => b.onclick = () => { gain = +b.dataset.g; press("[data-g]", b); if (gain >= 1 && locked) document.exitPointerLock(); setHint(); });
-document.querySelectorAll("#bar [data-s]").forEach(b => b.onclick = () => { string = +b.dataset.s; press("[data-s]", b); });
-document.getElementById("er").onclick = () => { eraser = !eraser; syncEr(); };
-document.getElementById("un").onclick = () => { strokes.pop(); redraw(); };
-document.getElementById("cl").onclick = () => { strokes.length = 0; redraw(); };
-function press(sel, b){ document.querySelectorAll("#bar " + sel).forEach(x => x.setAttribute("aria-pressed", x === b)); }
-function syncEr(){ document.getElementById("er").setAttribute("aria-pressed", eraser); document.getElementById("mode").textContent = eraser ? "消しゴム" : ""; }
-addEventListener("resize", size); size(); setHint();
-window.__pen = { step, down: () => { btnDown = true; down(); }, up: () => { btnDown = false; up(); }, lock: v => { locked = v; }, at: (x, y) => { mouse = { x, y }; pen = { x, y }; } };
+function undo(){
+  while (hist.length) { const h = hist.pop();
+    if (h.k === "s") { strokes.pop(); redraw(); save(); return; }
+    if (h.k === "m" && h.el.isConnected) { h.el.remove(); save(); return; } }
+}
+
+/* ── 道具 ── */
+const press = (sel, b) => document.querySelectorAll("#bar " + sel).forEach(x => x.setAttribute("aria-pressed", x === b));
+const editing = () => edOn ? ED : null;
+addEventListener("pagehide", () => commit(false));   // 打ちかけで閉じても残す
+document.querySelectorAll("#bar button").forEach(b => b.addEventListener("pointerdown", e => e.preventDefault()));   // 道具を押しても打っている欄から出ない
+document.querySelectorAll("#bar [data-c]").forEach(b => b.onclick = () => { col = b.dataset.c; press("[data-c]", b); const ed = editing(); if (ed) { ed.style.setProperty("--c", col); save(); } });
+document.querySelectorAll("#bar [data-f]").forEach(b => b.onclick = () => { fs = +b.dataset.f; press("[data-f]", b); const ed = editing(); if (ed) { ed.style.fontSize = fs + "px"; save(); } });
+document.getElementById("arw").onclick = e => { arrow = !arrow; e.currentTarget.setAttribute("aria-pressed", arrow); };
+document.getElementById("un").onclick = undo;
+document.getElementById("cl").onclick = () => { strokes.length = 0; commit(false); box.querySelectorAll("math-field").forEach(m => { if (m !== ED) m.remove(); }); hist.length = 0; redraw(); save(); };
+document.getElementById("hp").onclick = () => document.getElementById("help").classList.toggle("on");
+
+/* ── この端末に残す ── */
+let saveT = 0;
+function save(){ clearTimeout(saveT); saveT = setTimeout(() => { try { localStorage.setItem(KEY, JSON.stringify({ s: strokes, m: [...box.querySelectorAll("math-field")].filter(m => m !== ED && m.value.trim()).map(m => ({ x: parseFloat(m.style.left), y: parseFloat(m.style.top), v: m.value, c: m.style.getPropertyValue("--c"), f: parseFloat(m.style.fontSize) })) })); } catch (e) {} }, 300); }
+function load(){ try { const d = JSON.parse(localStorage.getItem(KEY) || "null"); if (!d) return; (d.s || []).forEach(s => strokes.push(s)); (d.m || []).forEach(o => item(o.x, o.y, o.v, o.c, o.f)); redraw(); } catch (e) {} }
+addEventListener("resize", size);
+window.addEventListener("load", () => { size(); if (window.MathfieldElement) { MathfieldElement.fontsDirectory = "https://cdn.jsdelivr.net/npm/mathlive@0.111.4/fonts/"; MathfieldElement.soundsDirectory = null; MathfieldElement.keypressSound = null; MathfieldElement.plonkSound = null; makeEd(); load(); } else document.getElementById("hint").textContent = "数式の部品が読み込めませんでした。読み込み直してください"; });
+window.__kb = { strokes };
 </script>
 </body>
 </html>
