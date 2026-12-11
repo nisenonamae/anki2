@@ -412,6 +412,7 @@ details.syn summary{cursor:pointer;color:var(--wave)}
 /* r5.11 カードの編集のプレビューの下のボタン */
 .pvctl{margin-top:.5rem;padding:.35rem .6rem .2rem;border:1px dashed var(--rule);border-radius:6px}.pvctl .pvlab{font-size:.68rem;color:var(--sub)}.pvctl .cbar,.pvctl .ansbar,.pvctl .ansone,.pvctl .showans{margin:.3rem 0 .3rem}
 .pvnote{font-size:.8rem;color:var(--sub);text-align:center;padding:.6rem .2rem;line-height:1.5}.pvhint{font-size:.75rem;color:var(--wave);text-align:center;margin:.1rem 0 .2rem}
+.cbar button.cg{flex-direction:column;gap:.1rem}.cbar button.cg small{font-weight:400;font-size:.7rem;color:var(--sub)}.cbar .cg.g2{color:var(--mid)}.cbar .cg.g4{color:var(--wave)}
 .cbar .k-main{border-color:var(--ink);background:var(--ink);color:var(--paper);border-radius:3px}.cbar .k-ok{color:var(--ok)}.cbar .k-ng{color:var(--shu)}
 .cwait{text-align:center;font-size:.82rem;color:var(--sub);padding:.75rem 0;margin:.7rem 0 .4rem}#rv-ctl .cwait{margin:0 0 .35rem}
 .gw .ans,.cbar.gw button{animation:a2gw .4s linear}@keyframes a2gw{from{opacity:.45}to{opacity:1}}@media (prefers-reduced-motion: reduce){.gw .ans{animation:none}}
@@ -1744,7 +1745,7 @@ A2.fixFromRecord = async items => { const fix = []; items.forEach(({ c, r }) => 
     fix.push(x); }); if (fix.length) await A2.save("cards", fix); return fix.length; };
 /* 記録が正:カードの状態が復習の記録と食い違っていたら、記録どおりに直す(全部の端末で自動に) */
 A2.healFromRecords = async () => { const au = A2.audit(); if (!au.bad.length) return 0; return await A2.fixFromRecord(au.bad); };
-A2.VER = "r6.69";
+A2.VER = "r6.70";
 window.A2 = A2;
 
 </script>
@@ -1752,7 +1753,7 @@ window.A2 = A2;
 /* ── app.js ── */
 /* Anki2 r1 — 画面。データは core.js の A2.S にある */
 "use strict";
-const APP_VERSION = "r6.69"; window.APP_VER_APP = APP_VERSION;
+const APP_VERSION = "r6.70"; window.APP_VER_APP = APP_VERSION;
 const $ = id => document.getElementById(id), esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const CATS0 = [ { id: "study", name: "学習系" }, { id: "regime", name: "体制系" }, { id: "culture", name: "教養系" } ];
 // r6.66 分類は自由に足す・名前を変える・並べ替える・消せる(cfg "cats" に入れて同期する)
@@ -3058,7 +3059,7 @@ function btnParse(text){ const m = /^\s*[-・*]\s*下のボタン\s*[:：]\s*(.+
 const GUARD_MS = 400;
 /* r5.10 a2.bar:表のあいだ、カードが下のボタンの欄を借りる。押されたら id をカードへ(a2.onBar) */
 const BAR_KINDS = ["main", "ok", "ng", "sub"];
-function barNorm(a){ if (!Array.isArray(a)) return null; const L = a.slice(0, 6).filter(x => x && x.id != null && String(x.id) !== "").map(x => ({ id: String(x.id).slice(0, 80), label: String(x.label != null ? x.label : x.id).slice(0, 40), kind: BAR_KINDS.includes(x.kind) ? x.kind : "sub" })); return L.length ? L : null; }
+function barNorm(a){ if (!Array.isArray(a)) return null; const L = a.slice(0, 6).filter(x => x && x.id != null && String(x.id) !== "").map(x => Object.assign({ id: String(x.id).slice(0, 80), label: String(x.label != null ? x.label : x.id).slice(0, 40), kind: BAR_KINDS.includes(x.kind) ? x.kind : "sub" }, [1, 2, 3, 4].includes(+x.g) ? { g: +x.g } : {})); return L.length ? L : null; }
 function barOn(){ const r = V.rv; return !!(r && !r.back && r.bar && r.bar.length); }
 function barPick(kind){ const r = V.rv; if (!barOn()) return null; const f = k => (r.bar.find(x => x.kind === k) || {}).id; return kind === "go" ? (f("main") || f("ok")) : f(kind); }
 function barPress(id){ const r = V.rv; if (!barOn() || id == null || !r.bar.some(x => x.id === id)) return; if (rvGuardBlock()) return; if (r.barSent && Date.now() - r.barSent < 1000) return;   // カードが次のボタンを出すまでは、続けて届けない(1つの押しが2回にならない)
@@ -3079,7 +3080,7 @@ function rvCtl(){ const r = V.rv, c = rvCur(), ivs = A2.nextWaits(c), S0 = A2.st
   let gw = "";
   if (r.back && view !== "wait" && r.gsKey !== view) { r.gsKey = view; r.gsAt = Date.now(); if (B.guard) gw = " gw"; }
   if (BO) { const key = "bar:" + r.bar.map(x => x.kind + ":" + x.id + ":" + x.label).join("|"); if (r.gsKey !== key) { r.gsKey = key; r.gsAt = Date.now(); if (B.guard) gw = " gw"; } }
-  const barHtml = () => `<div class="cbar${gw}">${r.bar.map(x => `<button class="k-${x.kind}" data-cbar="${esc(x.id)}">${esc(x.label)}</button>`).join("")}</div>`;
+  const barHtml = () => `<div class="cbar${gw}">${r.bar.map(x => x.g ? `<button class="k-${x.kind} cg g${x.g}" data-cbar="${esc(x.id)}"><small>${A2.fmtWait(ivs[x.g - 1].wait)}</small>${esc(x.label)}</button>` : `<button class="k-${x.kind}" data-cbar="${esc(x.id)}">${esc(x.label)}</button>`).join("")}</div>`;
   const four = `<div class="ansbar${gw}">${GL.map((x, k) => `<button class="ans a${k + 1}${r.sug === k + 1 ? " sug" : ""}" data-grade="${k + 1}"><small>${r.sug === k + 1 ? "おすすめ・" : ""}${A2.fmtWait(ivs[k].wait)}</small>${x}</button>`).join("")}</div>`;
   const one = () => `<div class="ansone${gw}"><button class="ans a${r.sug}" data-grade="${r.sug}"><small>おすすめ・${A2.fmtWait(ivs[r.sug - 1].wait)}</small>${GL[r.sug - 1]}</button><button class="linkx" data-gmore>ほかの判定</button></div>`;
   const backHtml = () => (view === "one" ? one() : view === "wait" ? `<div class="cwait">カードの判定を待っている…</div>` : four) + `<div class="fliprow"><button class="linkx" data-toface>表に戻る</button></div>`;
@@ -3146,7 +3147,7 @@ function ntToText(t){ const lbl = (L, cur) => (L.find(x => x[0] === String(cur |
   return ["# ノートタイプ:" + t.name, "", "## 欄(この順)", t.fields.map((f, i) => (i + 1) + ". " + f).join("\n"), "", "## Anki2 の設定", "- 重複を見る欄:" + A2.dupKeys(t).join("・"), "- 自動で書き換える欄:" + (auto.length ? "\n" + auto.join("\n") : "なし"), "- 欄を記録から作る:" + (calc.length ? "\n" + calc.join("\n") : "なし"), "- 下のボタン:" + btnText(t.btn), "",
     ...t.tmpls.flatMap((m, i) => { const F = fenceFor(m.q, m.a); return ["## カードの種類 " + (i + 1) + ":" + m.name, "### 表", F + "html", m.q, F, "### 裏", F + "html", m.a, F, ""]; }),
     "## CSS", fenceFor(t.css) + "css", t.css || "", fenceFor(t.css), "",
-    "## (参考)Anki2 で使えるもの", "- テンプレートに {{A2:正誤}}(○×の並び) {{A2:評価}}(× △ ○ ◎の並び) {{A2:時間}}(かかった秒) {{A2:回数}} {{A2:前回}} {{A2:記録}} を書ける", "- JavaScript から window.A2CARD を読める:{ id, back, state, reps, lapses, ivl, stability, difficulty, history:[{ t, grade(1〜4), sec, x }] }", "- 表から裏へは同じページのまま中身を差し替える(Ankiと同じ)。表で作った window の値は裏に残る", "- 下のボタンの欄を借りる(表のあいだ):a2.bar([{ id, label, kind }]) で、下のボタンの欄をカードのボタンに置きかえる。kind は main(黒い「答えを見る」と同じ)・ok(「正解」の色)・ng(「もう一度」の色)・sub(白)。2つ以上は横に並ぶ。入れかえても欄の高さは同じ。a2.bar(null) でやめる。裏に行くと消え、裏は「下のボタン」の判定の設定どおり", "- 押されたボタンは a2.onBar(function (id) { … }) に届く。スペース・Enter・→・声の「答え」は main(なければ ok)、1・←・声の「もう一度」は ng、3・声の「正解」は ok。押しまちがい防止があれば、入れかわってから0.4秒は押せない。カードが次の a2.bar を呼ぶまで(最長1秒)は続けて届かない", "- 「下のボタン」の行の書き方:答えを見る=出す|出さない(出さないときはカードの中のボタンか a2.flip() でだけ裏へ)・判定=4つ|おすすめ1つ(a2.suggest(1〜4) で付けたもの)|カードにまかせる(a2.answer(1〜4) で決まる)・押しまちがい防止=あり|なし(判定ボタンが出てから0.4秒は押せない)", "- 直したものは、この文と同じ形(「## カードの種類 N:名前」「### 表」「### 裏」「## CSS」とコードブロック)で返すと、Anki2 にそのまま取り込める"].join("\n"); }
+    "## (参考)Anki2 で使えるもの", "- テンプレートに {{A2:正誤}}(○×の並び) {{A2:評価}}(× △ ○ ◎の並び) {{A2:時間}}(かかった秒) {{A2:回数}} {{A2:前回}} {{A2:記録}} を書ける", "- JavaScript から window.A2CARD を読める:{ id, back, state, reps, lapses, ivl, stability, difficulty, history:[{ t, grade(1〜4), sec, x }] }", "- 表から裏へは同じページのまま中身を差し替える(Ankiと同じ)。表で作った window の値は裏に残る", "- 下のボタンの欄を借りる(表のあいだ):a2.bar([{ id, label, kind }]) で、下のボタンの欄をカードのボタンに置きかえる。kind は main(黒い「答えを見る」と同じ)・ok(「正解」の色)・ng(「もう一度」の色)・sub(白)。2つ以上は横に並ぶ。入れかえても欄の高さは同じ。a2.bar(null) でやめる。判定のボタンには g(1〜4)を付けると、ふつうの判定ボタンと同じく次に出るまでの期間が添えられる裏に行くと消え、裏は「下のボタン」の判定の設定どおり", "- 押されたボタンは a2.onBar(function (id) { … }) に届く。スペース・Enter・→・声の「答え」は main(なければ ok)、1・←・声の「もう一度」は ng、3・声の「正解」は ok。押しまちがい防止があれば、入れかわってから0.4秒は押せない。カードが次の a2.bar を呼ぶまで(最長1秒)は続けて届かない", "- 「下のボタン」の行の書き方:答えを見る=出す|出さない(出さないときはカードの中のボタンか a2.flip() でだけ裏へ)・判定=4つ|おすすめ1つ(a2.suggest(1〜4) で付けたもの)|カードにまかせる(a2.answer(1〜4) で決まる)・押しまちがい防止=あり|なし(判定ボタンが出てから0.4秒は押せない)", "- 直したものは、この文と同じ形(「## カードの種類 N:名前」「### 表」「### 裏」「## CSS」とコードブロック)で返すと、Anki2 にそのまま取り込める"].join("\n"); }
 // ノートタイプの文(「全部まとめてコピー」と同じ形)を読む。コードブロックは ``` でも ```` でも ~~~ でもよく、前に空白があってもよい
 function parseNtText(text){ const out = { tmpls: [], css: null, fields: null }; const lines = String(text || "").replace(/\r/g, "").split("\n"); let cur = null, side = null, fence = null, buf = [], inFields = false;
   const flush = () => { if (side === "css") out.css = buf.join("\n"); else if (cur && side) cur[side] = buf.join("\n"); buf = []; };
@@ -4942,7 +4943,7 @@ if (document.readyState === "complete") boot1(); else { document.addEventListene
 /* ── exercise.js ── */
 /* Anki2 演習 — 材料(問題集・ばらの問題)・解法の地図・結果・画面いっぱいの演習。データは分野ごとに A2.S.exsub */
 "use strict";
-window.APP_VER_EX = "r6.69";
+window.APP_VER_EX = "r6.70";
 const EXK = [ ["常に", "常に意識", "読んでいるあいだ、ずっと意識すること"], ["もし", "もし〜なら", "何かに出会ったら、こうする"], ["型", "問題の型", "この型の問題が出たら、こう解く"], ["手順", "手順", "この順番で進める"] ];
 let EXV = { fview: "flow", fopen: [], flink: null, fsx: {}, sub: null, tab: "材料", area: null, kind: "常に", mat: null, run: null, mopen: {}, mstep: {}, adding: false };
 /* r5.17 お試し:EXV.trial = { sid, doc(写し), subj?, ent? } のあいだは、その分野の記録を写しに向ける。写しは保存しない */
@@ -6965,7 +6966,7 @@ document.addEventListener("input", e => { const t = e.target; if (!V.sheet) retu
    ・変わった分のファイルがたまったら、どれかの端末が全体のファイル(sync/notes/… など)にまとめ直し、古いものを片づける
    ・記録は1件ずつ見比べて、新しいほうを残す。消した印も伝える。復習の記録は足すだけ */
 "use strict";
-window.APP_VER_SYNC = "r6.69";
+window.APP_VER_SYNC = "r6.70";
 const SYNC = { busy: false, err: "", last: 0, timer: null, note: "", again: false, p: null };
 const STORES_SYNC = ["notetypes", "decks", "subjects", "stages", "notes", "cards", "revlog", "exsub", "memos", "wh", "cfg"];   // 先に入れ物(ノートタイプ・デッキ)、次にノート、それからカードと記録
 const conn = () => A2.S.meta.conn || null;
