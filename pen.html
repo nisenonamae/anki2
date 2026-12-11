@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
-<title>書き板(試し10)</title>
+<title>書き板(試し11)</title>
 <script defer src="https://cdn.jsdelivr.net/npm/mathlive@0.111.4/mathlive.min.js"></script>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/mathlive@0.111.4/mathlive-fonts.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/mathlive@0.111.4/mathlive-static.css">
@@ -27,6 +27,18 @@ math-field::part(virtual-keyboard-toggle),math-field::part(menu-toggle){display:
 #bar i{width:24px;height:1px;margin:2px 0}
 body.typing #bar:not(:hover){opacity:.3}
 #pvb{display:none}body.hasprev #pvb{display:grid}
+#tools{right:66px;top:50%;transform:translateY(-50%);flex-direction:column;padding:6px;display:none}
+#tools.on{display:flex}
+body.embed #tools{right:48px;padding:4px;gap:3px}
+body.tool #cv{cursor:crosshair}
+#toolhint{position:fixed;left:50%;top:12px;transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:999px;padding:.3rem .9rem;font-size:.78rem;font-weight:700;z-index:6;display:none;white-space:nowrap;max-width:calc(100% - 140px);overflow:hidden;text-overflow:ellipsis}
+body.tool #toolhint{display:block}
+body.embed #toolhint{top:6px;font-size:.7rem;max-width:calc(100% - 70px)}
+#gbox{position:fixed;z-index:8;background:#fff;border:1.5px solid var(--gold);border-radius:14px;padding:6px 8px;display:none;align-items:center;gap:6px;box-shadow:0 8px 22px rgba(38,34,30,.15)}
+#gbox.on{display:flex}#gbox.no{animation:no .35s}
+@keyframes no{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+#gbox span{font:italic 22px "Times New Roman",serif;color:var(--ink)}
+#gf{min-width:180px;font-size:24px;border:0;outline:0;background:#FFFBF2;border-radius:8px;padding:2px 8px;--caret-color:var(--gold)}
 body.prev #cv{background:#F3F0F8}
 #prevtag{position:fixed;left:50%;top:12px;transform:translateX(-50%);background:#5B4F8A;color:#fff;border-radius:999px;padding:.3rem .9rem;font-size:.8rem;font-weight:800;z-index:6;display:none}
 body.prev #prevtag{display:block}
@@ -101,6 +113,7 @@ body.embed #side{right:52px;left:8px;width:auto;top:8px;bottom:8px}
   <button data-f="24" aria-label="小さい字">小</button><button data-f="34" aria-pressed="true" aria-label="中くらいの字">中</button><button data-f="48" aria-label="大きい字">大</button>
   <i></i>
   <button id="arw" aria-label="線を矢印にする" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h15M14 7l5 5-5 5"/></svg></button>
+  <button id="shp" aria-label="図形" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20h11L8.5 9.5z"/><circle cx="16.5" cy="8" r="4.5"/></svg></button>
   <button id="un" aria-label="戻す"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button>
   <button id="cl" aria-label="この板を全部消す"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button>
   <i></i>
@@ -108,6 +121,16 @@ body.embed #side{right:52px;left:8px;width:auto;top:8px;bottom:8px}
   <button id="kp" aria-label="記号とキー" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="6" width="19" height="12" rx="2.5"/><path d="M6.5 10h.01M10 10h.01M13.5 10h.01M17 10h.01M8 14h8"/></svg></button>
 </div>
 <div id="boards" class="dock"></div>
+<div id="tools" class="dock">
+  <button data-tool="poly" aria-label="線分・多角形" title="線分・多角形"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 19L9 5l11 6-7 8z"/></svg></button>
+  <button data-tool="circ" aria-label="円" title="円"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="1" fill="currentColor"/></svg></button>
+  <button data-tool="axes" aria-label="座標軸" title="座標軸"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 14h19M18 11l3 3-3 3M9 22V3M6 6l3-3 3 3"/></svg></button>
+  <button data-tool="graph" aria-label="グラフ" title="グラフ(式から)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 4c3 16 15 16 18 0"/><path d="M2 20h20" opacity=".4"/></svg></button>
+  <button data-tool="mark" aria-label="角・長さの印" title="角・長さの印"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h16M4 20L15 5"/><path d="M11 20a7 7 0 0 0-2.4-5.3"/></svg></button>
+  <button data-tool="dot" aria-label="点" title="点"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4" fill="currentColor"/></svg></button>
+</div>
+<div id="toolhint"></div>
+<div id="gbox"><span>y =</span><math-field id="gf"></math-field></div>
 <div id="zoom" class="dock">
   <button id="zo" aria-label="縮小"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 12h12"/></svg></button>
   <button id="zp" aria-label="100%にする">100%</button>
@@ -151,8 +174,12 @@ function zoomAt(cx, cy, nz){
   nz = Math.min(4, Math.max(.15, nz));
   view.x = cx - (cx - view.x) * nz / view.z; view.y = cy - (cy - view.y) * nz / view.z; view.z = nz; applyView();
 }
+function ptsOf(s){   // 範囲を調べる用の点(円は周りの点)
+  if (s.k === "circ") { const [c, q] = s.pts, r = Math.hypot(q[0] - c[0], q[1] - c[1]); return Array.from({ length: 24 }, (_, i) => [c[0] + r * Math.cos(i * Math.PI / 12), c[1] + r * Math.sin(i * Math.PI / 12)]); }
+  return s.pts.filter(Boolean);
+}
 function fitAll(){
-  const bs = [...items().map(itemRectW), ...strokes.map(s => { const xs = s.pts.map(q => q[0]), ys = s.pts.map(q => q[1]); return { x0: Math.min(...xs), y0: Math.min(...ys), x1: Math.max(...xs), y1: Math.max(...ys) }; })];
+  const bs = [...items().map(itemRectW), ...strokes.map(s => { const xs = ptsOf(s).map(q => q[0]), ys = ptsOf(s).map(q => q[1]); return { x0: Math.min(...xs), y0: Math.min(...ys), x1: Math.max(...xs), y1: Math.max(...ys) }; })];
   if (!bs.length) { view = { x: 0, y: 0, z: 1 }; applyView(); return; }
   const x0 = Math.min(...bs.map(b => b.x0)), y0 = Math.min(...bs.map(b => b.y0)), x1 = Math.max(...bs.map(b => b.x1)), y1 = Math.max(...bs.map(b => b.y1));
   const pad = 90, z = Math.min(2, Math.max(.15, Math.min((W - pad * 2) / Math.max(1, x1 - x0), (H - pad * 2) / Math.max(1, y1 - y0))));
@@ -174,7 +201,27 @@ function path(s){
   if (p.length < 3) p.forEach(q => g.lineTo(q[0], q[1]));
   else { for (let i = 1; i < p.length - 1; i++) { const mx = (p[i][0] + p[i + 1][0]) / 2, my = (p[i][1] + p[i + 1][1]) / 2; g.quadraticCurveTo(p[i][0], p[i][1], mx, my); } const l = p[p.length - 1]; g.lineTo(l[0], l[1]); }
 }
+/* 図形:s.k = "seg"(まっすぐな線のつながり。null で線を切る。closed で閉じる) / "circ"(中心と円周の1点) / "dot" / "axes"(原点・x の先・y の先・x の元・y の元) */
+function segPath(pts, closed){ g.beginPath(); let on = false; for (const q of pts) { if (!q) { on = false; continue; } if (!on) { g.moveTo(q[0], q[1]); on = true; } else g.lineTo(q[0], q[1]); } if (closed) g.closePath(); }
+function headAt(a, b, L){ const t = Math.atan2(b[1] - a[1], b[0] - a[0]); g.beginPath(); g.moveTo(b[0] - L * Math.cos(t - .42), b[1] - L * Math.sin(t - .42)); g.lineTo(b[0], b[1]); g.lineTo(b[0] - L * Math.cos(t + .42), b[1] - L * Math.sin(t + .42)); g.stroke(); }
+function shapePath(s){
+  const p = s.pts;
+  if (s.k === "seg") segPath(p, s.closed);
+  else if (s.k === "circ") { g.beginPath(); g.arc(p[0][0], p[0][1], Math.hypot(p[1][0] - p[0][0], p[1][1] - p[0][1]), 0, Math.PI * 2); }
+  else if (s.k === "dot") { g.beginPath(); g.arc(p[0][0], p[0][1], 3.6, 0, Math.PI * 2); }
+  else if (s.k === "axes") { g.beginPath(); g.moveTo(p[3][0], p[3][1]); g.lineTo(p[1][0], p[1][1]); g.moveTo(p[4][0], p[4][1]); g.lineTo(p[2][0], p[2][1]); }
+}
+function drawShape(s, ghost){
+  g.save(); g.lineCap = "round"; g.lineJoin = "round"; if (ghost) { g.globalAlpha = .45; g.setLineDash([6, 5]); }
+  if (sel.has(s)) { g.strokeStyle = "rgba(47,111,208,.28)"; g.lineWidth = (s.w || 2) + 9; shapePath(s); g.stroke(); }
+  g.strokeStyle = s.c; g.fillStyle = s.c; g.lineWidth = s.w || 2; shapePath(s); s.k === "dot" ? g.fill() : g.stroke();
+  if (s.k === "axes") { const p = s.pts; g.setLineDash([]); headAt(p[3], p[1], 10); headAt(p[4], p[2], 10);
+    g.font = "italic 21px 'Times New Roman',serif"; g.textBaseline = "middle"; g.textAlign = "center";
+    g.fillText("x", p[1][0] + 2, p[1][1] + 17); g.fillText("y", p[2][0] + 15, p[2][1] + 2); g.fillText("O", p[0][0] - 13, p[0][1] + 15); }
+  g.restore();
+}
 function drawStroke(s){
+  if (s.k) return drawShape(s);
   const p = s.pts; if (!p.length) return;
   g.lineCap = "round"; g.lineJoin = "round";
   if (sel.has(s)) { g.strokeStyle = "rgba(47,111,208,.28)"; g.lineWidth = s.w + 9; path(s); g.stroke(); }
@@ -190,7 +237,7 @@ function redraw(){
   let gap = 40; while (gap * z < 16) gap *= 2;   // 方眼の点(拡大・縮小がわかる)
   g.fillStyle = "#E6E0D3"; const r = 1.1 / z;
   for (let x = Math.floor(ax / gap) * gap; x < bx; x += gap) for (let y = Math.floor(ay / gap) * gap; y < by; y += gap) g.fillRect(x - r, y - r, r * 2, r * 2);
-  strokes.forEach(drawStroke); if (drawing) drawStroke(drawing);
+  strokes.forEach(drawStroke); if (drawing) drawStroke(drawing); drawDraft();
   if (guide !== null) { g.save(); g.strokeStyle = "rgba(47,111,208,.5)"; g.lineWidth = 1 / z; g.setLineDash([4 / z, 4 / z]); g.beginPath(); g.moveTo(guide, ay); g.lineTo(guide, by); g.stroke(); g.restore(); }
   if (marq) { const x = Math.min(marq.x0, marq.x1), y = Math.min(marq.y0, marq.y1), w = Math.abs(marq.x1 - marq.x0), h = Math.abs(marq.y1 - marq.y0);
     g.save(); g.fillStyle = "rgba(47,111,208,.07)"; g.fillRect(x, y, w, h); g.strokeStyle = "rgba(47,111,208,.55)"; g.lineWidth = 1 / z; g.setLineDash([5 / z, 4 / z]); g.strokeRect(x, y, w, h); g.restore(); }
@@ -220,10 +267,18 @@ function penUp(){
   snap(); strokes.push(drawing); drawing = null; redraw(); saveSoon();
 }
 function segD(x, y, a, b){ const L = (b[0] - a[0]) ** 2 + (b[1] - a[1]) ** 2 || 1, t = Math.max(0, Math.min(1, ((x - a[0]) * (b[0] - a[0]) + (y - a[1]) * (b[1] - a[1])) / L)); return Math.hypot(a[0] + t * (b[0] - a[0]) - x, a[1] + t * (b[1] - a[1]) - y); }
+function segsOf(s){ const p = s.pts, out = [];
+  if (s.k === "axes") return [[p[3], p[1]], [p[4], p[2]]];
+  for (let k = 1; k < p.length; k++) if (p[k - 1] && p[k]) out.push([p[k - 1], p[k]]);
+  if (s.closed && p.length > 2) out.push([p[p.length - 1], p[0]]);
+  return out; }
+function hitS(s, x, y, tol){ const p = s.pts;
+  if (s.k === "circ") return Math.abs(Math.hypot(x - p[0][0], y - p[0][1]) - Math.hypot(p[1][0] - p[0][0], p[1][1] - p[0][1])) < tol;
+  if (s.k === "dot") return Math.hypot(x - p[0][0], y - p[0][1]) < tol;
+  return segsOf(s).some(([a, b]) => segD(x, y, a, b) < tol); }
 function hitStroke(cx, cy){   // 画面の位置で
   const [x, y] = toW(cx, cy), tol = 9 / view.z;
-  for (let i = strokes.length - 1; i >= 0; i--) { const p = strokes[i].pts;
-    for (let k = 1; k < p.length; k++) if (segD(x, y, p[k - 1], p[k]) < tol) return strokes[i]; }
+  for (let i = strokes.length - 1; i >= 0; i--) if (hitS(strokes[i], x, y, tol)) return strokes[i];
   return null;
 }
 
@@ -272,6 +327,7 @@ function bindItem(m){
     e.preventDefault(); e.stopPropagation();
     if (e.button === 1 || spaceHeld || viewingPrev) return startPan(e, m);
     if (e.button === 2 || e.altKey) return startDraw(e, m);
+    if (e.button === 0 && tool) return toolDown(e, m);
     if (e.button === 0) objGesture(e, m, m);
   }, true);
   m.addEventListener("contextmenu", e => e.preventDefault());
@@ -284,7 +340,7 @@ function setSel(list){
   sel = new Set(list); sel.forEach(o => o.classList && o.classList.add("sel")); redraw();
 }
 function moveSel(dx, dy){
-  sel.forEach(o => { if (o.tagName) { o.style.left = parseFloat(o.style.left) + dx + "px"; o.style.top = parseFloat(o.style.top) + dy + "px"; } else o.pts.forEach(q => { q[0] += dx; q[1] += dy; }); });
+  sel.forEach(o => { if (o.tagName) { o.style.left = parseFloat(o.style.left) + dx + "px"; o.style.top = parseFloat(o.style.top) + dy + "px"; } else { o.pts.forEach(q => { if (q) { q[0] += dx; q[1] += dy; } }); if (o.at) { o.at[0] += dx; o.at[1] += dy; } } });
   redraw();
 }
 function delSel(){ if (!sel.size) return; snap(); sel.forEach(o => { if (o.tagName) o.remove(); else { const i = strokes.indexOf(o); if (i >= 0) strokes.splice(i, 1); } }); setSel([]); saveSoon(); }
@@ -318,9 +374,10 @@ function objGesture(e, obj, cap){   // 式や線を押した:選ぶ → 動か�
 function inRect(o, r){
   const x0 = Math.min(r.x0, r.x1), x1 = Math.max(r.x0, r.x1), y0 = Math.min(r.y0, r.y1), y1 = Math.max(r.y0, r.y1);
   if (o.tagName) { const b = itemRectW(o); return b.x1 > x0 && b.x0 < x1 && b.y1 > y0 && b.y0 < y1; }
-  const p = o.pts, inP = q => q[0] >= x0 && q[0] <= x1 && q[1] >= y0 && q[1] <= y1;
-  if (p.some(inP)) return true;
-  for (let k = 1; k < p.length; k++) for (let t = .1; t < 1; t += .1) if (inP([p[k - 1][0] + (p[k][0] - p[k - 1][0]) * t, p[k - 1][1] + (p[k][1] - p[k - 1][1]) * t])) return true;
+  const inP = q => q[0] >= x0 && q[0] <= x1 && q[1] >= y0 && q[1] <= y1;
+  if (ptsOf(o).some(inP)) return true;
+  const sg = o.k ? segsOf(o) : o.pts.slice(1).map((q, k) => [o.pts[k], q]);
+  for (const [a, b] of sg) for (let t = .1; t < 1; t += .1) if (inP([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t])) return true;
   return false;
 }
 function emptyGesture(e){   // 何もない所:クリック=打つ、ドラッグ=範囲で選ぶ
@@ -354,12 +411,13 @@ cv.addEventListener("pointerdown", e => {
   if (e.button === 1 || spaceHeld || viewingPrev) { e.preventDefault(); return startPan(e, cv); }
   if (e.button === 2 || e.altKey) return startDraw(e, cv);
   if (e.button !== 0) return;
+  if (tool) return toolDown(e, cv);
   const s = hitStroke(e.clientX, e.clientY);
   s ? objGesture(e, s, cv) : emptyGesture(e);
 });
 cv.addEventListener("contextmenu", e => e.preventDefault());
 cv.addEventListener("mousedown", e => { e.preventDefault(); if (document.activeElement && document.activeElement.tagName === "INPUT") { document.activeElement.blur(); focusEd(); } });   // 押しても、キーは打つ欄に届いたまま
-addEventListener("pointermove", e => { hover = { x: e.clientX, y: e.clientY }; }, true);
+addEventListener("pointermove", e => { hover = { x: e.clientX, y: e.clientY }; if (tool && onBoard(e.target)) { const [x, y] = toW(e.clientX, e.clientY); hsnap = snapPt(x, y); if (draft) draft.cur = hsnap.p; redraw(); } }, true);
 addEventListener("keyup", e => { if (e.key === " " && spaceHeld) { spaceHeld = false; cv.classList.remove("pan"); } });
 
 /* ── 戻す・やり直す(板ごとに、まるごと写しを取っておく) ── */
@@ -380,13 +438,202 @@ const onBoard = el => el && (el === cv || (el.tagName === "MATH-FIELD" && world.
 function copySel(){ if (!sel.size) return; clip = { m: [...sel].filter(o => o.tagName).map(ser), s: [...sel].filter(o => !o.tagName).map(s => JSON.parse(JSON.stringify(s))) }; }
 function paste(){
   if (!clip) return;
-  const xs = [...clip.m.map(o => o.x), ...clip.s.flatMap(s => s.pts.map(q => q[0]))], ys = [...clip.m.map(o => o.y), ...clip.s.flatMap(s => s.pts.map(q => q[1]))];
+  const xs = [...clip.m.map(o => o.x), ...clip.s.flatMap(s => ptsOf(s).map(q => q[0]))], ys = [...clip.m.map(o => o.y), ...clip.s.flatMap(s => ptsOf(s).map(q => q[1]))];
   const [hx, hy] = toW(hover.x, hover.y), ok = hover.x >= 0 && onBoard(document.elementFromPoint(hover.x, hover.y));
   const dx = ok ? hx - Math.min(...xs) : 24, dy = ok ? hy - Math.min(...ys) : 24;
   snap(); const out = [];
   clip.m.forEach(o => out.push(item(o.x + dx, o.y + dy, o.v, o.c, o.f)));
-  clip.s.forEach(s => { const t = JSON.parse(JSON.stringify(s)); t.pts.forEach(q => { q[0] += dx; q[1] += dy; }); strokes.push(t); out.push(t); });
+  clip.s.forEach(s => { const t = JSON.parse(JSON.stringify(s)); t.pts.forEach(q => { if (q) { q[0] += dx; q[1] += dy; } }); if (t.at) { t.at[0] += dx; t.at[1] += dy; } strokes.push(t); out.push(t); });
   setSel(out); saveSoon();
+}
+
+/* ── 図形を描く道具 ──
+   線分・多角形:クリックで頂点(近くの点・座標の格子に吸い付く)。頂点を置いた直後に文字キーでその頂点の名前。最初の点で閉じる・同じ点をもう一度か Enter で終わり
+   円:中心から引っぱる(または中心→円周の順にクリック)   座標軸:原点をクリック(引っぱると大きさ)
+   グラフ:座標軸の上をクリックして y = の式を打つ   印:頂点で角の印(押すたび 弧→二重弧→直角→なし)、辺の真ん中で長さの印   点:クリックで点、文字キーで名前 */
+let tool = null, draft = null, hsnap = null, labT = null;
+const HINT = { poly: "クリックで頂点 ・ 文字キーで名前 ・ 最初の点で閉じる ・ Enter で終わり", circ: "中心から引っぱる(中心→円周のクリックでも)", axes: "原点をクリック(引っぱると大きさ)", graph: "座標軸の上をクリックして式を打つ", mark: "頂点で角の印(押すたび変わる)・辺の真ん中で長さの印", dot: "クリックで点 ・ 文字キーで名前" };
+const same = (a, b) => a && b && Math.hypot(a[0] - b[0], a[1] - b[1]) < 1e-6;
+function setTool(t){
+  if (draft && draft.k === "poly") polyEnd(false); draft = null; labT = null; closeGraph();
+  tool = tool === t ? null : t;
+  document.body.classList.toggle("tool", !!tool);
+  document.getElementById("toolhint").textContent = tool ? HINT[tool] : "";
+  document.querySelectorAll("#tools [data-tool]").forEach(b => b.setAttribute("aria-pressed", b.dataset.tool === tool));
+  if (tool) setSel([]); redraw();
+}
+function snapPt(x, y){   // 近くの点 → 座標の格子 の順に吸い付く
+  let best = null, bd = 11 / view.z;
+  const look = q => { if (!q) return; const d = Math.hypot(q[0] - x, q[1] - y); if (d < bd) { bd = d; best = [q[0], q[1]]; } };
+  strokes.forEach(s => { if (s.k === "seg" && s.poly) s.pts.forEach(look); else if (s.k === "circ" || s.k === "dot" || s.k === "axes") look(s.pts[0]); });
+  if (draft && draft.pts) draft.pts.forEach(look);
+  if (best) return { p: best, hit: true };
+  for (const s of strokes) if (s.k === "axes") { const [o, xe, ye, xs, ys] = s.pts, u = s.u;
+    if (x >= xs[0] && x <= xe[0] && y >= ye[1] && y <= ys[1]) { const gx = o[0] + Math.round((x - o[0]) / u) * u, gy = o[1] + Math.round((y - o[1]) / u) * u;
+      if (Math.hypot(gx - x, gy - y) < 7 / view.z) return { p: [gx, gy], hit: true }; } }
+  return { p: [x, y], hit: false };
+}
+function toolDown(e, cap){
+  if (edOn) commit(false); setSel([]);
+  const [wx, wy] = toW(e.clientX, e.clientY), p = snapPt(wx, wy).p;
+  if (tool === "poly") polyClick(p);
+  else if (tool === "dot") { snap(); const d = { k: "dot", c: col, pts: [p] }; strokes.push(d); labT = { p, dir: [.75, -.75] }; redraw(); saveSoon(); }
+  else if (tool === "circ") circDown(e, cap, p);
+  else if (tool === "axes") axesDown(e, cap, p);
+  else if (tool === "graph") graphAt(p, e.clientX, e.clientY);
+  else if (tool === "mark") markAt(wx, wy);
+}
+const LF = () => Math.round(fs * .8);
+function placeLabel(m, p, dir){   // 名前を、点から外側へずらして置く
+  const go = () => { const r = itemRectW(m), w = r.x1 - r.x0, h = r.y1 - r.y0, L = Math.max(w * .5, h * .42) + 3;
+    m.style.left = p[0] + dir[0] * L - w / 2 + "px"; m.style.top = p[1] + dir[1] * L - h / 2 + "px"; };
+  go(); requestAnimationFrame(go);
+}
+function labelKey(k){
+  const T = labT; if (!T) return false;
+  if (k === "Backspace") { if (!T.m) return false; const v = T.m.value.slice(0, -1); if (v) { T.m.value = v; placeLabel(T.m, T.p, T.dir); } else { T.m.remove(); T.m = null; if (draft && T.i != null) draft.labs[T.i] = null; } saveSoon(); return true; }
+  if (!/^[A-Za-z0-9']$/.test(k)) return false;
+  if (!T.m) { T.m = item(0, 0, k, col, LF()); if (draft && T.i != null) draft.labs[T.i] = T.m; } else T.m.value += k;
+  placeLabel(T.m, T.p, T.dir); saveSoon(); return true;
+}
+function polyClick(p){
+  if (!draft || draft.k !== "poly") { snap(); draft = { k: "poly", pts: [p], labs: [], cur: p }; labT = { i: 0, p, dir: [-.7, -.7] }; redraw(); return; }
+  const f = draft.pts[0], l = draft.pts[draft.pts.length - 1];
+  if (draft.pts.length >= 3 && same(p, f)) return polyEnd(true);
+  if (same(p, l)) return polyEnd(false);
+  draft.pts.push(p); labT = { i: draft.pts.length - 1, p, dir: [-.7, -.7] }; redraw();
+}
+function polyEnd(closed){
+  const d = draft; draft = null; labT = null; if (!d) return;
+  if (d.pts.length < 2) { d.labs.forEach(m => m && m.remove()); redraw(); return; }
+  strokes.push({ k: "seg", poly: 1, closed: !!closed, c: col, w: 2.2, pts: d.pts });
+  const n = d.pts.length, c = d.pts.reduce((a, q) => [a[0] + q[0] / n, a[1] + q[1] / n], [0, 0]);
+  d.labs.forEach((m, i) => { if (!m) return; const v = d.pts[i]; let dx = v[0] - c[0], dy = v[1] - c[1];
+    if (n === 2) { const a = d.pts[0], b = d.pts[1]; dx = v === a ? a[0] - b[0] : b[0] - a[0]; dy = v === a ? a[1] - b[1] : b[1] - a[1]; }
+    const L = Math.hypot(dx, dy) || 1; placeLabel(m, v, [dx / L, dy / L]); });
+  redraw(); saveSoon();
+}
+function circDown(e, cap, c){
+  if (draft && draft.k === "circ2") { const cc = draft.c; draft = null; if (!same(cc, c)) { snap(); strokes.push({ k: "circ", c: col, w: 2.2, pts: [cc, c] }); saveSoon(); } redraw(); return; }
+  draft = { k: "circ", c, cur: c };
+  track(cap, e.pointerId, q => { const [x, y] = toW(q.clientX, q.clientY); draft.cur = snapPt(x, y).p; redraw(); }, () => {
+    const d = draft; if (!d) return; const r = Math.hypot(d.cur[0] - c[0], d.cur[1] - c[1]);
+    if (r * view.z < 6) { draft = { k: "circ2", c, cur: c }; redraw(); return; }   // クリックだけ:次のクリックで円周
+    draft = null; snap(); strokes.push({ k: "circ", c: col, w: 2.2, pts: [c, d.cur] }); redraw(); saveSoon(); });
+}
+function makeAxes(o, ex, ey, u){ return { k: "axes", u: u || 40, c: "#26221E", w: 1.6, pts: [o.slice(), [o[0] + ex, o[1]], [o[0], o[1] - ey], [o[0] - ex, o[1]], [o[0], o[1] + ey]] }; }
+function axesDown(e, cap, o){
+  draft = { k: "axes", o, ex: 200, ey: 160 };
+  track(cap, e.pointerId, q => { const [x, y] = toW(q.clientX, q.clientY), ex = Math.abs(x - o[0]), ey = Math.abs(y - o[1]);
+    if (Math.hypot(ex, ey) * view.z > 10) { draft.ex = Math.max(60, ex); draft.ey = Math.max(60, ey); } redraw(); }, () => {
+    const d = draft; draft = null; if (!d) return; snap(); strokes.push(makeAxes(d.o, d.ex, d.ey)); redraw(); saveSoon(); });
+}
+/* グラフ:式(MathLive の ascii-math)を小さな式の木にして、x ごとに値を出す */
+function compileFn(src){
+  let s = String(src || "").replace(/\s+/g, " ").trim().replace(/^(y|f\(x\))\s*=\s*/, "");
+  const T = []; let i = 0;
+  const WORDS = ["sqrt", "sin", "cos", "tan", "log", "ln", "exp", "abs", "pi", "e", "x"];
+  while (i < s.length) { const ch = s[i];
+    if (ch === " ") { i++; continue; }
+    if (/[0-9.]/.test(ch)) { let j = i; while (j < s.length && /[0-9.]/.test(s[j])) j++; T.push({ t: "n", v: parseFloat(s.slice(i, j)) }); i = j; continue; }
+    if (/[a-zA-Z]/.test(ch)) { let j = i; while (j < s.length && /[a-zA-Z]/.test(s[j])) j++; let w = s.slice(i, j);
+      while (w.length) { const m = WORDS.find(k => w.startsWith(k)); if (!m) return null; T.push(["pi", "e", "x"].includes(m) ? { t: "id", v: m } : { t: "f", v: m }); w = w.slice(m.length); } i = j; continue; }
+    if (ch === "π") { T.push({ t: "id", v: "pi" }); i++; continue; }
+    if ("+-*/^()|_".includes(ch)) { T.push({ t: "o", v: ch }); i++; continue; }
+    if (ch === "·" || ch === "×") { T.push({ t: "o", v: "*" }); i++; continue; }
+    return null; }
+  let k = 0, abs = 0; const pk = () => T[k], isO = v => T[k] && T[k].t === "o" && T[k].v === v;
+  const F = { sqrt: Math.sqrt, sin: Math.sin, cos: Math.cos, tan: Math.tan, log: Math.log10, ln: Math.log, exp: Math.exp, abs: Math.abs };
+  function expr(){ let a = term(); while (isO("+") || isO("-")) { const o = T[k++].v, b = term(), A = a; a = o === "+" ? x => A(x) + b(x) : x => A(x) - b(x); } return a; }
+  function startsF(){ const t = pk(); return t && (t.t === "n" || t.t === "id" || t.t === "f" || (t.t === "o" && (t.v === "(" || (t.v === "|" && !abs)))); }
+  function term(){ let a = unary(); for (;;) { if (isO("*") || isO("/")) { const o = T[k++].v, b = unary(), A = a; a = o === "*" ? x => A(x) * b(x) : x => A(x) / b(x); } else if (startsF()) { const b = power(), A = a; a = x => A(x) * b(x); } else return a; } }
+  function unary(){ if (isO("-")) { k++; const a = unary(); return x => -a(x); } if (isO("+")) { k++; return unary(); } return power(); }
+  function power(){ const b = factor(); if (isO("^")) { k++; const e = unary(); return x => Math.pow(b(x), e(x)); } return b; }
+  function chain(){ let a = power(); while (startsF() && !isO("(")) { const b = power(), A = a; a = x => A(x) * b(x); } return a; }
+  function factor(){ const t = T[k++]; if (!t) throw 0;
+    if (t.t === "n") return () => t.v;
+    if (t.t === "id") return t.v === "x" ? x => x : t.v === "pi" ? () => Math.PI : () => Math.E;
+    if (t.t === "f") { let base = null; if (t.v === "log" && isO("_")) { k++; base = factor(); }
+      let arg; if (isO("(")) { k++; arg = expr(); if (!isO(")")) throw 0; k++; } else arg = chain();
+      const fn = F[t.v]; if (base) { const B = base; return x => Math.log(arg(x)) / Math.log(B(x)); } return x => fn(arg(x)); }
+    if (t.v === "(") { const a = expr(); if (!isO(")")) throw 0; k++; return a; }
+    if (t.v === "|") { abs++; const a = expr(); abs--; if (!isO("|")) throw 0; k++; return x => Math.abs(a(x)); }
+    throw 0; }
+  try { const f = expr(); if (k !== T.length) return null; f(1.234); return f; } catch (e) { return null; }
+}
+function plot(ax, f){
+  const [o, xe, ye, xs, ys] = ax.pts, u = ax.u, top = ye[1], bot = ys[1], out = [];
+  let prev = null;
+  const inR = y => y >= top && y <= bot;
+  for (let wx = xs[0]; wx <= xe[0] + .01; wx += .75) {
+    const v = f((wx - o[0]) / u), wy = o[1] - v * u, ok = isFinite(wy);
+    if (ok && prev && Math.abs(wy - prev[1]) > (bot - top) * 1.5) { out.push(null); prev = null; }   // 漸近線などで大きく飛ぶ所は切る
+    if (ok && inR(wy)) { if (prev && !inR(prev[1])) { const b = prev[1] < top ? top : bot; out.push([prev[0] + (wx - prev[0]) * (b - prev[1]) / (wy - prev[1]), b]); } out.push([wx, wy]); }
+    else if (ok && prev && inR(prev[1])) { const b = wy < top ? top : bot; out.push([prev[0] + (wx - prev[0]) * (b - prev[1]) / (wy - prev[1]), b]); out.push(null); }
+    else if (!ok && out.length && out[out.length - 1]) out.push(null);
+    prev = ok ? [wx, wy] : null;
+  }
+  while (out.length && !out[out.length - 1]) out.pop();
+  return out;
+}
+let gAxes = null;
+const GF = () => document.getElementById("gf");
+function graphAt(p, cx, cy){
+  let ax = strokes.filter(s => s.k === "axes").find(s => p[0] >= s.pts[3][0] && p[0] <= s.pts[1][0] && p[1] >= s.pts[2][1] && p[1] <= s.pts[4][1]);
+  if (!ax) { snap(); ax = makeAxes(p, 200, 160); strokes.push(ax); redraw(); saveSoon(); }
+  gAxes = ax; const b = document.getElementById("gbox"); b.classList.add("on");
+  b.style.left = Math.min(innerWidth - 260, Math.max(8, cx - 40)) + "px"; b.style.top = Math.min(innerHeight - 60, cy + 14) + "px";
+  const f = GF(); f.value = ""; if (ED) f.inlineShortcuts = ED.inlineShortcuts; setTimeout(() => f.focus(), 0);
+}
+function closeGraph(){ const b = document.getElementById("gbox"); if (!b.classList.contains("on")) return; b.classList.remove("on"); gAxes = null; focusEd(); }
+function graphGo(){
+  const f = compileFn(GF().getValue("ascii-math")), b = document.getElementById("gbox");
+  if (!f || !gAxes) { b.classList.remove("no"); void b.offsetWidth; b.classList.add("no"); return; }
+  const pts = plot(gAxes, f); if (pts.length < 2) { b.classList.remove("no"); void b.offsetWidth; b.classList.add("no"); return; }
+  snap(); strokes.push({ k: "seg", graph: 1, src: GF().value, c: col, w: 2.4, pts }); closeGraph(); redraw(); saveSoon();
+}
+/* 印:頂点の角(弧・二重弧・直角)と、辺の長さ(1〜3本の線) */
+const unit = (a, b) => { const dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy) || 1; return [dx / L, dy / L]; };
+function markPts(m, v, a, b){
+  if (m === "right") { const ua = unit(v, a), ub = unit(v, b), r = 13; return [[v[0] + ua[0] * r, v[1] + ua[1] * r], [v[0] + (ua[0] + ub[0]) * r, v[1] + (ua[1] + ub[1]) * r], [v[0] + ub[0] * r, v[1] + ub[1] * r]]; }
+  if (m === "arc" || m === "arc2") { const ua = unit(v, a), ub = unit(v, b), t1 = Math.atan2(ua[1], ua[0]); let d = Math.atan2(ub[1], ub[0]) - t1;
+    while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI;
+    const out = []; (m === "arc" ? [18] : [16, 21]).forEach((r, j) => { if (j) out.push(null); for (let i = 0; i <= 18; i++) { const t = t1 + d * i / 18; out.push([v[0] + r * Math.cos(t), v[1] + r * Math.sin(t)]); } }); return out; }
+  const dv = unit(a, b), nv = [-dv[1], dv[0]], cnt = +m.slice(1), out = [];
+  for (let j = 0; j < cnt; j++) { const off = (j - (cnt - 1) / 2) * 5, c = [v[0] + dv[0] * off, v[1] + dv[1] * off]; if (j) out.push(null); out.push([c[0] + nv[0] * 7, c[1] + nv[1] * 7], [c[0] - nv[0] * 7, c[1] - nv[1] * 7]); }
+  return out;
+}
+function cycleMark(kind, at, a, b){
+  const ex = strokes.find(s => s.mark && Math.hypot(s.at[0] - at[0], s.at[1] - at[1]) < 1);
+  const L = kind === "v" ? ["arc", "arc2", "right", null] : ["t1", "t2", "t3", null], nx = ex ? L[L.indexOf(ex.mark) + 1] : L[0];
+  snap(); if (ex) strokes.splice(strokes.indexOf(ex), 1);
+  if (nx) strokes.push({ k: "seg", mark: nx, at: at.slice(), c: col, w: 1.8, pts: markPts(nx, at, a, b) });
+  redraw(); saveSoon();
+}
+function markAt(x, y){
+  const polys = strokes.filter(s => s.k === "seg" && s.poly), vt = 16 / view.z;
+  for (const s of polys) { const n = s.pts.length;
+    for (let i = 0; i < n; i++) { if (!s.closed && (i === 0 || i === n - 1)) continue; const v = s.pts[i];
+      if (Math.hypot(v[0] - x, v[1] - y) < vt) return cycleMark("v", v, s.pts[(i - 1 + n) % n], s.pts[(i + 1) % n]); } }
+  for (const s of polys) for (const [a, b] of segsOf(s)) {
+    const L2 = (b[0] - a[0]) ** 2 + (b[1] - a[1]) ** 2, t = ((x - a[0]) * (b[0] - a[0]) + (y - a[1]) * (b[1] - a[1])) / (L2 || 1);
+    if (t > .2 && t < .8 && segD(x, y, a, b) < 10 / view.z) return cycleMark("s", [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], a, b); }
+}
+function toolKey(k){
+  if (labelKey(k)) return true;
+  if (k === "Backspace" && draft && draft.k === "poly") { if (draft.pts.length > 1) { draft.pts.pop(); const l = draft.labs.splice(draft.pts.length); l.forEach(m => m && m.remove()); labT = { i: draft.pts.length - 1, p: draft.pts[draft.pts.length - 1], dir: [-.7, -.7], m: draft.labs[draft.pts.length - 1] }; } else { draft.labs.forEach(m => m && m.remove()); draft = null; labT = null; } redraw(); return true; }
+  if (k === "Enter" && draft && draft.k === "poly") { polyEnd(false); return true; }
+  if (k === "Escape") { if (draft) { if (draft.k === "poly") polyEnd(false); else draft = null; labT = null; redraw(); } else if (labT) labT = null; else setTool(tool); return true; }
+  return false;
+}
+function drawDraft(){
+  if (!tool) return;
+  const z = view.z;
+  if (hsnap && hsnap.hit) { g.save(); g.strokeStyle = "rgba(201,149,43,.9)"; g.lineWidth = 2 / z; g.beginPath(); g.arc(hsnap.p[0], hsnap.p[1], 7 / z, 0, Math.PI * 2); g.stroke(); g.restore(); }
+  if (!draft) return;
+  if (draft.k === "poly") { drawShape({ k: "seg", c: col, w: 2.2, pts: [...draft.pts, draft.cur] }, true); drawShape({ k: "seg", c: col, w: 2.2, pts: draft.pts }); }
+  if (draft.k === "circ" || draft.k === "circ2") drawShape({ k: "circ", c: col, w: 2.2, pts: [draft.c, draft.cur] }, true);
+  if (draft.k === "axes") drawShape(makeAxes(draft.o, draft.ex, draft.ey), true);
 }
 
 /* ── キーの割り当て ── */
@@ -529,6 +776,7 @@ function boardKey(e, inEd){
   const mod = e.ctrlKey || e.metaKey, k = e.key, lk = k.toLowerCase();
   const stop = () => { e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation(); };
   if (viewingPrev) { if (!mod) stop(); if (k === "Escape") togglePrev(); return; }
+  if (tool && !mod && toolKey(k)) { stop(); return; }
   if (EMBED && !sel.size && !mod && (k.startsWith("Arrow") || k === "Escape")) { stop(); toHost(k === "Escape" ? { t: "pen-esc" } : { t: "pen-key", k, rep: e.repeat }); return; }   // 何も選んでいなければ、学習の操作へ
   if (mod && lk === "z") { stop(); e.shiftKey ? redo() : undo(); return; }
   if (mod && lk === "y") { stop(); redo(); return; }
@@ -574,7 +822,7 @@ addEventListener("keydown", e => {
   if (rec || e.isComposing) return;
   const path = e.composedPath();
   if (path.includes(ED)) return;   // 欄が自分で受け取る
-  if (path.some(n => n.id === "side" || n.id === "boards") || (e.target && e.target.tagName === "INPUT")) return;
+  if (path.some(n => n.id === "side" || n.id === "boards" || n.id === "gbox") || (e.target && e.target.tagName === "INPUT")) return;
   if (edOn) fwd(e); else boardKey(e, false);
 });
 addEventListener("focus", () => setTimeout(() => { const a = document.activeElement; if (!a || a === document.body) focusEd(); }, 0));
@@ -736,10 +984,21 @@ document.getElementById("zo").onclick = () => zoomAt(W / 2, H / 2, view.z / 1.25
 document.getElementById("zp").onclick = () => zoomAt(W / 2, H / 2, 1);
 document.getElementById("zf").onclick = fitAll;
 document.getElementById("pvb").onclick = togglePrev;
+document.getElementById("shp").onclick = e => { const t = document.getElementById("tools"), on = !t.classList.contains("on"); t.classList.toggle("on", on); e.currentTarget.setAttribute("aria-pressed", on); if (!on && tool) setTool(tool); else if (on && !tool) setTool("poly"); };
+document.querySelectorAll("#tools [data-tool]").forEach(b => { b.addEventListener("pointerdown", e => e.preventDefault()); b.onclick = () => setTool(b.dataset.tool); });
+GF().addEventListener("keydown", e => {   // グラフの式の欄でも、; で累乗・/ で分数・Space で次へ などは同じ
+  if (e.isComposing) return;
+  if (e.key === "Enter") { e.preventDefault(); e.stopPropagation(); graphGo(); return; }
+  if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); closeGraph(); return; }
+  const c = comboOf(e), act = c && keyMap[c];
+  if (!act || !["next", "prev", "pow", "sub", "sq", "frac", "sqrt", "paren", "abs"].includes(act)) return;
+  e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation();
+  const keep = ED; ED = GF(); try { DO[act](); } finally { ED = keep; }
+}, true);
 
 /* ── この端末に残す ── */
 let saveT = 0;
-const pack = b => ({ s: (b.s || []).slice(-250).map(x => ({ ...x, pts: x.pts.slice(0, 500).map(q => [Math.round(q[0] * 10) / 10, Math.round(q[1] * 10) / 10]) })), m: b.m || [], v: b.v });
+const pack = b => ({ s: (b.s || []).slice(-250).map(x => ({ ...x, pts: x.pts.slice(0, x.k ? 1500 : 500).map(q => q && [Math.round(q[0] * 10) / 10, Math.round(q[1] * 10) / 10]) })), m: b.m || [], v: b.v });
 function saveNow(){
   if (EMBED) { if (viewingPrev || !cardId) return; const b = boards[0]; toHost({ t: "pen-data", cid: cardId, data: (b.s.length || b.m.length) ? pack(b) : null }); return; }
   try { localStorage.setItem(KEY, JSON.stringify({ cur, boards })); } catch (e) {}
@@ -777,7 +1036,7 @@ function load(){
   show(first.id);
 }
 addEventListener("resize", size);
-window.addEventListener("load", () => { size(); if (window.MathfieldElement) { MathfieldElement.fontsDirectory = "https://cdn.jsdelivr.net/npm/mathlive@0.111.4/fonts/"; MathfieldElement.soundsDirectory = null; MathfieldElement.keypressSound = null; MathfieldElement.plonkSound = null; makeEd(); load(); focusEd(); } else document.getElementById("hint").textContent = "数式の部品が読み込めませんでした。読み込み直してください"; });
+window.addEventListener("load", () => { size(); if (window.MathfieldElement) { MathfieldElement.fontsDirectory = "https://cdn.jsdelivr.net/npm/mathlive@0.111.4/fonts/"; MathfieldElement.soundsDirectory = null; MathfieldElement.keypressSound = null; MathfieldElement.plonkSound = null; makeEd(); GF().mathVirtualKeyboardPolicy = "manual"; load(); focusEd(); } else document.getElementById("hint").textContent = "数式の部品が読み込めませんでした。読み込み直してください"; });
 window.__kb = { strokes, get sel(){ return sel; }, get ED(){ return ED; }, items, cfg, get view(){ return view; }, get boards(){ return boards; }, get cur(){ return cur; } };
 </script>
 </body>
