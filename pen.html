@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
-<title>書き板(試し9)</title>
+<title>書き板(試し10)</title>
 <script defer src="https://cdn.jsdelivr.net/npm/mathlive@0.111.4/mathlive.min.js"></script>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/mathlive@0.111.4/mathlive-fonts.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/mathlive@0.111.4/mathlive-static.css">
@@ -760,10 +760,12 @@ function togglePrev(){   // 前回このカードで書いた板書を、見る�
   else { viewingPrev = false; restore(stash.st); view = stash.v; stash = null; }
   applyView(); document.body.classList.toggle("prev", viewingPrev); document.getElementById("pvb").setAttribute("aria-pressed", viewingPrev);
 }
+if (EMBED) { document.addEventListener("pointerenter", () => toHost({ t: "pen-hover", on: true })); document.addEventListener("pointerleave", () => toHost({ t: "pen-hover", on: false })); addEventListener("pointermove", () => { if (!document.__hv) { document.__hv = 1; toHost({ t: "pen-hover", on: true }); setTimeout(() => document.__hv = 0, 400); } }, { passive: true }); }   // マウスが板の上にあることを Anki2 に知らせる(拡大を書き板に回してもらう)
 if (EMBED) addEventListener("message", e => {
   if (e.origin !== location.origin || !e.data) return; const m = e.data;
   if (m.t === "pen-card") setCard(m.cid, m.data, m.prev);
   else if (m.t === "pen-focus") focusEd();
+  else if (m.t === "pen-zoom") { if (m.k === 0) fitAll(); else if (m.f) zoomAt(m.x == null ? W / 2 : m.x, m.y == null ? H / 2 : m.y, view.z * m.f); else zoomAt(W / 2, H / 2, view.z * (m.k > 0 ? 1.25 : 0.8)); }
   else if (m.t === "pen-clear") { if (viewingPrev) togglePrev(); if (edOn) commit(false); if (!strokes.length && !items().length) return; snap(); strokes.length = 0; items().forEach(x => x.remove()); setSel([]); saveSoon(); }
 });
 function load(){
