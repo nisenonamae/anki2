@@ -1745,7 +1745,7 @@ A2.fixFromRecord = async items => { const fix = []; items.forEach(({ c, r }) => 
     fix.push(x); }); if (fix.length) await A2.save("cards", fix); return fix.length; };
 /* 記録が正:カードの状態が復習の記録と食い違っていたら、記録どおりに直す(全部の端末で自動に) */
 A2.healFromRecords = async () => { const au = A2.audit(); if (!au.bad.length) return 0; return await A2.fixFromRecord(au.bad); };
-A2.VER = "r6.70";
+A2.VER = "r6.71";
 window.A2 = A2;
 
 </script>
@@ -1753,7 +1753,7 @@ window.A2 = A2;
 /* ── app.js ── */
 /* Anki2 r1 — 画面。データは core.js の A2.S にある */
 "use strict";
-const APP_VERSION = "r6.70"; window.APP_VER_APP = APP_VERSION;
+const APP_VERSION = "r6.71"; window.APP_VER_APP = APP_VERSION;
 const $ = id => document.getElementById(id), esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const CATS0 = [ { id: "study", name: "学習系" }, { id: "regime", name: "体制系" }, { id: "culture", name: "教養系" } ];
 // r6.66 分類は自由に足す・名前を変える・並べ替える・消せる(cfg "cats" に入れて同期する)
@@ -4943,7 +4943,7 @@ if (document.readyState === "complete") boot1(); else { document.addEventListene
 /* ── exercise.js ── */
 /* Anki2 演習 — 材料(問題集・ばらの問題)・解法の地図・結果・画面いっぱいの演習。データは分野ごとに A2.S.exsub */
 "use strict";
-window.APP_VER_EX = "r6.70";
+window.APP_VER_EX = "r6.71";
 const EXK = [ ["常に", "常に意識", "読んでいるあいだ、ずっと意識すること"], ["もし", "もし〜なら", "何かに出会ったら、こうする"], ["型", "問題の型", "この型の問題が出たら、こう解く"], ["手順", "手順", "この順番で進める"] ];
 let EXV = { fview: "flow", fopen: [], flink: null, fsx: {}, sub: null, tab: "材料", area: null, kind: "常に", mat: null, run: null, mopen: {}, mstep: {}, adding: false };
 /* r5.17 お試し:EXV.trial = { sid, doc(写し), subj?, ent? } のあいだは、その分野の記録を写しに向ける。写しは保存しない */
@@ -6966,12 +6966,12 @@ document.addEventListener("input", e => { const t = e.target; if (!V.sheet) retu
    ・変わった分のファイルがたまったら、どれかの端末が全体のファイル(sync/notes/… など)にまとめ直し、古いものを片づける
    ・記録は1件ずつ見比べて、新しいほうを残す。消した印も伝える。復習の記録は足すだけ */
 "use strict";
-window.APP_VER_SYNC = "r6.70";
+window.APP_VER_SYNC = "r6.71";
 const SYNC = { busy: false, err: "", last: 0, timer: null, note: "", again: false, p: null };
 const STORES_SYNC = ["notetypes", "decks", "subjects", "stages", "notes", "cards", "revlog", "exsub", "memos", "wh", "cfg"];   // 先に入れ物(ノートタイプ・デッキ)、次にノート、それからカードと記録
 const conn = () => A2.S.meta.conn || null;
 const devId = () => A2.S.meta.deviceId || (A2.S.meta.deviceId = "d" + A2.uid());
-const gh = (c, path, opt) => fetch("https://api.github.com/repos/" + encodeURIComponent(c.owner) + "/" + encodeURIComponent(c.repo) + path, Object.assign({ cache: "no-store" }, opt || {}, { headers: Object.assign({ Authorization: "Bearer " + c.token, Accept: "application/vnd.github+json" }, (opt && opt.body) ? { "Content-Type": "application/json" } : {}) }));
+const gh = (c, path, opt) => fetch("https://api.github.com/repos/" + encodeURIComponent(c.owner) + "/" + encodeURIComponent(c.repo) + path, Object.assign({ cache: "no-store" }, opt || {}, { headers: Object.assign({ Authorization: "Bearer " + c.token, Accept: (opt && opt.accept) || "application/vnd.github+json" }, (opt && opt.body) ? { "Content-Type": "application/json" } : {}) }));
 const ghJ = async (c, path, opt, okMissing) => { const r = await gh(c, path, opt); if (okMissing && (r.status === 404 || r.status === 409)) return null; if (!r.ok) { const e = new Error("GitHub が " + r.status + " を返した"); e.status = r.status; throw e; } return r.json(); };
 const base = c => (c.base || "roadmap/apps/anki2").replace(/\/+$/, "");
 const enc = p => p.split("/").map(encodeURIComponent).join("/");
@@ -6982,13 +6982,23 @@ async function gitSha(text){ const body = new TextEncoder().encode(text), head =
   return [...new Uint8Array(await crypto.subtle.digest("SHA-1", all))].map(b => b.toString(16).padStart(2, "0")).join(""); }
 /* 置き場所の今のようす:いちばん新しい記録(コミット)と、sync の下の全部のファイルの名前(sha) */
 async function remoteHead(c){ const ref = await ghJ(c, "/git/ref/heads/" + enc(c.branch || "main")); return ref.object.sha; }
-async function remoteState(c, head){ head = head || await remoteHead(c);
-  const dir = await ghJ(c, "/contents/" + enc(base(c)) + "?ref=" + encodeURIComponent(head), null, true); const files = {};
-  const syncDir = Array.isArray(dir) ? dir.find(x => x.name === "sync" && x.type === "dir") : null;
-  if (syncDir) { const t = await ghJ(c, "/git/trees/" + syncDir.sha + "?recursive=1"); (t.tree || []).forEach(x => { if (x.type === "blob") files[x.path] = x.sha; }); }
-  const commit = await ghJ(c, "/git/commits/" + head); return { head, tree: commit.tree.sha, files }; }
-async function readBlob(c, sha){ const j = await ghJ(c, "/git/blobs/" + sha); const t = new TextDecoder().decode(b64u8(j.content)); let o; try { o = JSON.parse(t); } catch (e) { o = null; }
-  if (!o || typeof o !== "object") throw new Error("置き場所のファイルが読めない(壊れているかもしれないので、上書きせずに止めた)"); return o; }
+async function remoteState(c, head){ head = head || await remoteHead(c); const files = {};
+  const [t, commit] = await Promise.all([ghJ(c, "/git/trees/" + head + ":" + enc(base(c) + "/sync") + "?recursive=1", null, true), ghJ(c, "/git/commits/" + head)]);   // r6.71:一覧とコミットを同時に聞く(前は3回続けて聞いていた)
+  if (t) (t.tree || []).forEach(x => { if (x.type === "blob") files[x.path] = x.sha; });
+  return { head, tree: commit.tree.sha, files }; }
+/* r6.71 読んだファイルの控え:Git のファイルは名前(sha)が同じなら中身も同じなので、一度読んだもの・自分が送ったものは二度と取りに行かない */
+const BLOBC = "a2-blobs", blobKey = sha => location.origin + "/__a2blob/" + sha;
+async function bcGet(sha){ try { if (!window.caches) return null; const r = await (await caches.open(BLOBC)).match(blobKey(sha)); return r ? await r.text() : null; } catch (e) { return null; } }
+async function bcPut(sha, text){ try { if (window.caches && sha) await (await caches.open(BLOBC)).put(blobKey(sha), new Response(text, { headers: { "Content-Type": "application/json" } })); } catch (e) {} }
+async function bcPrune(keep){ try { if (!window.caches) return; const ca = await caches.open(BLOBC), ks = await ca.keys(); if (ks.length < 50) return; const K = new Set(Object.values(keep)); await Promise.all(ks.filter(r => !K.has(r.url.split("/").pop())).map(r => ca.delete(r))); } catch (e) {} }
+SYNC.stat = { net: 0, hit: 0 };
+async function readBlob(c, sha){ let t = await bcGet(sha), o = null;
+  if (t != null) { try { o = JSON.parse(t); } catch (e) { o = null; } if (o && typeof o === "object") { SYNC.stat.hit++; return o; } }
+  const r = await gh(c, "/git/blobs/" + sha, { accept: "application/vnd.github.raw+json" });   // 中身そのまま(base64 にしない分、軽い)
+  if (!r.ok) { const e = new Error("GitHub が " + r.status + " を返した"); e.status = r.status; throw e; }
+  t = await r.text(); SYNC.stat.net++; try { o = JSON.parse(t); } catch (e) { o = null; }
+  if (!o || typeof o !== "object") throw new Error("置き場所のファイルが読めない(壊れているかもしれないので、上書きせずに止めた)");
+  bcPut(sha, t); return o; }
 /* 全部を見比べてそろえる:置き場所の全部と、この端末の全部を1件ずつ比べる。
    置き場所のほうが新しい・置き場所にだけある → 受け取る(この端末で後から消したものは受け取らない)
    この端末のほうが新しい・この端末にだけある → 送る(置き場所で後から消されたものは送らない)
@@ -7049,7 +7059,7 @@ function syncNow(){ if (!conn() || !conn().token) return Promise.resolve(0); if 
   const run = async () => { let n = 0; do { SYNC.again = false; n += await syncOnce(); } while (SYNC.again && !SYNC.err); if (!SYNC.err) setTimeout(() => { autoRecon().catch(() => {}).then(() => publishStatus(false)).catch(() => {}); }, 500); return n; };
   SYNC.busy = true; SYNC.p = (navigator.locks && navigator.locks.request) ? navigator.locks.request("anki2-sync", run) : run(); return SYNC.p; }
 function missingCount(){ let n = 0; for (const st of STORES_SYNC) { const m = RK()[st] || {}; for (const x of A2.S[st].values()) if (!(m[x.id] >= (x.mod || 0))) { n++; if (n > 0) return n; } } return n; }
-async function syncOnce(){ const c = conn(); SYNC.busy = true; SYNC.err = ""; if (!c) { SYNC.busy = false; return 0; } let changed = 0; SYNC.prevs = []; SYNC.sum = { add: 0, up: 0, held: 0, sent: 0 };
+async function syncOnce(){ const c = conn(); SYNC.busy = true; SYNC.err = ""; if (!c) { SYNC.busy = false; return 0; } let changed = 0; SYNC.prevs = []; SYNC.sum = { add: 0, up: 0, held: 0, sent: 0 }; const T0 = Date.now(); SYNC.stat = { net: 0, hit: 0 };
   try { const M = A2.S.meta; M.baseSha = M.baseSha || {}; M.applied = M.applied || {};
     /* しっかり確かめる:置き場所の中身を全部読み直して、置き場所にあるもの(rk)を作り直す。ボタンを押したとき(1日1回まで)と、この版にしてはじめての同期 */
     const full = !M.rkReady || (SYNC.wantFull && Date.now() - (M.lastFull || 0) > 20 * 3600e3) || SYNC.forceFull; SYNC.wantFull = false; SYNC.forceFull = false;
@@ -7060,7 +7070,7 @@ async function syncOnce(){ const c = conn(); SYNC.busy = true; SYNC.err = ""; if
     for (let attempt = 0; attempt < 5; attempt++) {
       SYNC.note = "置き場所を確かめている"; paintSync(); const head = await remoteHead(c);
       if (head === M.lastHead && !A2.pendingCount() && !(M.mediaUp || []).length && !(M.rkReady && missingCount())) break;   // どこも変わっていない(問い合わせは1回だけ)
-      const rs = await remoteState(c, head);
+      const rs = await remoteState(c, head); bcPrune(rs.files);
       /* 1. 受け取る:まとめ直したファイルのうち変わったもの、まだ読んでいない変更のファイル */
       if (rs.head !== M.lastHead) { const rank = p => { const st = storeOfShard(p.replace(/\.json$/, "")); const i = STORES_SYNC.indexOf(st); return i < 0 ? 9 : i; };
         const shards = Object.keys(rs.files).filter(p => !p.startsWith("changes/") && rs.files[p] !== M.baseSha[p.replace(/\.json$/, "")]).sort((a, b) => rank(a) - rank(b));
@@ -7086,19 +7096,28 @@ async function syncOnce(){ const c = conn(); SYNC.busy = true; SYNC.err = ""; if
         entries.push({ path: B + "changes/" + devId() + "/" + Date.now() + ".json", mode: "100644", type: "blob", content: JSON.stringify({ v: 1, dev: devId(), recs, del }) }); }
       for (const name of media) { const m = await A2.getOne("media", name); if (!m) continue; SYNC.note = "画像・音声を送っている"; paintSync(); const bl = await ghJ(c, "/git/blobs", { method: "POST", body: JSON.stringify({ content: u8b64(new Uint8Array(await m.blob.arrayBuffer())), encoding: "base64" }) }); entries.push({ path: base(c) + "/media/" + name, mode: "100644", type: "blob", sha: bl.sha }); }
       if (!entries.length) { M.lastHead = rs.head; Object.entries(pend).forEach(([st, ids]) => ids.forEach(id => { if (A2.pending[st]) A2.pending[st].delete(id); })); break; }
-      SYNC.note = "送っている"; paintSync(); const sha = await commitFiles(c, rs, entries, "Anki2 同期" + (compact ? "(まとめ直し)" : "") + " " + devId());
-      if (!sha) { SYNC.note = "ほかの端末と重なったので、読み直す"; paintSync(); continue; }
+      SYNC.note = "送っている"; paintSync(); let sha = null, raced = false;
+      if (!compact && entries.length === 1 && entries[0].content != null) {   // r6.71 ふだん(変更のファイル1つ):1回の問い合わせで書く(前は3回)
+        const e0 = entries[0], r = await gh(c, "/contents/" + enc(e0.path), { method: "PUT", body: JSON.stringify({ message: "Anki2 同期 " + devId(), content: u8b64(new TextEncoder().encode(e0.content)), branch: c.branch || "main" }) });
+        if (r.status === 409 || r.status === 422) { SYNC.note = "ほかの端末と重なったので、読み直す"; paintSync(); continue; }
+        if (!r.ok) { const e = new Error("GitHub が " + r.status + " を返した"); e.status = r.status; throw e; }
+        const j = await r.json(); sha = j.commit.sha; bcPut(j.content && j.content.sha, e0.content);
+        raced = ((j.commit.parents || [])[0] || {}).sha !== rs.head;   // 読んだあとに、ほかの端末が書いていた → その分をすぐ読みに行く
+      } else {
+        sha = await commitFiles(c, rs, entries, "Anki2 同期" + (compact ? "(まとめ直し)" : "") + " " + devId());
+        if (!sha) { SYNC.note = "ほかの端末と重なったので、読み直す"; paintSync(); continue; }
+        for (const e of entries) if (e.content != null) bcPut(await gitSha(e.content), e.content); }
       /* 送れた:送った分だけ「送っていない」から外す(送っているあいだの新しい変更は残る) */
       Object.entries(pend).forEach(([st, ids]) => ids.forEach(id => { if (A2.pending[st]) A2.pending[st].delete(id); const x = A2.S[st].get(id); if (x) rkSee(st, id, x.mod); }));
       if (compact) STORES_SYNC.forEach(st => { for (const x of A2.S[st].values()) rkSee(st, x.id, x.mod); });
       M.mediaUp = (M.mediaUp || []).filter(n => !media.includes(n));
       SYNC.sum.sent += pn; if (compact) { M.baseSha = newBase; M.applied = {}; } else entries.filter(e => e.path.includes("/changes/")).forEach(e => { M.applied[e.path.slice(B.length)] = 1; });
-      M.lastHead = sha; break; }
+      M.lastHead = raced ? rs.head : sha; if (raced) SYNC.again = true; break; }
     await A2.put("meta", [{ k: "pending", v: Object.fromEntries(Object.entries(A2.pending).map(([k, v]) => [k, [...v]])) }]);
     const tombs = A2.S.meta.tombs || {}, old = Date.now() - 90 * 86400e3; Object.values(tombs).forEach(t => Object.keys(t).forEach(id => { if (t[id].mod < old) delete t[id]; }));
     if (full) { M.rkReady = true; M.lastFull = Date.now(); }
     if (SYNC.prevs.length) M.lastPrev = { at: Date.now(), items: SYNC.prevs.slice(-5000) };
-    M.lastSum = Object.assign({ at: Date.now() }, SYNC.sum, { held: (M.held || []).length });
+    M.lastSum = Object.assign({ at: Date.now() }, SYNC.sum, { held: (M.held || []).length, ms: Date.now() - T0, net: SYNC.stat.net, hit: SYNC.stat.hit });
     for (const k of ["tombs", "baseSha", "applied", "lastHead", "mediaUp", "deviceId", "rk", "rkReady", "lastFull", "held", "lastPrev", "lastSum", "skipT"]) await A2.setMeta(k, A2.S.meta[k]);
     try { const h = await A2.healFromRecords(); if (h) { toast("復習の記録と食い違っていた " + h + "枚を、記録どおりに直した"); SYNC.again = true; } } catch (e) { console.error(e); if (typeof logErr === "function") logErr("記録どおりに直す:" + (e.message || e)); }
     try { const back = await A2.repairStudied(); if (back) { toast("片づけで消してしまった、最近学習したカード " + back + "枚を戻した"); SYNC.again = true; if (!V.rv && !V.sheet) render(); } } catch (e) { console.error(e); if (typeof logErr === "function") logErr("同期のあとの片づけ:" + (e.message || e)); }
@@ -7117,10 +7136,11 @@ function schedule(){ if (!conn()) return; clearTimeout(SYNC.timer); SYNC.timer =
 A2.onDirty = () => { paintSync(); schedule(); };
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden" && A2.pendingCount()) syncNow(); if (document.visibilityState === "visible") syncNow(); });
 window.addEventListener("online", () => syncNow());
+setInterval(() => { if (document.visibilityState === "visible" && navigator.onLine !== false && conn() && conn().token && !SYNC.busy) syncNow(); }, 90000);   // r6.71 ほかの端末の変更が、開いたままでも届く
 function syncBadge(){ const c = conn(); if (!c) return `<button class="hdbtn" data-more="sync">同期なし</button>`; const n = A2.pendingCount() + (A2.S.meta.mediaUp || []).length;
   return `<button class="hdbtn sync${SYNC.err ? " err" : n ? " wait" : ""}" data-more="sync" id="syncb">${SYNC.busy ? "同期中" : SYNC.err ? "同期できない" : n ? "未送信 " + n : "同期済み"}</button>`; }
 function paintSync(){ const b = $("syncb"); if (b) b.outerHTML = syncBadge(); const s = $("syncst"); if (s) s.innerHTML = syncStatus(); }
-function syncStatus(){ const c = conn(), last = SYNC.last || A2.S.meta.lastSync; return c ? `${SYNC.busy ? esc(SYNC.note || "同期中") : SYNC.err ? '<b style="color:var(--shu)">同期できなかった:' + esc(SYNC.err) + "</b>" : "最後の同期:" + (last ? new Date(last).toLocaleString("ja-JP") : "まだ")}・未送信 ${A2.pendingCount()}${(A2.S.meta.mediaUp || []).length ? "・送っていない画像と音声 " + A2.S.meta.mediaUp.length : ""}` : "つないでいない"; }
+function syncStatus(){ const c = conn(), last = SYNC.last || A2.S.meta.lastSync; return c ? `${SYNC.busy ? esc(SYNC.note || "同期中") : SYNC.err ? '<b style="color:var(--shu)">同期できなかった:' + esc(SYNC.err) + "</b>" : "最後の同期:" + (last ? new Date(last).toLocaleString("ja-JP") : "まだ") + ((A2.S.meta.lastSum || {}).ms != null ? "(" + (A2.S.meta.lastSum.ms / 1000).toFixed(1) + "秒)" : "")}・未送信 ${A2.pendingCount()}${(A2.S.meta.mediaUp || []).length ? "・送っていない画像と音声 " + A2.S.meta.mediaUp.length : ""}` : "つないでいない"; }
 function syncSheet(){ const c = conn() || { owner: "nisenonamae", repo: "notion-daily", branch: "main", base: "roadmap/apps/anki2", token: "" }; const f = (id, l, v, ph, type) => `<div class="f"><label>${l}</label><input id="${id}" type="${type || "text"}" value="${esc(v || "")}" placeholder="${esc(ph || "")}" style="width:100%;padding:.4rem .5rem;border:1px solid var(--rule);border-radius:3px" autocomplete="off"></div>`;
   return `<h3>同期</h3><p class="note" style="margin-top:0">notion-daily に置いて、スマホ・Chromebook・Mac で同じデータを使う。ほかのアプリと同じトークンでよい(端末ごとに1回入れる)。</p><div class="note" id="syncst">${syncStatus()}</div>${typeof skippedHtml === "function" ? skippedHtml() : ""}
     ${f("sy-o", "持ち主(GitHubの名前)", c.owner)}${f("sy-r", "リポジトリ", c.repo)}${f("sy-b", "ブランチ", c.branch)}${f("sy-p", "置き場所", c.base)}${f("sy-t", "トークン", c.token, "github_pat_… / ghp_…", "password")}
