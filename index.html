@@ -1745,7 +1745,7 @@ A2.fixFromRecord = async items => { const fix = []; items.forEach(({ c, r }) => 
     fix.push(x); }); if (fix.length) await A2.save("cards", fix); return fix.length; };
 /* 記録が正:カードの状態が復習の記録と食い違っていたら、記録どおりに直す(全部の端末で自動に) */
 A2.healFromRecords = async () => { const au = A2.audit(); if (!au.bad.length) return 0; return await A2.fixFromRecord(au.bad); };
-A2.VER = "r6.71";
+A2.VER = "r6.72";
 window.A2 = A2;
 
 </script>
@@ -1753,7 +1753,7 @@ window.A2 = A2;
 /* ── app.js ── */
 /* Anki2 r1 — 画面。データは core.js の A2.S にある */
 "use strict";
-const APP_VERSION = "r6.71"; window.APP_VER_APP = APP_VERSION;
+const APP_VERSION = "r6.72"; window.APP_VER_APP = APP_VERSION;
 const $ = id => document.getElementById(id), esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const CATS0 = [ { id: "study", name: "学習系" }, { id: "regime", name: "体制系" }, { id: "culture", name: "教養系" } ];
 // r6.66 分類は自由に足す・名前を変える・並べ替える・消せる(cfg "cats" に入れて同期する)
@@ -4943,7 +4943,7 @@ if (document.readyState === "complete") boot1(); else { document.addEventListene
 /* ── exercise.js ── */
 /* Anki2 演習 — 材料(問題集・ばらの問題)・解法の地図・結果・画面いっぱいの演習。データは分野ごとに A2.S.exsub */
 "use strict";
-window.APP_VER_EX = "r6.71";
+window.APP_VER_EX = "r6.72";
 const EXK = [ ["常に", "常に意識", "読んでいるあいだ、ずっと意識すること"], ["もし", "もし〜なら", "何かに出会ったら、こうする"], ["型", "問題の型", "この型の問題が出たら、こう解く"], ["手順", "手順", "この順番で進める"] ];
 let EXV = { fview: "flow", fopen: [], flink: null, fsx: {}, sub: null, tab: "材料", area: null, kind: "常に", mat: null, run: null, mopen: {}, mstep: {}, adding: false };
 /* r5.17 お試し:EXV.trial = { sid, doc(写し), subj?, ent? } のあいだは、その分野の記録を写しに向ける。写しは保存しない */
@@ -6966,7 +6966,7 @@ document.addEventListener("input", e => { const t = e.target; if (!V.sheet) retu
    ・変わった分のファイルがたまったら、どれかの端末が全体のファイル(sync/notes/… など)にまとめ直し、古いものを片づける
    ・記録は1件ずつ見比べて、新しいほうを残す。消した印も伝える。復習の記録は足すだけ */
 "use strict";
-window.APP_VER_SYNC = "r6.71";
+window.APP_VER_SYNC = "r6.72";
 const SYNC = { busy: false, err: "", last: 0, timer: null, note: "", again: false, p: null };
 const STORES_SYNC = ["notetypes", "decks", "subjects", "stages", "notes", "cards", "revlog", "exsub", "memos", "wh", "cfg"];   // 先に入れ物(ノートタイプ・デッキ)、次にノート、それからカードと記録
 const conn = () => A2.S.meta.conn || null;
@@ -7143,13 +7143,14 @@ function paintSync(){ const b = $("syncb"); if (b) b.outerHTML = syncBadge(); co
 function syncStatus(){ const c = conn(), last = SYNC.last || A2.S.meta.lastSync; return c ? `${SYNC.busy ? esc(SYNC.note || "同期中") : SYNC.err ? '<b style="color:var(--shu)">同期できなかった:' + esc(SYNC.err) + "</b>" : "最後の同期:" + (last ? new Date(last).toLocaleString("ja-JP") : "まだ") + ((A2.S.meta.lastSum || {}).ms != null ? "(" + (A2.S.meta.lastSum.ms / 1000).toFixed(1) + "秒)" : "")}・未送信 ${A2.pendingCount()}${(A2.S.meta.mediaUp || []).length ? "・送っていない画像と音声 " + A2.S.meta.mediaUp.length : ""}` : "つないでいない"; }
 function syncSheet(){ const c = conn() || { owner: "nisenonamae", repo: "notion-daily", branch: "main", base: "roadmap/apps/anki2", token: "" }; const f = (id, l, v, ph, type) => `<div class="f"><label>${l}</label><input id="${id}" type="${type || "text"}" value="${esc(v || "")}" placeholder="${esc(ph || "")}" style="width:100%;padding:.4rem .5rem;border:1px solid var(--rule);border-radius:3px" autocomplete="off"></div>`;
   return `<h3>同期</h3><p class="note" style="margin-top:0">notion-daily に置いて、スマホ・Chromebook・Mac で同じデータを使う。ほかのアプリと同じトークンでよい(端末ごとに1回入れる)。</p><div class="note" id="syncst">${syncStatus()}</div>${typeof skippedHtml === "function" ? skippedHtml() : ""}
-    ${f("sy-o", "持ち主(GitHubの名前)", c.owner)}${f("sy-r", "リポジトリ", c.repo)}${f("sy-b", "ブランチ", c.branch)}${f("sy-p", "置き場所", c.base)}${f("sy-t", "トークン", c.token, "github_pat_… / ghp_…", "password")}
+    ${f("sy-o", "持ち主(GitHubの名前)", c.owner)}${f("sy-r", "リポジトリ", c.repo)}${f("sy-b", "ブランチ", c.branch)}${f("sy-p", "置き場所", c.base)}${f("sy-t", "トークン", c.token, "github_pat_… / ghp_…", "password")}${c.token ? '<div class="row" style="margin-top:-.2rem"><button class="btn ghost sm" data-tokcopy>トークンをコピー</button></div>' : ""}
     <div class="row"><button class="btn" data-syncsave>${conn() ? "保存して同期" : "つないで同期"}</button>${conn() ? '<button class="btn ghost sm" data-syncnow>今すぐ同期(しっかり確かめる)</button><button class="linkx" data-syncoff style="color:var(--shu);margin-left:auto">つなぐのをやめる</button>' : ""}</div>
     <p class="note">ふだんは変わった分だけを送るので、カードが多くても軽い。はじめての端末だけは、全体を受け取るのに少し時間がかかる。</p>
     ${conn() ? `<h2>前の同期</h2><div class="note">${(() => { const x = A2.S.meta.lastSum; return x ? new Date(x.at).toLocaleString("ja-JP") + "・受け取った 追加" + x.add + "・更新" + x.up + "/送った " + (x.sent || 0) + "" : "まだ"; })()}</div>
       ${(A2.S.meta.lastPrev || {}).items && A2.S.meta.lastPrev.items.length ? `<div style="margin-top:.5rem"><button class="btn ghost sm" data-syncundo>直前の同期を取り消す(${A2.S.meta.lastPrev.items.length}件を前に戻す)</button></div><div class="note">直前の同期で変わったものを、変わる前に戻す(ほかの端末にも、戻したほうが届く)。増えたものはそのまま。</div>` : ""}
       <button class="btn ghost sm" data-synccmp style="margin-top:.6rem">置き場所と見比べる</button><button class="btn sm" data-recon style="margin-top:.6rem;margin-left:.4rem">全部を見比べてそろえる</button><div id="synccmp" class="note" style="margin-top:.3rem"></div>` : ""}`; }
 document.addEventListener("click", async e => { const b = e.target.closest("button"); if (!b) return;
+  if (b.hasAttribute("data-tokcopy")) { const t = (conn() || {}).token || ""; try { await navigator.clipboard.writeText(t); toast("コピーした。ほかの端末やアプリのトークン欄に貼る"); } catch (er) { toast("コピーできなかった"); } return; }   // r6.72 Android アプリなどに、今のトークンをそのまま渡す
   if (b.hasAttribute("data-syncsave")) { const c = { owner: $("sy-o").value.trim(), repo: $("sy-r").value.trim(), branch: $("sy-b").value.trim() || "main", base: $("sy-p").value.trim() || "roadmap/apps/anki2", token: $("sy-t").value.trim() }; if (!c.owner || !c.repo || !c.token) { toast("持ち主・リポジトリ・トークンを入れてください"); render(); return; }
     const first = !conn(); await A2.setMeta("conn", c); if (first) { for (const st of STORES_SYNC) A2.markPending(st, [...A2.S[st].keys()]); const ms = await A2.all("media"); await A2.setMeta("mediaUp", ms.map(m => m.name)); }
     toast("つないだ。同期する"); render(); syncNow(); return; }
