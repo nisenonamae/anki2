@@ -1745,7 +1745,7 @@ A2.fixFromRecord = async items => { const fix = []; items.forEach(({ c, r }) => 
     fix.push(x); }); if (fix.length) await A2.save("cards", fix); return fix.length; };
 /* 記録が正:カードの状態が復習の記録と食い違っていたら、記録どおりに直す(全部の端末で自動に) */
 A2.healFromRecords = async () => { const au = A2.audit(); if (!au.bad.length) return 0; return await A2.fixFromRecord(au.bad); };
-A2.VER = "r6.72";
+A2.VER = "r6.73";
 window.A2 = A2;
 
 </script>
@@ -1753,7 +1753,7 @@ window.A2 = A2;
 /* ── app.js ── */
 /* Anki2 r1 — 画面。データは core.js の A2.S にある */
 "use strict";
-const APP_VERSION = "r6.72"; window.APP_VER_APP = APP_VERSION;
+const APP_VERSION = "r6.73"; window.APP_VER_APP = APP_VERSION;
 const $ = id => document.getElementById(id), esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const CATS0 = [ { id: "study", name: "学習系" }, { id: "regime", name: "体制系" }, { id: "culture", name: "教養系" } ];
 // r6.66 分類は自由に足す・名前を変える・並べ替える・消せる(cfg "cats" に入れて同期する)
@@ -3442,6 +3442,51 @@ const memoBanner = () => { const m = ADD.memo && A2.S.memos.get(ADD.memo); retur
 document.addEventListener("input", e => { if (e.target && e.target.matches && e.target.matches(".fbox textarea")) { e.target.style.height = "auto"; e.target.style.height = Math.min(e.target.scrollHeight + 2, 420) + "px"; } });
 document.addEventListener("keydown", e => { if ((e.ctrlKey || e.metaKey) && e.key === "Enter" && e.target && e.target.matches && e.target.matches("[data-afld],#ad-tags")) { const b = document.querySelector("[data-addnote]"); if (b) { e.preventDefault(); b.click(); } } });
 
+/* ───── r6.73 ブラウザの「倉庫」:倉庫のノートも、カードと同じように探す・見る・直す・取り出す ───── */
+function whFake(w, ord){ return { id: "wh_" + w.id, nid: null, deck: w.deck, ord: ord || 0, st: "新規", reps: 0, lapses: 0, ivl: 0, sgo: w.sgo }; }
+function whOrds(w){ const nt = A2.S.notetypes.get(w.nt); if (!nt) return [0]; try { const o = A2.genOrds({ id: "wh", nt: w.nt, f: w.f, tags: w.tags || [] }, nt); return o.length ? o : [0]; } catch (e) { return [0]; } }
+function whCardHtml(w, ord, back, f){ const nt = A2.S.notetypes.get(w.nt); if (!nt) return ""; A2._deckName = (A2.S.decks.get(w.deck) || {}).name || "";
+  const card = whFake(w, ord), note = { id: "wh", nt: w.nt, f: A2.virtual(card, f || w.f), tags: w.tags || [] }, tm = nt.tmpls[nt.cloze ? 0 : ord] || nt.tmpls[0]; if (!tm) return "";
+  const fr = A2.renderTmpl(tm.q, note, nt, ord, false); return A2.latexify(back ? A2.renderTmpl(tm.a, note, nt, ord, true, fr) : fr, nt); }
+function whFront(w){ let h = ""; try { h = whCardHtml(w, whOrds(w)[0], false); } catch (e) {} const t = String(h).replace(/<style[\s\S]*?<\/style>|<script[\s\S]*?<\/script>/gi, "").replace(/<[^>]*>/g, " ").replace(/\[sound:[^\]]+\]/g, "🔊").replace(/\s+/g, " ").trim();
+  if (t) return t.slice(0, 50); const nt = A2.S.notetypes.get(w.nt); return nt ? whText(w.f[nt.fields[0]]).slice(0, 50) : ""; }
+async function whShow(frame, w, ord, back, f){ if (!frame) return; const nt = A2.S.notetypes.get(w.nt); if (!nt) return;
+  let html = "", card = whFake(w, ord); try { html = await withMedia(whCardHtml(w, ord, back, f)); } catch (e) { html = '<p style="color:#a33">表示できない: ' + esc(e.message || e) + "</p>"; }
+  const css = await cssWithMedia(nt.css), media = await fieldMedia(f || w.f);
+  let stage = null; try { stage = A2.stageInfo(card); } catch (e) {}
+  const info = { flowSym: nt.flowSym || "hide", id: card.id, back: !!back, state: "新規", reps: 0, lapses: 0, ivl: 0, stability: null, difficulty: null, history: [], stage };
+  const go = () => { try { frame.contentWindow.A2CARD = info; frame.contentWindow.A2MEDIA = media; frame.contentWindow.A2PREVIEW = true; frame.contentWindow.a2show(html, css, "card card" + (ord + 1)); } catch (e) {} };
+  if (frame.contentWindow && frame.contentWindow.a2show) go(); else frame.addEventListener("load", go, { once: true }); }
+const whSearchText = w => { const nt = A2.S.notetypes.get(w.nt), d = A2.S.decks.get(w.deck); return A2.norm(Object.values(w.f || {}).map(whText).join(" ") + " " + (w.tags || []).join(" ") + " " + (nt ? nt.name : "") + " " + (d ? d.name : "")); };
+function whBrowser(){ const f = V.whf || (V.whf = {}), q = A2.norm(String(V.whq || "").trim());
+  const all = [...A2.S.wh.values()], decks = [...new Set(all.map(w => w.deck))].map(id => A2.S.decks.get(id)).filter(Boolean), nts = [...new Set(all.map(w => w.nt))].map(id => A2.S.notetypes.get(id)).filter(Boolean);
+  let xs = all.filter(w => (!f.deck || w.deck === f.deck) && (!f.nt || w.nt === f.nt) && (!q || q.split(/\s+/).every(k => whSearchText(w).includes(k))));
+  const key = { old: w => w.t, new: w => -w.t, front: w => whFront(w), deck: (() => { const rk = new Map(A2.deckSort([...A2.S.decks.values()]).map((d, i) => [d.id, i])); return w => rk.has(w.deck) ? rk.get(w.deck) * 1e15 + w.t : 1e18; })() }[V.whsort || "old"];
+  xs.sort((a, b) => { const x = key(a), y = key(b); return x < y ? -1 : x > y ? 1 : 0; }); V.whlist = xs.map(w => w.id);
+  const sel = V.whbsel || (V.whbsel = {}), ns = xs.filter(w => sel[w.id]).length, shown = xs.slice(0, V.whmax || 200);
+  const md = t => { const d = new Date(t); return (d.getMonth() + 1) + "/" + d.getDate(); };
+  if (!all.length) return '<p class="note" style="padding:.6rem .2rem">倉庫は空。AIのツールで取り込むとき、「倉庫に入れる」を選ぶとここに入る。</p>';
+  return `<div class="bsearch"><input id="whq" placeholder="言葉で探す(欄の中身・タグ)" value="${esc(V.whq || "")}"></div>
+    <div class="bfbar"><div class="bfsel"><select id="whf-deck"><option value="">すべてのデッキ</option>${A2.deckSort(decks).map(d => `<option value="${d.id}"${f.deck === d.id ? " selected" : ""}>${esc(d.name)}</option>`).join("")}</select>
+      <select id="whf-nt"><option value="">すべてのノートタイプ</option>${nts.map(t => `<option value="${t.id}"${f.nt === t.id ? " selected" : ""}>${esc(t.name)}</option>`).join("")}</select></div></div>
+    <div class="bsort">並べ方 <select id="whsort">${[["old", "入れた順"], ["new", "新しく入れた順"], ["deck", "デッキ"], ["front", "表の文字"]].map(([k, t]) => `<option value="${k}"${(V.whsort || "old") === k ? " selected" : ""}>${t}</option>`).join("")}</select><span style="margin-left:auto">${xs.length}件${ns ? "・" + ns + "件を選んでいる" : ""}</span>${xs.length ? (ns === xs.length ? '<button class="linkx" data-whb="none" style="margin-left:.6rem">選ぶのをやめる</button>' : `<button class="linkx" data-whb="all" style="margin-left:.6rem">全部選ぶ(${xs.length}件)</button>`) : ""}</div>
+    ${ns ? `<div class="bact"><button class="btn sm" data-whb="pull">取り出す(${ns}件)</button><button class="btn ghost sm" data-whb="deck">デッキを変える</button><button class="btn ghost sm" data-whb="del" style="color:var(--shu)">消す</button><button class="linkx" data-whb="none">選ぶのをやめる</button></div>` : ""}
+    <div class="blist">${shown.map(w => { const d = A2.S.decks.get(w.deck), nt = A2.S.notetypes.get(w.nt);
+      return `<div class="brow"><input type="checkbox" data-whbsel="${w.id}"${sel[w.id] ? " checked" : ""} aria-label="選ぶ"><button data-whcard="${w.id}" style="border:0;background:none;text-align:left;padding:0"><b>${esc(whFront(w)) || "(表が空)"}</b><div class="meta">${esc(d ? d.name : "(デッキがない)")}・${esc(nt ? nt.name : "(ノートタイプがない)")}</div></button><span class="due">${md(w.t)}<br>に入れた</span></div>`; }).join("") || '<p class="note" style="padding:.5rem .7rem;margin:0">見つからない。</p>'}</div>
+    ${xs.length > shown.length ? `<button class="madd" data-whmore>あと ${xs.length - shown.length} 件を出す</button>` : ""}`; }
+function whCardSheet(sh){ const w = A2.S.wh.get(sh.id); if (!w) return '<h3>倉庫のノート</h3><p class="note">もう倉庫にない。</p>';
+  const nt = A2.S.notetypes.get(w.nt), d = A2.S.decks.get(w.deck), list = V.whlist || [], idx = list.indexOf(w.id), ords = whOrds(Object.assign({}, w, { f: sh.draft || w.f }));
+  if (!sh.draft) sh.draft = Object.assign({}, w.f); if (sh.ti == null || !ords.includes(sh.ti)) sh.ti = ords[0];
+  if (!nt) return `<h3>倉庫のノート</h3><p class="note">このノートのノートタイプがない。</p><div class="row"><button class="linkx" data-whone="del" style="color:var(--shu)">倉庫から消す</button></div>`;
+  const tn = o => (nt.cloze ? "穴" + (o + 1) : (nt.tmpls[o] && nt.tmpls[o].name) || "カード" + (o + 1));
+  return `<h3>倉庫のノート</h3><div class="note">${esc(d ? d.name : "")}・${esc(nt.name)}${idx >= 0 ? "・" + (idx + 1) + "/" + list.length : ""}</div>
+    <div class="edgrid"><div class="edp"><div class="row" style="margin:.4rem 0"><div class="kseg" style="flex:1;margin:0">${["表", "裏"].map(k => `<button data-pvside="${k}" aria-pressed="${(sh.back ? "裏" : "表") === k}">${k}</button>`).join("")}</div>${idx >= 0 ? `<button class="gear" data-whnav="-1"${idx > 0 ? "" : " disabled"}>◀</button><button class="gear" data-whnav="1"${idx < list.length - 1 ? "" : " disabled"}>▶</button>` : ""}</div>
+      ${ords.length > 1 ? `<div class="kseg" style="margin:0 0 .4rem">${ords.map(o => `<button data-whord="${o}" aria-pressed="${sh.ti === o}">${esc(tn(o))}</button>`).join("")}</div>` : ""}
+      <div class="cardbox rvf"><iframe class="rvframe" id="wh-frame" title="プレビュー" srcdoc="${esc(FRAME_DOC())}" style="min-height:10rem"></iframe></div>
+      <p class="note" style="margin:.4rem 0 0">取り出すと${ords.length}枚の新規カードになる。</p></div>
+    <div class="edf"><h2>欄<small>直すと、見た目がすぐ変わる</small></h2>${nt.fields.map((f, i) => (i === 8 ? `<details class="morefld"${V.morefld ? " open" : ""}><summary>ほかの欄(${nt.fields.length - 8})</summary>` : "") + `<div class="f fld"><label>${esc(f)}</label><textarea data-wfld="${esc(f)}" rows="2">${esc(sh.draft[f] || "")}</textarea></div>` + (i === nt.fields.length - 1 && i >= 8 ? "</details>" : "")).join("")}
+      <div class="f"><label>タグ</label><input id="wh-tags" value="${esc((w.tags || []).join(" "))}" style="width:100%;padding:.4rem .5rem;border:1px solid var(--rule);border-radius:3px"></div>
+      <div class="row" style="gap:.5rem;flex-wrap:wrap"><button class="btn sm" data-whone="save">直す</button><button class="btn sm" data-whone="pull">取り出す</button><button class="linkx" data-whone="del" style="color:var(--shu)">倉庫から消す</button></div></div></div>`; }
 /* ───── 倉庫:デッキごとの、まだカードにしていないノートの置き場。取り出すと、そのデッキの新規カードになる ───── */
 const whText = v => String(v == null ? "" : v).replace(/<[^>]*>/g, "").replace(/\s+/g, " ").trim();
 const whOf = deckId => [...A2.S.wh.values()].filter(w => w.deck === deckId).sort((a, b) => a.t - b.t);
@@ -3683,7 +3728,7 @@ function bfBar(){ const f = V.bf || (V.bf = { chips: {} }), today = A2.today(); 
       <select id="bf-nt"><option value="">すべてのノートタイプ</option>${[...A2.S.notetypes.values()].map(t => `<option value="${t.id}"${f.nt === t.id ? " selected" : ""}>${esc(t.name)}</option>`).join("")}</select>
       <select id="bf-tag"><option value="">すべてのタグ</option>${tags.map(t => `<option value="${esc(t)}"${f.tag === t ? " selected" : ""}>${esc(t)}</option>`).join("")}</select></div>
     <div class="bfchips">${BCHIPS.map(([k, l]) => `<button data-bchip="${k}" aria-pressed="${!!(f.chips || {})[k]}">${l}</button>`).join("")}${any ? '<button class="linkx" data-bfclear>絞り込みを消す</button>' : ""}</div></div>`; }
-function browser(){ if (V.bkind === "ex") return bkTabs() + exBrowser(); let xs = [...A2.S.cards.values()].filter(c => bfMatch(c) && match(c, V.bq)); const today = A2.today();
+function browser(){ if (V.bkind === "ex") return bkTabs() + exBrowser(); if (V.bkind === "wh") return bkTabs() + whBrowser(); let xs = [...A2.S.cards.values()].filter(c => bfMatch(c) && match(c, V.bq)); const today = A2.today();
   const key = { due: c => c.st === "新規" ? 1e12 + (c.pos || 0) : c.dueDay != null ? c.dueDay : 0, ivl: c => -(c.ivl || 0), deck: (() => { const rk = new Map(A2.deckSort([...A2.S.decks.values()]).map((d, i) => [d.id, i])); return c => rk.has(c.deck) ? rk.get(c.deck) : 1e9; })(), front: c => cardFront(c), lapses: c => -(c.lapses || 0), kind: c => A2.norm(((A2.S.notes.get(c.nid) || {}).f || {})["種類"]) || "\uffff", theme: c => A2.norm(((A2.S.notes.get(c.nid) || {}).f || {})["テーマ"]) || "\uffff" }[V.bsort] || (c => 0);
   xs.sort((a, b) => { const x = key(a), y = key(b); return x < y ? -1 : x > y ? 1 : 0; }); V.blist = xs.map(c => c.id); const sel = Object.keys(V.bsel).filter(k => V.bsel[k]), shown = xs.slice(0, V.bmax || 200);
   const bar = bfBar();
@@ -4231,6 +4276,7 @@ function sheetHtml(){ const sh = V.sheet; if (!sh) return "";
   if (sh.k === "ntnew") return ntNewSheet(sh);
   if (sh.k === "memo") return memoSheet(sh);
   if (sh.k === "wh") return whSheet(sh);
+  if (sh.k === "whcard") return whCardSheet(sh);
   if (sh.k === "oldst") return oldSheet(sh);
   if (sh.k === "cmp") return cmpSheet(sh);
   if (sh.k === "devs") return `<h3>端末の様子</h3><div class="row" style="margin:.2rem 0 .5rem"><button class="btn ghost sm" data-devsre>読み直す</button></div><div id="devs"></div>`;
@@ -4452,10 +4498,11 @@ window.addEventListener("resize", () => { if (MEMO.el && !MEMO.el.hidden) { memo
 if (MEMO.page) memoPost({ t: "hello" });
 
 function afterRender(y){ if (typeof memoAfter === "function") setTimeout(memoAfter, 0); if (!V.rv && WB.on) { WB.on = false; WB.pass = false; } if (typeof wbTB === "function") wbTB(); const old = $("sheetwrap");
-  if (V.sheet) { const keep = old && old.dataset.k === sheetKey() && V.sheet.k === "card";
+  if (V.sheet) { const keep = old && old.dataset.k === sheetKey() && (V.sheet.k === "card" || V.sheet.k === "whcard");
     const html0 = sheetHtml(); if (!V.sheet) { if (old) old.remove(); } else
-    if (!keep) { if (old) old.remove(); const w = document.createElement("div"); w.id = "sheetwrap"; w.dataset.k = sheetKey(); w.innerHTML = `<div class="sheetbg" data-x></div><div class="sheet${V.sheet.k === "card" ? " wide" : ""}"><button class="close" data-x>閉じる</button>${html0}</div>`; document.body.appendChild(w);
-      if (V.sheet.k === "card") { const c = A2.S.cards.get(V.sheet.id); showInFrame($("pv-frame"), stagePvCard(c, V.sheet.pv), !!V.sheet.back, V.sheet.draft); } } }
+    if (!keep) { if (old) old.remove(); const w = document.createElement("div"); w.id = "sheetwrap"; w.dataset.k = sheetKey(); w.innerHTML = `<div class="sheetbg" data-x></div><div class="sheet${V.sheet.k === "card" || V.sheet.k === "whcard" ? " wide" : ""}"><button class="close" data-x>閉じる</button>${html0}</div>`; document.body.appendChild(w);
+      if (V.sheet.k === "card") { const c = A2.S.cards.get(V.sheet.id); showInFrame($("pv-frame"), stagePvCard(c, V.sheet.pv), !!V.sheet.back, V.sheet.draft); }
+      if (V.sheet.k === "whcard") { const w = A2.S.wh.get(V.sheet.id); if (w) whShow($("wh-frame"), w, V.sheet.ti || 0, !!V.sheet.back, V.sheet.draft); } } }
   else if (old) old.remove();
   if (V.toast) { const t = document.createElement("div"); t.className = "toast"; t.textContent = V.toast; document.body.appendChild(t); setTimeout(() => t.remove(), 2000); V.toast = ""; }
   if (V.top) { window.scrollTo(0, 0); V.top = false; } else window.scrollTo(0, y);
@@ -4799,6 +4846,26 @@ document.addEventListener("click", async e => { if (e.target.closest(".lka")) re
   if (b.hasAttribute("data-whtop") || b.hasAttribute("data-whpick")) { const xs = whOf(V.sheet.deck); let items;
     if (b.hasAttribute("data-whtop")) { const k = Math.max(1, +(($("wh-n") || {}).value) || 10); V.whn = k; items = xs.slice(0, k); } else items = xs.filter(w => (V.whsel || {})[w.id]);
     if (!items.length) return; const c = await whPull(items, V.sheet.deck); V.whsel = {}; se("add"); toast(items.length + "件を取り出した(" + c + "枚の新規カード)"); render(); return; }
+  if (d.whcard) { V.sheet = { k: "whcard", id: d.whcard }; render(); return; }
+  if (b.hasAttribute("data-whmore")) { V.whmax = (V.whmax || 200) + 400; render(); return; }
+  if (d.whnav && V.sheet && V.sheet.k === "whcard") { const L = V.whlist || [], i = L.indexOf(V.sheet.id) + (+d.whnav); if (L[i]) { V.sheet = { k: "whcard", id: L[i], back: V.sheet.back }; render(); } return; }
+  if (d.whord != null && V.sheet && V.sheet.k === "whcard") { V.sheet.ti = +d.whord; render(); return; }
+  if (d.whone && V.sheet && V.sheet.k === "whcard") { const w = A2.S.wh.get(V.sheet.id); if (!w) return;
+    const L = V.whlist || [], nx = L[L.indexOf(w.id) + 1] || L[L.indexOf(w.id) - 1];
+    const goNext = () => { V.sheet = nx && A2.S.wh.get(nx) ? { k: "whcard", id: nx, back: V.sheet.back } : null; };
+    if (d.whone === "save") { const tg = $("wh-tags"); w.f = Object.assign({}, V.sheet.draft); if (tg) w.tags = tg.value.split(/\s+/).filter(Boolean); await A2.save("wh", [w]); toast("直した"); render(); return; }
+    if (d.whone === "pull") { const dk = A2.S.decks.get(w.deck); if (!dk) { toast("このノートのデッキがない。先にデッキを変えて"); return; }
+      const tg = $("wh-tags"); const ww = Object.assign({}, w, { f: Object.assign({}, V.sheet.draft), tags: tg ? tg.value.split(/\s+/).filter(Boolean) : w.tags });
+      const n = await whPull([ww]); toast("「" + dk.name.split("::").pop() + "」の新規カード" + n + "枚にした"); goNext(); render(); return; }
+    if (d.whone === "del") { if (!confirm("このノートを倉庫から消す?")) return; await A2.remove("wh", [w.id], { why: "倉庫から消した" }); toast("消した"); goNext(); render(); return; } }
+  if (d.whb) { const sel = V.whbsel || (V.whbsel = {}), items = (V.whlist || []).filter(id => sel[id]).map(id => A2.S.wh.get(id)).filter(Boolean);
+    if (d.whb === "none") { V.whbsel = {}; render(); return; }
+    if (d.whb === "all") { V.whbsel = {}; (V.whlist || []).forEach(id => V.whbsel[id] = true); render(); return; }
+    if (!items.length) return;
+    if (d.whb === "pull") { const bad = items.filter(w => !A2.S.decks.get(w.deck)); if (bad.length) { toast(bad.length + "件はデッキがない。先にデッキを変えて"); return; }
+      if (!confirm(items.length + "件を取り出す?\n\nそれぞれのデッキの新規カードになる。")) return; const n = await whPull(items); V.whbsel = {}; toast(items.length + "件を取り出した(新規カード" + n + "枚)"); render(); return; }
+    if (d.whb === "deck") { const nm = prompt("移すデッキの名前(::で区切る)", ""); if (!nm || !nm.trim()) return; const dk = await ensureDeck(nm.trim()); items.forEach(w => w.deck = dk.id); await A2.save("wh", items); V.whbsel = {}; toast(items.length + "件を「" + dk.name + "」の倉庫に移した"); render(); return; }
+    if (d.whb === "del") { if (!confirm(items.length + "件を倉庫から消す?")) return; await A2.remove("wh", items.map(w => w.id), { why: "倉庫から消した" }); V.whbsel = {}; toast(items.length + "件を消した"); render(); return; } }
   if (b.hasAttribute("data-whdel")) { const items = whOf(V.sheet.deck).filter(w => (V.whsel || {})[w.id]); if (!items.length || !confirm(items.length + "件を倉庫から消す?")) return; await A2.remove("wh", items.map(w => w.id), { why: "倉庫から消した" }); V.whsel = {}; toast(items.length + "件を消した"); render(); return; }
   if (b.hasAttribute("data-aiimport")) { if (window.RSK && parseImport(AI.out).some(im => im.willInstall)) { try { await RSK.install(); } catch (x) { toast("ノートタイプを入れられなかった:" + x.message); return; } } const ims = parseImport(AI.out), all = ($("ai-dup") || {}).checked; let n = 0; for (const im of ims) { const deck = im.deckNew && im.mk ? await ensureDeck(im.deckName) : im.deck; for (const x of im.notes) { if (x.dup && !all) continue; n += await addNoteNow(im.nt.id, (x.deckTo || deck).id, x.f, x.tags, x.sgo); } } AI.out = ""; se("done"); toast(n + "枚を取り込んだ"); render(); return; }
   if (b.dataset.rkcpy != null) { try { await navigator.clipboard.writeText(b.dataset.rkcpy); toast("コピーした:" + b.dataset.rkcpy); } catch (x) { toast("コピーできなかった"); } return; }
@@ -4865,6 +4932,8 @@ document.addEventListener("change", async e => { const t = e.target; if (!t || !
 document.addEventListener("keydown", e => { if (e.target && (e.target.id === "fx-text" || e.target.id === "fx-std") && e.key === "Enter" && !e.shiftKey && !e.isComposing && e.keyCode !== 229) { e.preventDefault(); fixSave("skip"); } });
 document.addEventListener("input", e => { const t = e.target;
   if (V.sheet && V.sheet.k === "aifix") { if (t.id === "aifix-ins") { V.sheet.ins = t.value; return; } if (t.id === "aifix-paste") { V.sheet.paste = t.value; return; } }
+  if (t.id === "whq") { V.whq = t.value; V.whbsel = {}; clearTimeout(window.__whq); window.__whq = setTimeout(() => { const p = t.selectionStart; render(); const el = $("whq"); if (el) { el.focus(); el.setSelectionRange(p, p); } }, 250); }
+  if (t.dataset && t.dataset.wfld && V.sheet && V.sheet.k === "whcard") { V.sheet.draft[t.dataset.wfld] = t.value; clearTimeout(window.__wp); window.__wp = setTimeout(() => { const w = A2.S.wh.get(V.sheet.id); if (w) whShow($("wh-frame"), w, V.sheet.ti || 0, !!V.sheet.back, V.sheet.draft); }, 200); }
   if (t.id === "bq") { V.bq = t.value; clearTimeout(window.__bq); window.__bq = setTimeout(() => { const p = t.selectionStart; render(); const el = $("bq"); if (el) { el.focus(); el.setSelectionRange(p, p); } }, 250); }
   if (t.dataset && t.dataset.afld) { ADD.f[t.dataset.afld] = t.value; clearTimeout(window.__ap); window.__ap = setTimeout(addPreview, 200); }
   if (t.id === "ad-tags") ADD.tags = t.value;
@@ -4891,6 +4960,9 @@ document.addEventListener("change", async e => { const t = e.target;
   if (t.dataset && t.dataset.cstage) { const c = A2.S.cards.get(t.dataset.cstage); if (c) { if (t.value) c.sgo = t.value; else delete c.sgo; if (c.sg && A2.stageTypeOf(c)) { const ty = A2.stageTypeOf(c); c.sg.i = Math.min(c.sg.i || 0, ty.stages.length - 1); } await A2.save("cards", [c]); toast("このカードの段階の型を変えた"); render(); } return; }
   if (t.id === "imp-file" && t.files[0]) doImport(t.files[0]);
   if (t.dataset && t.dataset.bsel) { V.bsel[t.dataset.bsel] = t.checked; render(); }
+  if (t.dataset && t.dataset.whbsel) { (V.whbsel || (V.whbsel = {}))[t.dataset.whbsel] = t.checked; render(); }
+  if (t.id === "whf-deck" || t.id === "whf-nt") { V.whf = V.whf || {}; V.whf[t.id.slice(4)] = t.value; V.whbsel = {}; render(); }
+  if (t.id === "whsort") { V.whsort = t.value; render(); }
   if (t.id === "bsort") { V.bsort = t.value; render(); }
   if (["bf-deck", "bf-nt", "bf-tag"].includes(t.id)) { V.bf = V.bf || { chips: {} }; V.bf[t.id.slice(3)] = t.value; V.bsel = {}; render(); }
   if (t.id === "st-scope") { V.stScope = t.value; render(); } if (t.id === "st-days") { V.stDays = +t.value; render(); }
@@ -4943,7 +5015,7 @@ if (document.readyState === "complete") boot1(); else { document.addEventListene
 /* ── exercise.js ── */
 /* Anki2 演習 — 材料(問題集・ばらの問題)・解法の地図・結果・画面いっぱいの演習。データは分野ごとに A2.S.exsub */
 "use strict";
-window.APP_VER_EX = "r6.72";
+window.APP_VER_EX = "r6.73";
 const EXK = [ ["常に", "常に意識", "読んでいるあいだ、ずっと意識すること"], ["もし", "もし〜なら", "何かに出会ったら、こうする"], ["型", "問題の型", "この型の問題が出たら、こう解く"], ["手順", "手順", "この順番で進める"] ];
 let EXV = { fview: "flow", fopen: [], flink: null, fsx: {}, sub: null, tab: "材料", area: null, kind: "常に", mat: null, run: null, mopen: {}, mstep: {}, adding: false };
 /* r5.17 お試し:EXV.trial = { sid, doc(写し), subj?, ent? } のあいだは、その分野の記録を写しに向ける。写しは保存しない */
@@ -6031,7 +6103,7 @@ function exPeek(){ const P = EXV.peek, doc = exDoc(P.sid), m = exMat(doc, P.mid)
 function exPeekOpen(sid, mid, qid, back){ EXV.peek = { sid, mid, qid, back }; EXV.peekAn = null; EXV.sub = sid; V.sheet = null; V.mode = "ex"; render(); const el = document.querySelector(".xpeek"); if (el) el.scrollTop = 0; }
 function exPeekBack(){ const bk = (EXV.peek || {}).back; EXV.peek = null; EXV.peekAn = null; if (bk) { V.mode = bk.mode; EXV.sub = bk.sub; EXV.mat = bk.mat; EXV.tab = bk.tab || EXV.tab; V.sheet = bk.sheet || null; } render(); if (bk && bk.y != null) window.scrollTo(0, bk.y); }
 /* ブラウザ:カード|演習 */
-const bkTabs = () => `<div class="kseg bkind">${[["card", "暗記"], ["ex", "問題"]].map(([k, l]) => `<button data-bkind="${k}" aria-pressed="${(V.bkind || "card") === k}">${l}</button>`).join("")}</div>`;
+const bkTabs = () => `<div class="kseg bkind">${[["card", "暗記"], ["wh", "倉庫" + (A2.S.wh.size ? "(" + A2.S.wh.size + ")" : "")], ["ex", "問題"]].map(([k, l]) => `<button data-bkind="${k}" aria-pressed="${(V.bkind || "card") === k}">${l}</button>`).join("")}</div>`;
 function exBrowser(){ const f = V.bx || (V.bx = {}), rows = [], subs = [...A2.S.subjects.values()].filter(s => A2.S.exsub.get(s.id)).sort((a, b) => a.name.localeCompare(b.name, "ja")), ql = (f.q || "").trim().toLowerCase();
   subs.forEach(s => { if (f.sub && f.sub !== s.id) return; const doc = A2.S.exsub.get(s.id); exAllMats(doc).forEach(m => { if (f.mat && f.mat !== s.id + "|" + m.id) return; m.items.forEach(q => { const e = exEntOf(m, q), ty = exTypesOf(m, q);
     if (f.ent && (f.ent === "-" ? !!e : !e || e.id !== f.ent)) return; if (f.st && pcInfo(doc, m, q).st !== f.st) return; if (f.s && (f.s === "-" ? !!q.s : q.s !== f.s)) return;
@@ -6966,7 +7038,7 @@ document.addEventListener("input", e => { const t = e.target; if (!V.sheet) retu
    ・変わった分のファイルがたまったら、どれかの端末が全体のファイル(sync/notes/… など)にまとめ直し、古いものを片づける
    ・記録は1件ずつ見比べて、新しいほうを残す。消した印も伝える。復習の記録は足すだけ */
 "use strict";
-window.APP_VER_SYNC = "r6.72";
+window.APP_VER_SYNC = "r6.73";
 const SYNC = { busy: false, err: "", last: 0, timer: null, note: "", again: false, p: null };
 const STORES_SYNC = ["notetypes", "decks", "subjects", "stages", "notes", "cards", "revlog", "exsub", "memos", "wh", "cfg"];   // 先に入れ物(ノートタイプ・デッキ)、次にノート、それからカードと記録
 const conn = () => A2.S.meta.conn || null;
