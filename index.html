@@ -408,6 +408,10 @@ pre.mermaid{background:#fff;text-align:center}pre.mermaid svg{max-width:100%;hei
 .tgs{display:flex;flex-wrap:wrap;gap:.35rem;margin:.25rem 0 .2rem}.tgs .mkc{font-size:.85rem;padding:.3rem .8rem .3rem .6rem}
 .tgnew{display:inline-flex}.tgnew input{font:inherit;font-size:.82rem;width:8rem;padding:.24rem .7rem;border:1px dashed var(--rule);border-radius:6px;background:transparent;color:var(--ink)}
 .mktop{display:flex;align-items:flex-start;gap:.5rem;margin:.5rem 0 .2rem;padding:.5rem 0;border-bottom:1px dotted var(--rule)}.mktop .tgs{flex:1;margin:0}.mknav{display:flex;gap:.3rem;flex:0 0 auto}
+.aione{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem .6rem;padding:.4rem 0 .5rem;border-bottom:1px dotted var(--rule)}
+.aione input{flex:1;min-width:9rem;font:inherit;font-size:.85rem;padding:.32rem .55rem;border:1px solid var(--rule);border-radius:4px;background:var(--white);color:var(--ink)}
+.aione .note{margin:0;font-size:.78rem}.aipaste{width:100%}.aipaste textarea{width:100%;font:12px/1.5 ui-monospace,monospace;padding:.4rem;border:1px solid var(--rule);border-radius:4px}
+.aidone{font-size:.85rem;font-weight:700;color:var(--ok)}.aierr{width:100%;font-size:.8rem;color:var(--shu)}
 #wh-saved.ok{color:var(--ok);font-weight:700}
 @keyframes whjump{0%{box-shadow:0 0 0 3px var(--wave)}100%{box-shadow:0 0 0 0 transparent}}textarea.jump{animation:whjump 1.2s ease-out}
 .mkedit{display:flex;flex-direction:column;gap:.35rem}.mkline{display:flex;align-items:center;gap:.5rem}.mkline input{flex:1;font:inherit;padding:.35rem .5rem;border:1px solid var(--rule);border-radius:3px}.mkline small{color:var(--sub);font-size:.75rem;white-space:nowrap}
@@ -1760,7 +1764,7 @@ A2.fixFromRecord = async items => { const fix = []; items.forEach(({ c, r }) => 
     fix.push(x); }); if (fix.length) await A2.save("cards", fix); return fix.length; };
 /* 記録が正:カードの状態が復習の記録と食い違っていたら、記録どおりに直す(全部の端末で自動に) */
 A2.healFromRecords = async () => { const au = A2.audit(); if (!au.bad.length) return 0; return await A2.fixFromRecord(au.bad); };
-A2.VER = "r6.78";
+A2.VER = "r6.79";
 window.A2 = A2;
 
 </script>
@@ -1768,7 +1772,7 @@ window.A2 = A2;
 /* ── app.js ── */
 /* Anki2 r1 — 画面。データは core.js の A2.S にある */
 "use strict";
-const APP_VERSION = "r6.78"; window.APP_VER_APP = APP_VERSION;
+const APP_VERSION = "r6.79"; window.APP_VER_APP = APP_VERSION;
 const $ = id => document.getElementById(id), esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const CATS0 = [ { id: "study", name: "学習系" }, { id: "regime", name: "体制系" }, { id: "culture", name: "教養系" } ];
 // r6.66 分類は自由に足す・名前を変える・並べ替える・消せる(cfg "cats" に入れて同期する)
@@ -3500,6 +3504,28 @@ function whTapJump(frame, e){ const sh = V.sheet; if (!sh || sh.k !== "whcard" |
   const raw = ta.value, i = raw.indexOf(snip), ch = txt.slice(off, off + 1), pos = i >= 0 ? Math.min(raw.length, i + Math.max(0, snip.indexOf(ch) >= 0 ? snip.indexOf(ch) : 0)) : raw.length;
   ta.scrollIntoView({ block: "center", behavior: "smooth" }); ta.focus({ preventScroll: true }); try { ta.setSelectionRange(pos, pos); } catch (x) {}
   ta.classList.remove("jump"); void ta.offsetWidth; ta.classList.add("jump"); }
+/* r6.79 倉庫のノートを AI で直す:「AIで直す」で頼む文をコピーして claude.ai を開く → 返事をコピーして「返事を貼る」。
+   直した欄はそのまま入って保存される(「元に戻す」あり) */
+function whAiPrompt(w, ins){ const nt = A2.S.notetypes.get(w.nt), d = A2.S.decks.get(w.deck), F = "```";
+  return ["Anki のカードにするノートを1件、直してほしい。", "", "デッキ: " + (d ? d.name : ""), "ノートタイプ: " + (nt ? nt.name : ""), "", "欄の中身:",
+    ...(nt ? nt.fields : Object.keys(w.f)).map(k => "【" + k + "】\n" + (String(V.sheet && V.sheet.draft ? V.sheet.draft[k] ?? "" : w.f[k] ?? "") || "(空)")), "",
+    "直してほしいこと: " + (String(ins || "").trim() || "誤字・脱字、事実の誤り、訳や説明のまちがい、書き方の不ぞろいがあれば直す。直すところがなければ直さない。"), "",
+    "返し方: 直した欄だけを、次の形のコードブロック1つで返す。説明は書かない。HTML のタグ(<b> や <br> など)や [sound:…] はそのまま保つ。直すところがなければ {} を返す。",
+    F, "#anki2-fix-result", '{"欄の名前": "直した中身"}', F].join("\n"); }
+function whAiParse(text){ const t = String(text || ""), i = t.indexOf("#anki2-fix-result"); const body = i >= 0 ? t.slice(i) : t, a = body.indexOf("{"), b = body.lastIndexOf("}"); if (a < 0 || b < a) return null;
+  try { const o = JSON.parse(body.slice(a, b + 1)); return o && typeof o === "object" && !Array.isArray(o) ? o : null; } catch (e) { return null; } }
+function whAiHtml(sh){ const A = sh.ai || {}, nt = (() => { const w = A2.S.wh.get(sh.id); return w && A2.S.notetypes.get(w.nt); })();
+  if (A.done) return `<div class="aione"><span class="aidone">AIが直した:${A.done.length ? A.done.map(esc).join("・") : "直すところなし"}</span>${A.done.length ? '<button class="linkx" data-whai="undo">元に戻す</button>' : ""}<button class="linkx" data-whai="again">もう一度頼む</button></div>`;
+  if (!A.asked) return `<div class="aione"><button class="btn ghost sm" data-whai="go">AIで直す</button><input id="whai-ins" placeholder="直してほしいこと(なくてよい)" value="${esc(A.ins || "")}"></div>`;
+  return `<div class="aione"><button class="btn sm" data-whai="paste">返事を貼る</button><span class="note">claude.ai の返事をコピーしてから押す</span><button class="linkx" data-whai="go">開き直す</button><button class="linkx" data-whai="x">やめる</button>
+    <details class="aipaste"><summary class="note">うまく貼れないとき</summary><textarea id="whai-paste" rows="3" placeholder="#anki2-fix-result から始まる返事をここに貼る"></textarea></details>${A.err ? `<div class="aierr">${esc(A.err)}</div>` : ""}</div>`; }
+function whAiRedraw(){ const box = $("whai"); if (box && V.sheet && V.sheet.k === "whcard") box.innerHTML = whAiHtml(V.sheet); }
+function whAiApply(text){ const sh = V.sheet; if (!sh || sh.k !== "whcard") return; const w = A2.S.wh.get(sh.id), nt = w && A2.S.notetypes.get(w.nt); if (!nt) return;
+  const o = whAiParse(text); if (!o) { sh.ai = Object.assign({}, sh.ai, { err: "返事が読めなかった。#anki2-fix-result から始まるコードブロックをコピーして、もう一度押す" }); whAiRedraw(); return; }
+  const prev = Object.assign({}, sh.draft), done = [];
+  Object.keys(o).forEach(k => { if (!nt.fields.includes(k)) return; const v = String(o[k] ?? ""); if (v === String(sh.draft[k] ?? "")) return; sh.draft[k] = v; done.push(k);
+    const ta = document.querySelector(`[data-wfld="${CSS.escape(k)}"]`); if (ta) { ta.value = v; const det = ta.closest("details"); if (det) det.open = true; ta.classList.remove("jump"); void ta.offsetWidth; ta.classList.add("jump"); } });
+  sh.ai = { done, prev }; if (done.length) { whSoon(); whShow($("wh-frame"), w, sh.ti || 0, !!sh.back, sh.draft); } whAiRedraw(); }
 function whFake(w, ord){ return { id: "wh_" + w.id, nid: null, deck: w.deck, ord: ord || 0, st: "新規", reps: 0, lapses: 0, ivl: 0, sgo: w.sgo }; }
 function whOrds(w){ const nt = A2.S.notetypes.get(w.nt); if (!nt) return [0]; try { const o = A2.genOrds({ id: "wh", nt: w.nt, f: w.f, tags: w.tags || [] }, nt); return o.length ? o : [0]; } catch (e) { return [0]; } }
 function whCardHtml(w, ord, back, f){ const nt = A2.S.notetypes.get(w.nt); if (!nt) return ""; A2._deckName = (A2.S.decks.get(w.deck) || {}).name || "";
@@ -3539,6 +3565,7 @@ function whCardSheet(sh){ const w = A2.S.wh.get(sh.id); if (!w) return '<h3>倉�
   const tn = o => (nt.cloze ? "穴" + (o + 1) : (nt.tmpls[o] && nt.tmpls[o].name) || "カード" + (o + 1));
   return `<h3>倉庫のノート</h3><div class="note">${esc(d ? d.name : "")}・${esc(nt.name)}${idx >= 0 ? "・" + (idx + 1) + "/" + list.length : ""}</div>
     <div class="mktop">${mkOneHtml(w)}${idx >= 0 ? `<div class="mknav"><button class="gear" data-whnav="-1"${idx > 0 ? "" : " disabled"} aria-label="前">◀</button><button class="gear" data-whnav="1"${idx < list.length - 1 ? "" : " disabled"} aria-label="次">▶</button></div>` : ""}</div>
+    <div id="whai">${whAiHtml(sh)}</div>
     <div class="edgrid"><div class="edp"><div class="row" style="margin:.4rem 0"><div class="kseg" style="flex:1;margin:0">${["表", "裏"].map(k => `<button data-pvside="${k}" aria-pressed="${(sh.back ? "裏" : "表") === k}">${k}</button>`).join("")}</div></div>
       ${ords.length > 1 ? `<div class="kseg" style="margin:0 0 .4rem">${ords.map(o => `<button data-whord="${o}" aria-pressed="${sh.ti === o}">${esc(tn(o))}</button>`).join("")}</div>` : ""}
       <div class="cardbox rvf"><iframe class="rvframe" id="wh-frame" title="プレビュー" srcdoc="${esc(FRAME_DOC())}" style="min-height:10rem"></iframe></div>
@@ -4917,6 +4944,13 @@ document.addEventListener("click", async e => { if (e.target.closest(".lka")) re
   if (b.hasAttribute("data-mkpx")) { V.mkpop = null; render(); return; }
   if (d.mkp && V.mkpop) { const add = V.mkpop === "add", ids = (V.whlist || []).filter(id => (V.whbsel || {})[id]), m = mkList().find(x => x.id === d.mkp); const n = await mkApplyMany(ids, d.mkp, add); V.mkpop = null; toast("「" + (m ? m.name : "") + "」を" + n + (add ? "件に貼った" : "件からはがした")); render(); return; }
   if (d.mkone) { await mkToggleOne(d.mkone); return; }
+  if (d.whai && V.sheet && V.sheet.k === "whcard") { const sh = V.sheet, w = A2.S.wh.get(sh.id); if (!w) return; const A = sh.ai || {};
+    if (d.whai === "go") { const ins = ($("whai-ins") || {}).value != null ? $("whai-ins").value : (A.ins || ""), txt = whAiPrompt(w, ins);
+      try { await navigator.clipboard.writeText(txt); } catch (x) {}
+      window.open("https://claude.ai/new?q=" + encodeURIComponent(txt), "_blank", "noopener"); sh.ai = { asked: true, ins }; whAiRedraw(); return; }
+    if (d.whai === "paste") { let t = ""; try { t = await navigator.clipboard.readText(); } catch (x) { sh.ai = Object.assign({}, A, { err: "貼り付けを許してもらえなかった。下の「うまく貼れないとき」に貼る" }); whAiRedraw(); return; } whAiApply(t); return; }
+    if (d.whai === "undo" && A.prev) { sh.draft = Object.assign({}, A.prev); Object.keys(sh.draft).forEach(k => { const ta = document.querySelector(`[data-wfld="${CSS.escape(k)}"]`); if (ta) ta.value = sh.draft[k] || ""; }); whSoon(); whShow($("wh-frame"), w, sh.ti || 0, !!sh.back, sh.draft); sh.ai = { ins: A.ins }; whAiRedraw(); toast("元に戻した"); return; }
+    if (d.whai === "again" || d.whai === "x") { sh.ai = { ins: A.ins }; whAiRedraw(); return; } }
   if (d.whcard) { V.sheet = { k: "whcard", id: d.whcard }; render(); return; }
   if (b.hasAttribute("data-whmore")) { V.whmax = (V.whmax || 200) + 400; render(); return; }
   if (d.whnav && V.sheet && V.sheet.k === "whcard") { await whFlush(); const L = V.whlist || [], i = L.indexOf(V.sheet.id) + (+d.whnav); if (L[i]) { V.sheet = { k: "whcard", id: L[i], back: V.sheet.back }; render(); } return; }
@@ -4998,6 +5032,7 @@ document.addEventListener("pointerdown", e => { const el = e.target.closest && e
 ["pointerup", "pointercancel", "pointerleave", "scroll"].forEach(ev => document.addEventListener(ev, () => { clearTimeout(FXLP.t); if (FXLP.fired && ev === "pointerup") setTimeout(() => { FXLP.fired = false; }, 60); }, true));
 document.addEventListener("contextmenu", e => { const el = e.target.closest && e.target.closest("[data-fxput]"); if (!el) return; e.preventDefault(); clearTimeout(FXLP.t); FXLP.fired = false; fxMemoOpen(el.dataset.fxput); });
 document.addEventListener("keydown", async e => { if (e.key !== "Enter" || e.isComposing || e.keyCode === 229 || !e.target) return; const t = e.target, v = (t.value || "").trim(); if (!v) return;
+  if (t.id === "whai-ins") { e.preventDefault(); const bb = document.querySelector('[data-whai="go"]'); if (bb) bb.click(); return; }
   if (t.id === "mkone-new") { e.preventDefault(); t.value = ""; const m = await mkNew(v); if (m) await mkToggleOne(m.id, true); }
   else if (t.id === "mkp-new" && V.mkpop) { e.preventDefault(); const m = await mkNew(v); if (!m) return; const ids = (V.whlist || []).filter(id => (V.whbsel || {})[id]); const n = await mkApplyMany(ids, m.id, true); V.mkpop = null; toast("「" + m.name + "」を" + n + "件に貼った"); render(); }
   else if (t.id === "mk-new") { e.preventDefault(); await mkNew(v); render(); const e2 = $("mk-new"); if (e2) e2.focus(); } });
@@ -5009,6 +5044,8 @@ document.addEventListener("input", e => { const t = e.target;
   if (V.sheet && V.sheet.k === "aifix") { if (t.id === "aifix-ins") { V.sheet.ins = t.value; return; } if (t.id === "aifix-paste") { V.sheet.paste = t.value; return; } }
   if (t.id === "whq") { V.whq = t.value; V.whbsel = {}; clearTimeout(window.__whq); window.__whq = setTimeout(() => { const p = t.selectionStart; render(); const el = $("whq"); if (el) { el.focus(); el.setSelectionRange(p, p); } }, 250); }
   if (t.id === "wh-tags") whSoon();
+  if (t.id === "whai-paste" && /[{}]/.test(t.value) && /\}\s*(`{3})?\s*$/.test(t.value)) whAiApply(t.value);
+  if (t.id === "whai-ins" && V.sheet && V.sheet.k === "whcard") V.sheet.ai = Object.assign({}, V.sheet.ai, { ins: t.value });
   if (t.dataset && t.dataset.wfld && V.sheet && V.sheet.k === "whcard") { V.sheet.draft[t.dataset.wfld] = t.value; whSoon(); clearTimeout(window.__wp); window.__wp = setTimeout(() => { const w = A2.S.wh.get(V.sheet.id); if (w) whShow($("wh-frame"), w, V.sheet.ti || 0, !!V.sheet.back, V.sheet.draft); }, 200); }
   if (t.id === "bq") { V.bq = t.value; clearTimeout(window.__bq); window.__bq = setTimeout(() => { const p = t.selectionStart; render(); const el = $("bq"); if (el) { el.focus(); el.setSelectionRange(p, p); } }, 250); }
   if (t.dataset && t.dataset.afld) { ADD.f[t.dataset.afld] = t.value; clearTimeout(window.__ap); window.__ap = setTimeout(addPreview, 200); }
@@ -5092,7 +5129,7 @@ if (document.readyState === "complete") boot1(); else { document.addEventListene
 /* ── exercise.js ── */
 /* Anki2 演習 — 材料(問題集・ばらの問題)・解法の地図・結果・画面いっぱいの演習。データは分野ごとに A2.S.exsub */
 "use strict";
-window.APP_VER_EX = "r6.78";
+window.APP_VER_EX = "r6.79";
 const EXK = [ ["常に", "常に意識", "読んでいるあいだ、ずっと意識すること"], ["もし", "もし〜なら", "何かに出会ったら、こうする"], ["型", "問題の型", "この型の問題が出たら、こう解く"], ["手順", "手順", "この順番で進める"] ];
 let EXV = { fview: "flow", fopen: [], flink: null, fsx: {}, sub: null, tab: "材料", area: null, kind: "常に", mat: null, run: null, mopen: {}, mstep: {}, adding: false };
 /* r5.17 お試し:EXV.trial = { sid, doc(写し), subj?, ent? } のあいだは、その分野の記録を写しに向ける。写しは保存しない */
@@ -7115,7 +7152,7 @@ document.addEventListener("input", e => { const t = e.target; if (!V.sheet) retu
    ・変わった分のファイルがたまったら、どれかの端末が全体のファイル(sync/notes/… など)にまとめ直し、古いものを片づける
    ・記録は1件ずつ見比べて、新しいほうを残す。消した印も伝える。復習の記録は足すだけ */
 "use strict";
-window.APP_VER_SYNC = "r6.78";
+window.APP_VER_SYNC = "r6.79";
 const SYNC = { busy: false, err: "", last: 0, timer: null, note: "", again: false, p: null };
 const STORES_SYNC = ["notetypes", "decks", "subjects", "stages", "notes", "cards", "revlog", "exsub", "memos", "wh", "cfg"];   // 先に入れ物(ノートタイプ・デッキ)、次にノート、それからカードと記録
 const conn = () => A2.S.meta.conn || null;
