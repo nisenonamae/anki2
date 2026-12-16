@@ -1764,7 +1764,7 @@ A2.fixFromRecord = async items => { const fix = []; items.forEach(({ c, r }) => 
     fix.push(x); }); if (fix.length) await A2.save("cards", fix); return fix.length; };
 /* 記録が正:カードの状態が復習の記録と食い違っていたら、記録どおりに直す(全部の端末で自動に) */
 A2.healFromRecords = async () => { const au = A2.audit(); if (!au.bad.length) return 0; return await A2.fixFromRecord(au.bad); };
-A2.VER = "r6.80";
+A2.VER = "r6.81";
 window.A2 = A2;
 
 </script>
@@ -1772,7 +1772,7 @@ window.A2 = A2;
 /* ── app.js ── */
 /* Anki2 r1 — 画面。データは core.js の A2.S にある */
 "use strict";
-const APP_VERSION = "r6.80"; window.APP_VER_APP = APP_VERSION;
+const APP_VERSION = "r6.81"; window.APP_VER_APP = APP_VERSION;
 const $ = id => document.getElementById(id), esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const CATS0 = [ { id: "study", name: "学習系" }, { id: "regime", name: "体制系" }, { id: "culture", name: "教養系" } ];
 // r6.66 分類は自由に足す・名前を変える・並べ替える・消せる(cfg "cats" に入れて同期する)
@@ -2427,8 +2427,12 @@ window.addEventListener("message", e => { const d = e.data; if (!d || !d.a2api |
   else if (d.a2api === "flip") { if (!r.back) { r.back = true; se("flip"); render(); } } });
 /* r5.11 カードの編集のプレビューにも、下のボタンの欄を出す。復習と同じ出方(ノートタイプの「下のボタン」・a2.bar・a2.suggest)。押しても記録はしない */
 function pvState(){ const sh = V.sheet; if (!sh.pvb) sh.pvb = {}; return sh.pvb; }
+// r6.81 倉庫のノートの画面でも、暗記のカードを直す画面と同じように、カードの下のボタン(a2.bar・評価)を出して押せる
+const pvFrame = () => $("pv-frame") || $("wh-frame");
+function pvCard(sh){ if (sh.k === "card") { const c = A2.S.cards.get(sh.id); return c ? { c, pc: stagePvCard(c, sh.pv), B: btnOf(c) } : null; }
+  if (sh.k === "whcard") { const w = A2.S.wh.get(sh.id), nt = w && A2.S.notetypes.get(w.nt); if (!nt) return null; const c = whFake(w, sh.ti || 0); return { c, pc: c, B: btnNorm(nt.btn) }; } return null; }
 function pvCtlRender(){ const el = $("pv-ctl"); if (el) el.innerHTML = pvCtlHtml(); }
-function pvCtlHtml(){ const sh = V.sheet; if (!sh || sh.k !== "card") return ""; const c = A2.S.cards.get(sh.id); if (!c) return ""; const pc = stagePvCard(c, sh.pv), B = btnOf(c), P = pvState(), GL = ["もう一度", "難しい", "正解", "簡単"];
+function pvCtlHtml(){ const sh = V.sheet; if (!sh || (sh.k !== "card" && sh.k !== "whcard")) return ""; const X = pvCard(sh); if (!X) return ""; const c = X.c, pc = X.pc, B = X.B, P = pvState(), GL = ["もう一度", "難しい", "正解", "簡単"];
   let ivs = null; try { ivs = A2.nextWaits(pc); } catch (e) {} const wt = k => { try { return ivs ? A2.fmtWait(ivs[k].wait) : ""; } catch (e) { return ""; } };
   const four = `<div class="ansbar">${GL.map((x, k) => `<button class="ans a${k + 1}${P.sug === k + 1 ? " sug" : ""}" data-pvgrade="${k + 1}"><small>${P.sug === k + 1 ? "おすすめ・" : ""}${wt(k)}</small>${x}</button>`).join("")}</div>`;
   let h = "", stg = false; try { stg = !!A2.stageOf(pc); } catch (e) {}
@@ -2440,10 +2444,12 @@ function pvCtlHtml(){ const sh = V.sheet; if (!sh || sh.k !== "card") return "";
   else h = (B.grade === "one" && !P.sug ? `<div class="pvnote" style="padding:.2rem">おすすめ(a2.suggest)がないので4つ</div>` : B.grade === "card" ? `<div class="pvnote" style="padding:.2rem">カードの判定を1.2秒待つ。a2.answer が呼ばれなければ、この4つ</div>` : "") + four;
   return `<div class="pvlab">下のボタン(${sh.back ? "裏" : "表"})</div>${h}${P.hint ? `<div class="pvhint">${esc(P.hint)}</div>` : ""}${sh.back && !P.ans ? `<div class="fliprow"><button class="linkx" data-pvface>表に戻る</button></div>` : ""}`; }
 /* 復習と同じく、同じページのまま裏へ(カードの中で作った値が残る) */
-function pvFlip(back){ const sh = V.sheet; if (!sh || sh.k !== "card") return; const c = A2.S.cards.get(sh.id), f = $("pv-frame"); if (!c || !f) return; sh.back = !!back;
+function pvFlip(back){ const sh = V.sheet; if (!sh || (sh.k !== "card" && sh.k !== "whcard")) return; const f = pvFrame();
+  if (sh.k === "whcard") { const w = A2.S.wh.get(sh.id); if (!w || !f) return; sh.back = !!back; const wr = $("sheetwrap"); if (wr) wr.dataset.k = sheetKey(); document.querySelectorAll("[data-pvside]").forEach(b => b.setAttribute("aria-pressed", String((sh.back ? "裏" : "表") === b.dataset.pvside))); whShow(f, w, sh.ti || 0, sh.back, sh.draft); return; }
+  const c = A2.S.cards.get(sh.id); if (!c || !f) return; sh.back = !!back;
   const w = $("sheetwrap"); if (w) w.dataset.k = sheetKey(); document.querySelectorAll("[data-pvside]").forEach(b => b.setAttribute("aria-pressed", String((sh.back ? "裏" : "表") === b.dataset.pvside)));
   showInFrame(f, stagePvCard(c, sh.pv), sh.back, sh.draft); }
-window.addEventListener("message", e => { const d = e.data, sh = V.sheet; if (!d || !d.a2api || !sh || sh.k !== "card") return; const f = $("pv-frame"); if (!f || e.source !== f.contentWindow) return; const P = pvState();
+window.addEventListener("message", e => { const d = e.data, sh = V.sheet; if (!d || !d.a2api || !sh || (sh.k !== "card" && sh.k !== "whcard")) return; const f = pvFrame(); if (!f || e.source !== f.contentWindow) return; const P = pvState();
   if (d.a2api === "bar") { P.bar = barNorm(d.arg); }
   else if (d.a2api === "suggest") P.sug = [1, 2, 3, 4].includes(+d.arg) ? +d.arg : null;
   else if (d.a2api === "answer") { if ([1, 2, 3, 4].includes(+d.arg)) P.ans = +d.arg; }
@@ -3494,6 +3500,7 @@ async function whFlush(){ clearTimeout(window.__whsv); const sh = V.sheet; if (!
   const el = $("wh-saved"); if (el) { el.textContent = "保存した"; el.classList.add("ok"); clearTimeout(window.__whsvl); window.__whsvl = setTimeout(() => { const e2 = $("wh-saved"); if (e2) { e2.textContent = "カードの文字を押すと、その欄へ飛ぶ。打つとそのまま保存"; e2.classList.remove("ok"); } }, 1500); } }
 const whSoon = () => { if (!V.sheet || V.sheet.k !== "whcard") return; V.sheet.dirty = true; clearTimeout(window.__whsv); window.__whsv = setTimeout(whFlush, 700); };
 function whTapJump(frame, e){ const sh = V.sheet; if (!sh || sh.k !== "whcard" || !sh.draft) return; const doc = frame.contentDocument; if (!doc) return;
+  if (e.target && e.target.closest && e.target.closest("button,input,textarea,select,a,label,summary,[role=button],[onclick],[contenteditable]")) return;   // カードの中のボタンなどを押したときは飛ばない
   let node = null, off = 0; if (doc.caretRangeFromPoint) { const r = doc.caretRangeFromPoint(e.clientX, e.clientY); if (r) { node = r.startContainer; off = r.startOffset; } } else if (doc.caretPositionFromPoint) { const p = doc.caretPositionFromPoint(e.clientX, e.clientY); if (p) { node = p.offsetNode; off = p.offset; } }
   if (!node || node.nodeType !== 3) return; const txt = node.textContent || "", plain = f => whText(sh.draft[f]);
   const keys = Object.keys(sh.draft); let hit = null, snip = "";
@@ -3539,6 +3546,7 @@ async function whShow(frame, w, ord, back, f){ if (!frame) return; const nt = A2
   const css = await cssWithMedia(nt.css), media = await fieldMedia(f || w.f);
   let stage = null; try { stage = A2.stageInfo(card); } catch (e) {}
   const info = { flowSym: nt.flowSym || "hide", id: card.id, back: !!back, state: "新規", reps: 0, lapses: 0, ivl: 0, stability: null, difficulty: null, history: [], stage };
+  if (V.sheet && V.sheet.k === "whcard") { const Pb = pvState(); if (!back) V.sheet.pvb = {}; else Object.assign(Pb, { ans: 0, hint: "", gmore: false }); pvCtlRender(); }
   const go = () => { try { frame.contentWindow.A2CARD = info; frame.contentWindow.A2MEDIA = media; frame.contentWindow.A2PREVIEW = true; frame.contentWindow.a2show(html, css, "card card" + (ord + 1));
       if (!frame.contentWindow.__whTap) { frame.contentWindow.__whTap = true; frame.contentDocument.addEventListener("click", ev => whTapJump(frame, ev)); } } catch (e) {} };
   if (frame.contentWindow && frame.contentWindow.a2show) go(); else frame.addEventListener("load", go, { once: true }); }
@@ -3569,7 +3577,7 @@ function whCardSheet(sh){ const w = A2.S.wh.get(sh.id); if (!w) return '<h3>倉�
     <div id="whai">${whAiHtml(sh)}</div>
     <div class="edgrid"><div class="edp"><div class="row" style="margin:.4rem 0"><div class="kseg" style="flex:1;margin:0">${["表", "裏"].map(k => `<button data-pvside="${k}" aria-pressed="${(sh.back ? "裏" : "表") === k}">${k}</button>`).join("")}</div></div>
       ${ords.length > 1 ? `<div class="kseg" style="margin:0 0 .4rem">${ords.map(o => `<button data-whord="${o}" aria-pressed="${sh.ti === o}">${esc(tn(o))}</button>`).join("")}</div>` : ""}
-      <div class="cardbox rvf"><iframe class="rvframe" id="wh-frame" title="プレビュー" srcdoc="${esc(FRAME_DOC())}" style="min-height:10rem"></iframe></div>
+      <div class="cardbox rvf"><iframe class="rvframe" id="wh-frame" title="プレビュー" srcdoc="${esc(FRAME_DOC())}" style="min-height:10rem"></iframe></div><div id="pv-ctl" class="pvctl">${pvCtlHtml()}</div>
       <p class="note" style="margin:.4rem 0 0">取り出すと${ords.length}枚の新規カードになる。</p></div>
     <div class="edf"><h2>欄<small id="wh-saved">カードの文字を押すと、その欄へ飛ぶ。打つとそのまま保存</small></h2>${nt.fields.map((f, i) => (i === 8 ? `<details class="morefld"${V.morefld ? " open" : ""}><summary>ほかの欄(${nt.fields.length - 8})</summary>` : "") + `<div class="f fld"><label>${esc(f)}</label><textarea data-wfld="${esc(f)}" rows="2">${esc(sh.draft[f] || "")}</textarea></div>` + (i === nt.fields.length - 1 && i >= 8 ? "</details>" : "")).join("")}
       <div class="f"><label>タグ</label><input id="wh-tags" value="${esc((w.tags || []).join(" "))}" style="width:100%;padding:.4rem .5rem;border:1px solid var(--rule);border-radius:3px"></div>
@@ -4871,7 +4879,7 @@ document.addEventListener("click", async e => { if (e.target.closest(".lka")) re
   /* ブラウザ・編集 */
   if (d.card) { V.sheet = { k: "card", id: d.card }; render(); return; }
   if (d.pvside) { V.sheet.back = d.pvside === "裏"; render(); return; }
-  if (b.hasAttribute("data-pvbar")) { const f = $("pv-frame"); pvState().hint = ""; try { f.contentWindow.postMessage({ a2bar: d.pvbar }, "*"); } catch (x) {} return; }
+  if (b.hasAttribute("data-pvbar")) { const f = pvFrame(); pvState().hint = ""; try { f.contentWindow.postMessage({ a2bar: d.pvbar }, "*"); } catch (x) {} return; }
   if (b.hasAttribute("data-pvshow")) { pvFlip(true); return; }
   if (b.hasAttribute("data-pvface")) { pvFlip(false); return; }
   if (b.hasAttribute("data-pvgmore")) { pvState().gmore = true; pvCtlRender(); return; }
@@ -5133,7 +5141,7 @@ if (document.readyState === "complete") boot1(); else { document.addEventListene
 /* ── exercise.js ── */
 /* Anki2 演習 — 材料(問題集・ばらの問題)・解法の地図・結果・画面いっぱいの演習。データは分野ごとに A2.S.exsub */
 "use strict";
-window.APP_VER_EX = "r6.80";
+window.APP_VER_EX = "r6.81";
 const EXK = [ ["常に", "常に意識", "読んでいるあいだ、ずっと意識すること"], ["もし", "もし〜なら", "何かに出会ったら、こうする"], ["型", "問題の型", "この型の問題が出たら、こう解く"], ["手順", "手順", "この順番で進める"] ];
 let EXV = { fview: "flow", fopen: [], flink: null, fsx: {}, sub: null, tab: "材料", area: null, kind: "常に", mat: null, run: null, mopen: {}, mstep: {}, adding: false };
 /* r5.17 お試し:EXV.trial = { sid, doc(写し), subj?, ent? } のあいだは、その分野の記録を写しに向ける。写しは保存しない */
@@ -7156,7 +7164,7 @@ document.addEventListener("input", e => { const t = e.target; if (!V.sheet) retu
    ・変わった分のファイルがたまったら、どれかの端末が全体のファイル(sync/notes/… など)にまとめ直し、古いものを片づける
    ・記録は1件ずつ見比べて、新しいほうを残す。消した印も伝える。復習の記録は足すだけ */
 "use strict";
-window.APP_VER_SYNC = "r6.80";
+window.APP_VER_SYNC = "r6.81";
 const SYNC = { busy: false, err: "", last: 0, timer: null, note: "", again: false, p: null };
 const STORES_SYNC = ["notetypes", "decks", "subjects", "stages", "notes", "cards", "revlog", "exsub", "memos", "wh", "cfg"];   // 先に入れ物(ノートタイプ・デッキ)、次にノート、それからカードと記録
 const conn = () => A2.S.meta.conn || null;
