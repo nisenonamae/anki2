@@ -397,6 +397,18 @@ pre.mermaid{background:#fff;text-align:center}pre.mermaid svg{max-width:100%;hei
 .errbar{position:fixed;left:0;right:0;top:0;z-index:60;background:var(--shu);color:#fff;font-size:.8rem;padding:.4rem .7rem calc(.4rem);padding-top:calc(.4rem + env(safe-area-inset-top,0px))}.errbar .linkx{color:#fff;margin-left:.6rem}
 
 .bfbar{margin:0 0 .5rem}.bfsel{display:flex;gap:.35rem;flex-wrap:wrap;margin:0 0 .4rem}.bfsel select{flex:1;min-width:8rem;padding:.3rem .4rem;border:1px solid var(--rule);border-radius:6px;background:var(--white);font-size:.82rem}
+.mkrow{display:flex;flex-wrap:wrap;gap:.3rem;align-items:center;margin:.35rem 0 .1rem}
+.mkc{font:inherit;font-size:.8rem;display:inline-flex;align-items:center;gap:.35rem;padding:.24rem .7rem .24rem .55rem;border:1px solid var(--rule);border-radius:6px;background:var(--white);color:var(--ink);cursor:pointer;user-select:none;-webkit-user-select:none}
+.mkc i{width:.55rem;height:.85rem;border-radius:2px;background:var(--mc)}.mkc b{font-weight:600}.mkc small{font-size:.7rem;color:var(--sub);font-variant-numeric:tabular-nums}
+.mkc.on{background:var(--mc);border-color:var(--mc);color:#fff}.mkc.on i{background:#fff}.mkc.on b{font-weight:700}.mkc.on small{color:#fff;opacity:.8}
+.mkc.not{border:1px dashed var(--shu);color:var(--shu)}.mkc.not b{text-decoration:line-through;font-weight:700}.mkc.not::before{content:"なし";font-size:.64rem;font-weight:700;border-radius:3px;background:var(--shu);color:#fff;padding:0 .25rem}
+.mkc.add{border-style:dashed;color:var(--sub);padding-left:.7rem}
+.mkt{display:inline-flex;flex-wrap:wrap;gap:.2rem;margin-left:.35rem;vertical-align:.08em}.mkt i{font-style:normal;font-size:.64rem;font-weight:700;padding:0 .4rem;border-radius:3px;background:var(--mc);color:#fff}
+.tgpop{display:flex;flex-wrap:wrap;gap:.35rem;align-items:center;padding:.55rem;border:1px solid var(--rule);border-radius:8px;background:var(--white);margin:.3rem 0}.tgpop .h{width:100%;font-size:.75rem;color:var(--sub)}
+.tgs{display:flex;flex-wrap:wrap;gap:.35rem;margin:.25rem 0 .2rem}.tgs .mkc{font-size:.85rem;padding:.3rem .8rem .3rem .6rem}
+.tgnew{display:inline-flex}.tgnew input{font:inherit;font-size:.82rem;width:8rem;padding:.24rem .7rem;border:1px dashed var(--rule);border-radius:6px;background:transparent;color:var(--ink)}
+.mkedit{display:flex;flex-direction:column;gap:.35rem}.mkline{display:flex;align-items:center;gap:.5rem}.mkline input{flex:1;font:inherit;padding:.35rem .5rem;border:1px solid var(--rule);border-radius:3px}.mkline small{color:var(--sub);font-size:.75rem;white-space:nowrap}
+.mkdot{width:1.5rem;height:1.5rem;border-radius:5px;border:0;background:var(--mc);cursor:pointer;flex:0 0 auto}
 .bfchips{display:flex;flex-wrap:wrap;gap:.3rem;align-items:center}.bfchips button[data-bchip]{border:1px solid var(--rule);background:var(--white);border-radius:999px;padding:.25rem .7rem;font-size:.8rem;color:var(--sub)}
 .bfchips button[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:var(--paper);font-weight:700}
 details.syn summary{cursor:pointer;color:var(--wave)}
@@ -1745,7 +1757,7 @@ A2.fixFromRecord = async items => { const fix = []; items.forEach(({ c, r }) => 
     fix.push(x); }); if (fix.length) await A2.save("cards", fix); return fix.length; };
 /* 記録が正:カードの状態が復習の記録と食い違っていたら、記録どおりに直す(全部の端末で自動に) */
 A2.healFromRecords = async () => { const au = A2.audit(); if (!au.bad.length) return 0; return await A2.fixFromRecord(au.bad); };
-A2.VER = "r6.73";
+A2.VER = "r6.75";
 window.A2 = A2;
 
 </script>
@@ -1753,7 +1765,7 @@ window.A2 = A2;
 /* ── app.js ── */
 /* Anki2 r1 — 画面。データは core.js の A2.S にある */
 "use strict";
-const APP_VERSION = "r6.73"; window.APP_VER_APP = APP_VERSION;
+const APP_VERSION = "r6.75"; window.APP_VER_APP = APP_VERSION;
 const $ = id => document.getElementById(id), esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const CATS0 = [ { id: "study", name: "学習系" }, { id: "regime", name: "体制系" }, { id: "culture", name: "教養系" } ];
 // r6.66 分類は自由に足す・名前を変える・並べ替える・消せる(cfg "cats" に入れて同期する)
@@ -3442,6 +3454,32 @@ const memoBanner = () => { const m = ADD.memo && A2.S.memos.get(ADD.memo); retur
 document.addEventListener("input", e => { if (e.target && e.target.matches && e.target.matches(".fbox textarea")) { e.target.style.height = "auto"; e.target.style.height = Math.min(e.target.scrollHeight + 2, 420) + "px"; } });
 document.addEventListener("keydown", e => { if ((e.ctrlKey || e.metaKey) && e.key === "Enter" && e.target && e.target.matches && e.target.matches("[data-afld],#ad-tags")) { const b = document.querySelector("[data-addnote]"); if (b) { e.preventDefault(); b.click(); } } });
 
+/* ───── r6.75 倉庫の付箋:倉庫の中だけで使う、自分で作れる印(「点検済み」など)。タグとは別。
+   付箋の種類は cfg「whmarks」(全部の端末で共通)、ノートに貼った付箋は w.mk(付箋の id の並び)。
+   一覧では押すたびに「貼ってあるものだけ」→「貼っていないものだけ」→「絞らない」。選んでまとめて貼る・はがす。1件の画面では押してすぐ貼る・はがす ───── */
+const MK_COLS = ["#B5432F", "#2F4F8A", "#3F7A4B", "#B8862B", "#7A4A8C", "#4A7A86", "#8A5A3C"];
+const mkList = () => { const x = A2.S.cfg && A2.S.cfg.get("whmarks"); return x && Array.isArray(x.v) ? x.v : []; };
+const mkSaveList = L => A2.save("cfg", [{ id: "whmarks", v: L }]);
+const mkOf = w => (w.mk || []).filter(id => mkList().some(m => m.id === id));
+const mkPass = (w, st) => Object.entries(st || {}).every(([id, v]) => v === "on" ? (w.mk || []).includes(id) : !(w.mk || []).includes(id));
+async function mkNew(name){ name = String(name || "").trim().slice(0, 20); if (!name) return null; const L = mkList().slice(), ex = L.find(m => m.name === name); if (ex) return ex;
+  const m = { id: "mk" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), name, col: MK_COLS.find(c => !L.some(x => x.col === c)) || MK_COLS[L.length % MK_COLS.length] };   // まだ使っていない色から L.push(m); await mkSaveList(L); return m; }
+const mkChip = (m, cls, attr, n) => `<button class="mkc ${cls || ""}" style="--mc:${m.col}" ${attr}><i></i><b>${esc(m.name)}</b>${n != null ? `<small>${n}</small>` : ""}</button>`;
+function mkRowHtml(){ const L = mkList(), st = (V.whf || (V.whf = {})).mk || (V.whf.mk = {}), all = [...A2.S.wh.values()];
+  return `<div class="mkrow">${L.map(m => mkChip(m, st[m.id] || "", `data-mkf="${m.id}" title="押すたびに:貼ってあるものだけ → 貼っていないものだけ → 絞らない"`, all.filter(w => (w.mk || []).includes(m.id)).length)).join("")}<button class="mkc add" data-mkedit>${L.length ? "✎ 付箋" : "＋ 付箋を作る"}</button></div>`; }
+const mkRowTags = w => { const L = mkList(), xs = mkOf(w).map(id => L.find(m => m.id === id)); return xs.length ? `<span class="mkt">${xs.map(m => `<i style="--mc:${m.col}">${esc(m.name)}</i>`).join("")}</span>` : ""; };
+function mkPopHtml(n){ const P = V.mkpop; if (!P) return ""; const L = mkList();
+  return `<div class="tgpop"><span class="h">選んだ${n}件${P === "add" ? "に貼る付箋" : "からはがす付箋"}</span>${L.map(m => mkChip(m, "", `data-mkp="${m.id}"`)).join("")}${P === "add" ? '<span class="tgnew"><input id="mkp-new" placeholder="＋ 新しい付箋"></span>' : ""}<button class="linkx" data-mkpx>やめる</button></div>`; }
+const mkOneHtml = w => `<div class="tgs" id="mk-one">${mkList().map(m => mkChip(m, (w.mk || []).includes(m.id) ? "on" : "", `data-mkone="${m.id}"`)).join("")}<span class="tgnew"><input id="mkone-new" placeholder="＋ 新しい付箋"></span></div>`;
+async function mkApplyMany(ids, mkId, add){ const items = ids.map(id => A2.S.wh.get(id)).filter(Boolean); items.forEach(w => { const xs = w.mk || []; w.mk = add ? (xs.includes(mkId) ? xs : xs.concat(mkId)) : xs.filter(x => x !== mkId); }); await A2.save("wh", items); return items.length; }
+async function mkToggleOne(mkId, add){ if (!V.sheet || V.sheet.k !== "whcard") return; const w = A2.S.wh.get(V.sheet.id); if (!w) return; const xs = w.mk || [];
+  w.mk = add == null ? (xs.includes(mkId) ? xs.filter(x => x !== mkId) : xs.concat(mkId)) : add ? (xs.includes(mkId) ? xs : xs.concat(mkId)) : xs.filter(x => x !== mkId); await A2.save("wh", [w]);
+  const box = $("mk-one"); if (box) { const nw = document.createElement("div"); nw.innerHTML = mkOneHtml(w); box.replaceWith(nw.firstChild); if (add === true) { const el = $("mkone-new"); if (el) el.focus(); } } }
+function mkEditSheet(){ const L = mkList(), all = [...A2.S.wh.values()];
+  return `<h3>倉庫の付箋</h3><p class="note">倉庫のノートに貼る印。「点検済み」「要修正」のように、自分で作って使う。倉庫の中だけで使い、取り出したカードには付いていかない。</p>
+    <div class="mkedit">${L.map(m => `<div class="mkline"><button class="mkdot" style="--mc:${m.col}" data-mkcol="${m.id}" title="色を変える"></button><input data-mkname="${m.id}" value="${esc(m.name)}" maxlength="20"><small>${all.filter(w => (w.mk || []).includes(m.id)).length}件</small><button class="linkx" data-mkdel="${m.id}" style="color:var(--shu)">消す</button></div>`).join("") || '<p class="note">まだない。</p>'}</div>
+    <div class="row" style="margin-top:.6rem"><input id="mk-new" placeholder="新しい付箋の名前" maxlength="20" style="flex:1;padding:.4rem .5rem;border:1px solid var(--rule);border-radius:3px"><button class="btn sm" data-mkadd>作る</button></div>`; }
+
 /* ───── r6.73 ブラウザの「倉庫」:倉庫のノートも、カードと同じように探す・見る・直す・取り出す ───── */
 function whFake(w, ord){ return { id: "wh_" + w.id, nid: null, deck: w.deck, ord: ord || 0, st: "新規", reps: 0, lapses: 0, ivl: 0, sgo: w.sgo }; }
 function whOrds(w){ const nt = A2.S.notetypes.get(w.nt); if (!nt) return [0]; try { const o = A2.genOrds({ id: "wh", nt: w.nt, f: w.f, tags: w.tags || [] }, nt); return o.length ? o : [0]; } catch (e) { return [0]; } }
@@ -3460,7 +3498,7 @@ async function whShow(frame, w, ord, back, f){ if (!frame) return; const nt = A2
 const whSearchText = w => { const nt = A2.S.notetypes.get(w.nt), d = A2.S.decks.get(w.deck); return A2.norm(Object.values(w.f || {}).map(whText).join(" ") + " " + (w.tags || []).join(" ") + " " + (nt ? nt.name : "") + " " + (d ? d.name : "")); };
 function whBrowser(){ const f = V.whf || (V.whf = {}), q = A2.norm(String(V.whq || "").trim());
   const all = [...A2.S.wh.values()], decks = [...new Set(all.map(w => w.deck))].map(id => A2.S.decks.get(id)).filter(Boolean), nts = [...new Set(all.map(w => w.nt))].map(id => A2.S.notetypes.get(id)).filter(Boolean);
-  let xs = all.filter(w => (!f.deck || w.deck === f.deck) && (!f.nt || w.nt === f.nt) && (!q || q.split(/\s+/).every(k => whSearchText(w).includes(k))));
+  let xs = all.filter(w => (!f.deck || w.deck === f.deck) && (!f.nt || w.nt === f.nt) && mkPass(w, f.mk) && (!q || q.split(/\s+/).every(k => whSearchText(w).includes(k))));
   const key = { old: w => w.t, new: w => -w.t, front: w => whFront(w), deck: (() => { const rk = new Map(A2.deckSort([...A2.S.decks.values()]).map((d, i) => [d.id, i])); return w => rk.has(w.deck) ? rk.get(w.deck) * 1e15 + w.t : 1e18; })() }[V.whsort || "old"];
   xs.sort((a, b) => { const x = key(a), y = key(b); return x < y ? -1 : x > y ? 1 : 0; }); V.whlist = xs.map(w => w.id);
   const sel = V.whbsel || (V.whbsel = {}), ns = xs.filter(w => sel[w.id]).length, shown = xs.slice(0, V.whmax || 200);
@@ -3468,11 +3506,11 @@ function whBrowser(){ const f = V.whf || (V.whf = {}), q = A2.norm(String(V.whq 
   if (!all.length) return '<p class="note" style="padding:.6rem .2rem">倉庫は空。AIのツールで取り込むとき、「倉庫に入れる」を選ぶとここに入る。</p>';
   return `<div class="bsearch"><input id="whq" placeholder="言葉で探す(欄の中身・タグ)" value="${esc(V.whq || "")}"></div>
     <div class="bfbar"><div class="bfsel"><select id="whf-deck"><option value="">すべてのデッキ</option>${A2.deckSort(decks).map(d => `<option value="${d.id}"${f.deck === d.id ? " selected" : ""}>${esc(d.name)}</option>`).join("")}</select>
-      <select id="whf-nt"><option value="">すべてのノートタイプ</option>${nts.map(t => `<option value="${t.id}"${f.nt === t.id ? " selected" : ""}>${esc(t.name)}</option>`).join("")}</select></div></div>
+      <select id="whf-nt"><option value="">すべてのノートタイプ</option>${nts.map(t => `<option value="${t.id}"${f.nt === t.id ? " selected" : ""}>${esc(t.name)}</option>`).join("")}</select></div>${mkRowHtml()}</div>
     <div class="bsort">並べ方 <select id="whsort">${[["old", "入れた順"], ["new", "新しく入れた順"], ["deck", "デッキ"], ["front", "表の文字"]].map(([k, t]) => `<option value="${k}"${(V.whsort || "old") === k ? " selected" : ""}>${t}</option>`).join("")}</select><span style="margin-left:auto">${xs.length}件${ns ? "・" + ns + "件を選んでいる" : ""}</span>${xs.length ? (ns === xs.length ? '<button class="linkx" data-whb="none" style="margin-left:.6rem">選ぶのをやめる</button>' : `<button class="linkx" data-whb="all" style="margin-left:.6rem">全部選ぶ(${xs.length}件)</button>`) : ""}</div>
-    ${ns ? `<div class="bact"><button class="btn sm" data-whb="pull">取り出す(${ns}件)</button><button class="btn ghost sm" data-whb="deck">デッキを変える</button><button class="btn ghost sm" data-whb="del" style="color:var(--shu)">消す</button><button class="linkx" data-whb="none">選ぶのをやめる</button></div>` : ""}
+    ${ns ? `<div class="bact"><button class="btn sm" data-mkpop="add">付箋を貼る</button>${mkList().length ? '<button class="btn ghost sm" data-mkpop="rm">付箋をはがす</button>' : ""}<button class="btn ghost sm" data-whb="pull">取り出す(${ns}件)</button><button class="btn ghost sm" data-whb="deck">デッキを変える</button><button class="btn ghost sm" data-whb="del" style="color:var(--shu)">消す</button><button class="linkx" data-whb="none">選ぶのをやめる</button></div>${mkPopHtml(ns)}` : ""}
     <div class="blist">${shown.map(w => { const d = A2.S.decks.get(w.deck), nt = A2.S.notetypes.get(w.nt);
-      return `<div class="brow"><input type="checkbox" data-whbsel="${w.id}"${sel[w.id] ? " checked" : ""} aria-label="選ぶ"><button data-whcard="${w.id}" style="border:0;background:none;text-align:left;padding:0"><b>${esc(whFront(w)) || "(表が空)"}</b><div class="meta">${esc(d ? d.name : "(デッキがない)")}・${esc(nt ? nt.name : "(ノートタイプがない)")}</div></button><span class="due">${md(w.t)}<br>に入れた</span></div>`; }).join("") || '<p class="note" style="padding:.5rem .7rem;margin:0">見つからない。</p>'}</div>
+      return `<div class="brow"><input type="checkbox" data-whbsel="${w.id}"${sel[w.id] ? " checked" : ""} aria-label="選ぶ"><button data-whcard="${w.id}" style="border:0;background:none;text-align:left;padding:0"><b>${esc(whFront(w)) || "(表が空)"}</b>${mkRowTags(w)}<div class="meta">${esc(d ? d.name : "(デッキがない)")}・${esc(nt ? nt.name : "(ノートタイプがない)")}</div></button><span class="due">${md(w.t)}<br>に入れた</span></div>`; }).join("") || '<p class="note" style="padding:.5rem .7rem;margin:0">見つからない。</p>'}</div>
     ${xs.length > shown.length ? `<button class="madd" data-whmore>あと ${xs.length - shown.length} 件を出す</button>` : ""}`; }
 function whCardSheet(sh){ const w = A2.S.wh.get(sh.id); if (!w) return '<h3>倉庫のノート</h3><p class="note">もう倉庫にない。</p>';
   const nt = A2.S.notetypes.get(w.nt), d = A2.S.decks.get(w.deck), list = V.whlist || [], idx = list.indexOf(w.id), ords = whOrds(Object.assign({}, w, { f: sh.draft || w.f }));
@@ -3485,6 +3523,7 @@ function whCardSheet(sh){ const w = A2.S.wh.get(sh.id); if (!w) return '<h3>倉�
       <div class="cardbox rvf"><iframe class="rvframe" id="wh-frame" title="プレビュー" srcdoc="${esc(FRAME_DOC())}" style="min-height:10rem"></iframe></div>
       <p class="note" style="margin:.4rem 0 0">取り出すと${ords.length}枚の新規カードになる。</p></div>
     <div class="edf"><h2>欄<small>直すと、見た目がすぐ変わる</small></h2>${nt.fields.map((f, i) => (i === 8 ? `<details class="morefld"${V.morefld ? " open" : ""}><summary>ほかの欄(${nt.fields.length - 8})</summary>` : "") + `<div class="f fld"><label>${esc(f)}</label><textarea data-wfld="${esc(f)}" rows="2">${esc(sh.draft[f] || "")}</textarea></div>` + (i === nt.fields.length - 1 && i >= 8 ? "</details>" : "")).join("")}
+      <div class="f"><label>付箋<small style="font-weight:400;color:var(--sub);margin-left:.4rem">押すとすぐ貼る・はがす</small></label>${mkOneHtml(w)}</div>
       <div class="f"><label>タグ</label><input id="wh-tags" value="${esc((w.tags || []).join(" "))}" style="width:100%;padding:.4rem .5rem;border:1px solid var(--rule);border-radius:3px"></div>
       <div class="row" style="gap:.5rem;flex-wrap:wrap"><button class="btn sm" data-whone="save">直す</button><button class="btn sm" data-whone="pull">取り出す</button><button class="linkx" data-whone="del" style="color:var(--shu)">倉庫から消す</button></div></div></div>`; }
 /* ───── 倉庫:デッキごとの、まだカードにしていないノートの置き場。取り出すと、そのデッキの新規カードになる ───── */
@@ -4277,6 +4316,7 @@ function sheetHtml(){ const sh = V.sheet; if (!sh) return "";
   if (sh.k === "memo") return memoSheet(sh);
   if (sh.k === "wh") return whSheet(sh);
   if (sh.k === "whcard") return whCardSheet(sh);
+  if (sh.k === "whmk") return mkEditSheet();
   if (sh.k === "oldst") return oldSheet(sh);
   if (sh.k === "cmp") return cmpSheet(sh);
   if (sh.k === "devs") return `<h3>端末の様子</h3><div class="row" style="margin:.2rem 0 .5rem"><button class="btn ghost sm" data-devsre>読み直す</button></div><div id="devs"></div>`;
@@ -4846,6 +4886,17 @@ document.addEventListener("click", async e => { if (e.target.closest(".lka")) re
   if (b.hasAttribute("data-whtop") || b.hasAttribute("data-whpick")) { const xs = whOf(V.sheet.deck); let items;
     if (b.hasAttribute("data-whtop")) { const k = Math.max(1, +(($("wh-n") || {}).value) || 10); V.whn = k; items = xs.slice(0, k); } else items = xs.filter(w => (V.whsel || {})[w.id]);
     if (!items.length) return; const c = await whPull(items, V.sheet.deck); V.whsel = {}; se("add"); toast(items.length + "件を取り出した(" + c + "枚の新規カード)"); render(); return; }
+  if (d.mkf) { const st = (V.whf || (V.whf = {})).mk || (V.whf.mk = {}), id = d.mkf; st[id] = !st[id] ? "on" : st[id] === "on" ? "not" : undefined; if (!st[id]) delete st[id]; V.whbsel = {}; V.mkpop = null; render(); return; }
+  if (b.hasAttribute("data-mkedit")) { V.sheet = { k: "whmk" }; render(); return; }
+  if (b.hasAttribute("data-mkadd")) { const el = $("mk-new"); if (el && el.value.trim()) { await mkNew(el.value); render(); const e2 = $("mk-new"); if (e2) e2.focus(); } return; }
+  if (d.mkcol) { const L = mkList().map(m => Object.assign({}, m)), m = L.find(x => x.id === d.mkcol); if (!m) return; m.col = MK_COLS[(MK_COLS.indexOf(m.col) + 1) % MK_COLS.length]; await mkSaveList(L); render(); return; }
+  if (d.mkdel) { const m = mkList().find(x => x.id === d.mkdel); if (!m) return; const on = [...A2.S.wh.values()].filter(w => (w.mk || []).includes(m.id));
+    if (!confirm("付箋「" + m.name + "」を消す?" + (on.length ? "\n\n貼ってある" + on.length + "件からもはがれる。" : ""))) return;
+    on.forEach(w => w.mk = w.mk.filter(x => x !== m.id)); if (on.length) await A2.save("wh", on); await mkSaveList(mkList().filter(x => x.id !== m.id)); if (V.whf && V.whf.mk) delete V.whf.mk[m.id]; render(); return; }
+  if (d.mkpop) { V.mkpop = V.mkpop === d.mkpop ? null : d.mkpop; render(); if (V.mkpop === "add") { const el = $("mkp-new"); if (el) el.focus({ preventScroll: true }); } return; }
+  if (b.hasAttribute("data-mkpx")) { V.mkpop = null; render(); return; }
+  if (d.mkp && V.mkpop) { const add = V.mkpop === "add", ids = (V.whlist || []).filter(id => (V.whbsel || {})[id]), m = mkList().find(x => x.id === d.mkp); const n = await mkApplyMany(ids, d.mkp, add); V.mkpop = null; toast("「" + (m ? m.name : "") + "」を" + n + (add ? "件に貼った" : "件からはがした")); render(); return; }
+  if (d.mkone) { await mkToggleOne(d.mkone); return; }
   if (d.whcard) { V.sheet = { k: "whcard", id: d.whcard }; render(); return; }
   if (b.hasAttribute("data-whmore")) { V.whmax = (V.whmax || 200) + 400; render(); return; }
   if (d.whnav && V.sheet && V.sheet.k === "whcard") { const L = V.whlist || [], i = L.indexOf(V.sheet.id) + (+d.whnav); if (L[i]) { V.sheet = { k: "whcard", id: L[i], back: V.sheet.back }; render(); } return; }
@@ -4926,6 +4977,10 @@ function fxMemoOpen(id){ const m = A2.S.memos.get(id); if (!m || !V.sheet || V.s
 document.addEventListener("pointerdown", e => { const el = e.target.closest && e.target.closest("[data-fxput]"); if (!el) return; FXLP.fired = false; clearTimeout(FXLP.t); FXLP.t = setTimeout(() => { FXLP.fired = true; FXLP.at = Date.now(); fxMemoOpen(el.dataset.fxput); }, 550); });
 ["pointerup", "pointercancel", "pointerleave", "scroll"].forEach(ev => document.addEventListener(ev, () => { clearTimeout(FXLP.t); if (FXLP.fired && ev === "pointerup") setTimeout(() => { FXLP.fired = false; }, 60); }, true));
 document.addEventListener("contextmenu", e => { const el = e.target.closest && e.target.closest("[data-fxput]"); if (!el) return; e.preventDefault(); clearTimeout(FXLP.t); FXLP.fired = false; fxMemoOpen(el.dataset.fxput); });
+document.addEventListener("keydown", async e => { if (e.key !== "Enter" || e.isComposing || e.keyCode === 229 || !e.target) return; const t = e.target, v = (t.value || "").trim(); if (!v) return;
+  if (t.id === "mkone-new") { e.preventDefault(); t.value = ""; const m = await mkNew(v); if (m) await mkToggleOne(m.id, true); }
+  else if (t.id === "mkp-new" && V.mkpop) { e.preventDefault(); const m = await mkNew(v); if (!m) return; const ids = (V.whlist || []).filter(id => (V.whbsel || {})[id]); const n = await mkApplyMany(ids, m.id, true); V.mkpop = null; toast("「" + m.name + "」を" + n + "件に貼った"); render(); }
+  else if (t.id === "mk-new") { e.preventDefault(); await mkNew(v); render(); const e2 = $("mk-new"); if (e2) e2.focus(); } });
 document.addEventListener("keydown", e => { if (e.key === "Enter" && !e.isComposing && e.target && e.target.id === "cat-new") { e.preventDefault(); const b = document.querySelector("[data-catadd]"); if (b) b.click(); } });
 document.addEventListener("change", async e => { const t = e.target; if (!t || !t.dataset || t.dataset.catn == null) return; const nm = t.value.trim(), L = catsList().map(c => Object.assign({}, c)), c = L.find(x => x.id === t.dataset.catn); if (!c) return; if (!nm) { t.value = c.name; return; } if (nm === c.name) return; c.name = nm; await catsSave(L); render(); toast("名前を変えた"); });
 document.addEventListener("change", async e => { const t = e.target; if (!t || !t.dataset || t.dataset.fxsite == null) return; const map = Object.assign({}, fixSiteMap(), { [t.dataset.fxsite]: t.value }); await A2.save("cfg", [{ id: "fixsite", v: map }]); render(); });
@@ -4963,6 +5018,7 @@ document.addEventListener("change", async e => { const t = e.target;
   if (t.dataset && t.dataset.whbsel) { (V.whbsel || (V.whbsel = {}))[t.dataset.whbsel] = t.checked; render(); }
   if (t.id === "whf-deck" || t.id === "whf-nt") { V.whf = V.whf || {}; V.whf[t.id.slice(4)] = t.value; V.whbsel = {}; render(); }
   if (t.id === "whsort") { V.whsort = t.value; render(); }
+  if (t.dataset && t.dataset.mkname) { const nm = t.value.trim().slice(0, 20), L = mkList().map(m => Object.assign({}, m)), m = L.find(x => x.id === t.dataset.mkname); if (!m) return; if (!nm) { t.value = m.name; return; } m.name = nm; mkSaveList(L); }
   if (t.id === "bsort") { V.bsort = t.value; render(); }
   if (["bf-deck", "bf-nt", "bf-tag"].includes(t.id)) { V.bf = V.bf || { chips: {} }; V.bf[t.id.slice(3)] = t.value; V.bsel = {}; render(); }
   if (t.id === "st-scope") { V.stScope = t.value; render(); } if (t.id === "st-days") { V.stDays = +t.value; render(); }
@@ -5015,7 +5071,7 @@ if (document.readyState === "complete") boot1(); else { document.addEventListene
 /* ── exercise.js ── */
 /* Anki2 演習 — 材料(問題集・ばらの問題)・解法の地図・結果・画面いっぱいの演習。データは分野ごとに A2.S.exsub */
 "use strict";
-window.APP_VER_EX = "r6.73";
+window.APP_VER_EX = "r6.75";
 const EXK = [ ["常に", "常に意識", "読んでいるあいだ、ずっと意識すること"], ["もし", "もし〜なら", "何かに出会ったら、こうする"], ["型", "問題の型", "この型の問題が出たら、こう解く"], ["手順", "手順", "この順番で進める"] ];
 let EXV = { fview: "flow", fopen: [], flink: null, fsx: {}, sub: null, tab: "材料", area: null, kind: "常に", mat: null, run: null, mopen: {}, mstep: {}, adding: false };
 /* r5.17 お試し:EXV.trial = { sid, doc(写し), subj?, ent? } のあいだは、その分野の記録を写しに向ける。写しは保存しない */
@@ -7038,7 +7094,7 @@ document.addEventListener("input", e => { const t = e.target; if (!V.sheet) retu
    ・変わった分のファイルがたまったら、どれかの端末が全体のファイル(sync/notes/… など)にまとめ直し、古いものを片づける
    ・記録は1件ずつ見比べて、新しいほうを残す。消した印も伝える。復習の記録は足すだけ */
 "use strict";
-window.APP_VER_SYNC = "r6.73";
+window.APP_VER_SYNC = "r6.75";
 const SYNC = { busy: false, err: "", last: 0, timer: null, note: "", again: false, p: null };
 const STORES_SYNC = ["notetypes", "decks", "subjects", "stages", "notes", "cards", "revlog", "exsub", "memos", "wh", "cfg"];   // 先に入れ物(ノートタイプ・デッキ)、次にノート、それからカードと記録
 const conn = () => A2.S.meta.conn || null;
