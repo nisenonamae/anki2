@@ -1793,7 +1793,7 @@ A2.fixFromRecord = async items => { const fix = []; items.forEach(({ c, r }) => 
     fix.push(x); }); if (fix.length) await A2.save("cards", fix); return fix.length; };
 /* 記録が正:カードの状態が復習の記録と食い違っていたら、記録どおりに直す(全部の端末で自動に) */
 A2.healFromRecords = async () => { const au = A2.audit(); if (!au.bad.length) return 0; return await A2.fixFromRecord(au.bad); };
-A2.VER = "r6.94";
+A2.VER = "r6.95";
 window.A2 = A2;
 
 </script>
@@ -1801,7 +1801,7 @@ window.A2 = A2;
 /* ── app.js ── */
 /* Anki2 r1 — 画面。データは core.js の A2.S にある */
 "use strict";
-const APP_VERSION = "r6.94"; window.APP_VER_APP = APP_VERSION;
+const APP_VERSION = "r6.95"; window.APP_VER_APP = APP_VERSION;
 const $ = id => document.getElementById(id), esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const CATS0 = [ { id: "study", name: "学習系" }, { id: "regime", name: "体制系" }, { id: "culture", name: "教養系" } ];
 // r6.66 分類は自由に足す・名前を変える・並べ替える・消せる(cfg "cats" に入れて同期する)
@@ -2496,7 +2496,7 @@ async function withMedia(html){ html = A2.soundTags(A2.latexify(html)); const na
   return html.replace(/src="([^"]+)"/g, (m, n) => map[n] ? `src="${map[n]}"` : m).replace(/data-snd="([^"]+)"/g, (m, n) => map[n] ? `data-snd="${esc(n)}" data-src="${map[n]}"` : m); }
 async function cssWithMedia(css){ css = String(css || ""); const names = new Set(); css.replace(/url\(\s*["']?([^"')]+)["']?\s*\)/g, (m, n) => { if (!/^(https?:|data:|blob:|#)/.test(n)) names.add(n.trim()); return m; }); if (!names.size) return css;
   const map = {}; for (const n of names) map[n] = await A2.mediaUrl(n); return css.replace(/url\(\s*["']?([^"')]+)["']?\s*\)/g, (m, n) => map[n.trim()] ? `url("${map[n.trim()]}")` : m); }
-async function showInFrame(frame, card, back, fOver){ if (!frame) return; const note = A2.S.notes.get(card.nid), nt = A2.S.notetypes.get(note.nt), html = await withMedia(A2.cardHtml(card, back, fOver)), css = await cssWithMedia(nt.css);
+async function showInFrame(frame, card, back, fOver){ if (!frame || !card) return; const note = A2.S.notes.get(card.nid), nt = note && A2.S.notetypes.get(note.nt); if (!nt) return; const html = await withMedia(A2.cardHtml(card, back, fOver)), css = await cssWithMedia(nt.css);
   const h = A2.history(card.id), info = { flowSym: nt.flowSym || "hide", id: card.id, back: !!back, state: card.st, reps: card.reps || 0, lapses: card.lapses || 0, ivl: card.ivl || 0, stability: card.s || null, difficulty: card.d || null, history: h.map(r => ({ t: r.t, grade: r.g, sec: Math.round((r.ms || 0) / 1000), x: r.x || null, src: A2.revSrc(r) })), stage: A2.stageInfo(card) };
   const isRv = frame.id === "rv-frame", media = await fieldMedia(fOver || note.f);
   if (frame.id === "pv-frame" && V.sheet && V.sheet.k === "card") { const Pb = pvState(); if (!back) V.sheet.pvb = {}; else Object.assign(Pb, { ans: 0, hint: "", gmore: false }); pvCtlRender(); }
@@ -2520,9 +2520,11 @@ const LEARN_AHEAD = () => (+A2.S.meta.learnAhead || 20) * 60e3;
 const isLearn = c => c.st === "学習中" || c.st === "再学習";
 const buriedNow = c => c.bury && c.buryDay === A2.today();
 function rvScope(r, c){ return r.filter ? r.filter(c) : r.ids.has(c.deck); }
-function rvLearning(r){ const out = []; for (const c of A2.S.cards.values()) if ((isLearn(c) || c.st === "段階") && c.dueMs != null && !c.susp && !buriedNow(c) && rvScope(r, c)) out.push(c); return out.sort((a, b) => a.dueMs - b.dueMs); }
+/* r6.95 ノート(かノートタイプ)が見つからないカードは、復習に出さない(出すと表示で止まる)。見つけたらコンソールに出す */
+function cardOk(c){ const n = c && A2.S.notes.get(c.nid); if (n && A2.S.notetypes.get(n.nt)) return true; if (c && !(cardOk.seen || (cardOk.seen = new Set())).has(c.id)) { cardOk.seen.add(c.id); try { console.warn("ノートが見つからないカード", c.id, c.nid); } catch (e) {} } return false; }
+function rvLearning(r){ const out = []; for (const c of A2.S.cards.values()) if ((isLearn(c) || c.st === "段階") && c.dueMs != null && !c.susp && !buriedNow(c) && rvScope(r, c) && cardOk(c)) out.push(c); return out.sort((a, b) => a.dueMs - b.dueMs); }
 function buildMain(r){ const today = A2.today(), rev = [], nw = []; let k = r.filter ? null : A2.counts(r.prefix);
-  for (const c of A2.S.cards.values()) { if (c.susp || buriedNow(c) || !rvScope(r, c)) continue;
+  for (const c of A2.S.cards.values()) { if (c.susp || buriedNow(c) || !rvScope(r, c) || !cardOk(c)) continue;
     if (c.st === "新規") nw.push(c); else if (c.st === "復習" || (isLearn(c) && c.dueMs == null) || (c.st === "段階" && c.dueMs == null)) { if (r.filter || (c.dueDay != null && c.dueDay <= today)) rev.push(c); } }
   const rnd = new Map(); rev.forEach(c => rnd.set(c.id, Math.random())); rev.sort((a, b) => (a.dueDay || 0) - (b.dueDay || 0) || rnd.get(a.id) - rnd.get(b.id)); nw.sort((a, b) => (a.pos || 0) - (b.pos || 0));
   const R = k ? rev.slice(0, k.r + k.l + (k.s || 0)) : rev, N = k ? nw.slice(0, k.n) : nw, main = [];
@@ -2530,7 +2532,7 @@ function buildMain(r){ const today = A2.today(), rev = [], nw = []; let k = r.fi
   return main; }
 function rvPick(r, force){ const now = Date.now(), L = rvLearning(r);
   if (L.length && L[0].dueMs <= now) return { id: L[0].id, main: false };
-  while (r.mi < r.main.length) { const c = A2.S.cards.get(r.main[r.mi]); if (c && !c.susp && !buriedNow(c) && !r.answered.has(c.id) && !((isLearn(c) || c.st === "段階") && c.dueMs != null)) return { id: c.id, main: true }; r.mi++; }
+  while (r.mi < r.main.length) { const c = A2.S.cards.get(r.main[r.mi]); if (c && cardOk(c) && !c.susp && !buriedNow(c) && !r.answered.has(c.id) && !((isLearn(c) || c.st === "段階") && c.dueMs != null)) return { id: c.id, main: true }; r.mi++; }
   if (L.length && (force || L[0].dueMs <= now + LEARN_AHEAD())) return { id: L[0].id, main: false };
   if (L.length) return { wait: L[0].dueMs }; return { done: true }; }
 /* r6.93 どのカードでも一時停止:上の「止める」(P キー・画面を離れたとき自動)。止めている間はカードを隠し、時間(経過・このカードの時間)を進めない。
@@ -3244,7 +3246,7 @@ function review(){ const r = V.rv; rvEnsure(); if (r.wait) return `<div id="rv-t
   return `<div id="rv-top">${rvTop()}</div><div id="rv-stage">${rvStage()}</div><div class="cardbox rvf${rvStage() ? " stg" : ""}" id="rv-box"><span id="rv-ov">${rvOv()}</span><button type="button" class="rvzm" id="rv-zm" hidden></button><iframe class="rvframe" id="rv-frame" title="カード" srcdoc="${esc(FRAME_DOC())}"></iframe></div><div id="rv-ctl">${rvCtl()}</div>`; }
 /* 復習の画面は、カードの枠(iframe)を作り直さずに使い回す:表→裏で中身だけを差し替える */
 let rvFrameEl = null;
-function mountReview(){ const r = V.rv; if (!r) return; const c = rvCur(), fr = $("rv-frame"); if (!fr || !c) return; rvFrameEl = fr; wbMount(c.id); if (ZM.cid !== c.id) { ZM.cid = c.id; if (ZM.z !== 1) zmSet(fr, 1); }
+function mountReview(){ const r = V.rv; if (!r) return; const c = rvCur(), fr = $("rv-frame"); if (!fr || !c) return; if (!cardOk(c)) { r.cur = null; r.back = false; setTimeout(render, 0); return; } rvFrameEl = fr; wbMount(c.id); if (ZM.cid !== c.id) { ZM.cid = c.id; if (ZM.z !== 1) zmSet(fr, 1); }
   const key = c.id + "|" + r.back + "|" + r.done; if (fr.dataset.k === key) return; fr.dataset.k = key; showInFrame(fr, c, r.back); }
 /* ───── 復習のカードの拡大(パソコン):⌘/Ctrl+ホイール・ピンチ・⌘/Ctrl +/−/0。カードの中(#qa)だけを拡大し、ページ全体は大きくしない。
    拡大は虫めがねと同じ(transform)なので、縦書き・図・写真の並びは変わらない。次のカードで 100% に戻し、裏をめくっても倍率は保つ ───── */
@@ -5451,7 +5453,7 @@ if (document.readyState === "complete") boot1(); else { document.addEventListene
 /* ── exercise.js ── */
 /* Anki2 演習 — 材料(問題集・ばらの問題)・解法の地図・結果・画面いっぱいの演習。データは分野ごとに A2.S.exsub */
 "use strict";
-window.APP_VER_EX = "r6.94";
+window.APP_VER_EX = "r6.95";
 const EXK = [ ["常に", "常に意識", "読んでいるあいだ、ずっと意識すること"], ["もし", "もし〜なら", "何かに出会ったら、こうする"], ["型", "問題の型", "この型の問題が出たら、こう解く"], ["手順", "手順", "この順番で進める"] ];
 let EXV = { fview: "flow", fopen: [], flink: null, fsx: {}, sub: null, tab: "材料", area: null, kind: "常に", mat: null, run: null, mopen: {}, mstep: {}, adding: false };
 /* r5.17 お試し:EXV.trial = { sid, doc(写し), subj?, ent? } のあいだは、その分野の記録を写しに向ける。写しは保存しない */
@@ -7474,7 +7476,7 @@ document.addEventListener("input", e => { const t = e.target; if (!V.sheet) retu
    ・変わった分のファイルがたまったら、どれかの端末が全体のファイル(sync/notes/… など)にまとめ直し、古いものを片づける
    ・記録は1件ずつ見比べて、新しいほうを残す。消した印も伝える。復習の記録は足すだけ */
 "use strict";
-window.APP_VER_SYNC = "r6.94";
+window.APP_VER_SYNC = "r6.95";
 const SYNC = { busy: false, err: "", last: 0, timer: null, note: "", again: false, p: null };
 const STORES_SYNC = ["notetypes", "decks", "subjects", "stages", "notes", "cards", "revlog", "exsub", "memos", "wh", "cfg"];   // 先に入れ物(ノートタイプ・デッキ)、次にノート、それからカードと記録
 const conn = () => A2.S.meta.conn || null;
