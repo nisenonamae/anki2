@@ -627,8 +627,59 @@
     return s;
   };
 
+  /* 指数・対数のグラフ：{t:"explog", f:"log"|"exp"|"both", base:"gt1"|"lt1"|"both", show:["point","asym"]}
+     log ：y = logₐx（点 (1, 0) を通り、y 軸が漸近線）
+     exp ：y = aˣ（点 (0, 1) を通り、x 軸が漸近線）
+     both：y = aˣ と y = logₐx を、直線 y = x について対称に並べる（base は gt1 か lt1 の1つ）
+     base：gt1 は a > 1（増える）、lt1 は 0 < a < 1（減る）、both は2本を重ねて比べる */
+  D.explog = function (p) {
+    var f = p.f === 'exp' || p.f === 'both' ? p.f : 'log', base = p.base === 'gt1' || p.base === 'lt1' ? p.base : 'both', show = p.show || ['point', 'asym'];
+    if (f === 'both' && base === 'both') base = 'gt1';
+    var x0, x1, y0, y1;
+    if (f === 'log') { x0 = -1.8; x1 = 4.6; y0 = -2.5; y1 = 2.5; }
+    else if (f === 'exp') { x0 = -2.5; x1 = 2.5; y0 = -0.8; y1 = 4.6; }
+    else { x0 = -2.3; x1 = 4.4; y0 = -2.3; y1 = 4.4; }
+    var u = Math.min(56, 300 / (x1 - x0)), pad = 24, W = (x1 - x0) * u + pad * 2, H = (y1 - y0) * u + pad * 2;
+    function X(x) { return pad + (x - x0) * u; } function Y(y) { return pad + (y1 - y) * u; }
+    var s = svgOf(W, H, f === 'exp' ? '指数関数のグラフ' : f === 'log' ? '対数関数のグラフ' : '指数関数と対数関数のグラフ');
+    axes(s, X, Y, x0, x1, y0, y1);
+    function plot(fn, xa, xb, cls) {
+      var d = '', pen = false, N = 240;
+      for (var i = 0; i <= N; i++) { var x = xa + (xb - xa) * i / N, y = fn(x); if (!isFinite(y) || y < y0 - 0.02 || y > y1 + 0.02) { pen = false; continue; } d += (pen ? ' L' : 'M') + n1(X(x)) + ' ' + n1(Y(y)); pen = true; }
+      return el('path', { d: d, 'class': cls }, s);
+    }
+    function lg(a) { var l = Math.log(a); return function (x) { return x > 0 ? Math.log(x) / l : NaN; }; }
+    function ex(a) { return function (x) { return Math.pow(a, x); }; }
+    var as = base === 'both' ? [2, 0.5] : base === 'lt1' ? [0.5] : [2], name = { 2: 'a > 1', 0.5: '0 < a < 1' };
+    if (f === 'both') {
+      L(s, X(Math.max(x0, y0)), Y(Math.max(x0, y0)), X(Math.min(x1, y1) - 0.2), Y(Math.min(x1, y1) - 0.2), 'guide');
+      T(s, X(Math.min(x1, y1) - 0.55), Y(Math.min(x1, y1) - 0.2), 'y = x', 'sub', 'end');
+      var a0 = as[0], ye = a0 > 1 ? 1.8 : -1.8;
+      plot(ex(a0), x0, x1, 'curve c2'); plot(lg(a0), 0.001, x1, 'curve');
+      var xe = Math.log(y1 - 0.5) / Math.log(a0); T(s, X(xe) + (a0 > 1 ? -8 : 8), Y(y1 - 0.5), 'y = aˣ', 'key-t', a0 > 1 ? 'end' : 'start');
+      T(s, X(x1 - 0.3), Y(lg(a0)(x1 - 0.3)) + (a0 > 1 ? 16 : -16), 'y = logₐx', 'k2-t', 'end');
+      T(s, X(x0 + 0.1), Y(y0 + 0.35), name[a0], 'sub', 'start');
+    } else {
+      as.forEach(function (a, i) {
+        var cls = i === 0 ? 'curve' : 'curve c2', fn = f === 'log' ? lg(a) : ex(a);
+        plot(fn, f === 'log' ? 0.001 : x0, x1, cls);
+        if (f === 'log') { var xl = x1 - 0.35; T(s, X(xl), Y(fn(xl)) + (a > 1 ? -14 : 14), name[a], i ? 'key-t' : 'k2-t', 'end'); }
+        else { var yl = y1 - 0.5, xq = Math.log(yl) / Math.log(a); T(s, X(xq) + (a > 1 ? -8 : 8), Y(yl), name[a], i ? 'key-t' : 'k2-t', a > 1 ? 'end' : 'start'); }
+      });
+    }
+    if (show.indexOf('point') >= 0) {
+      if (f !== 'exp') { el('circle', { cx: n1(X(1)), cy: n1(Y(0)), r: 4.5, 'class': 'dot key-dot' }, s); T(s, X(1) + 2, Y(0) + 15, '1', 'key-t', 'start'); }
+      if (f !== 'log') { el('circle', { cx: n1(X(0)), cy: n1(Y(1)), r: 4.5, 'class': 'dot key-dot' }, s); T(s, X(0) - 8, Y(1), '1', 'key-t', 'end'); }
+    }
+    if (show.indexOf('asym') >= 0) {
+      if (f === 'log') T(s, X(0) - 6, Y(y0 + 0.45), '漸近線（y 軸）', 'key-t sm', 'end');
+      if (f === 'exp') T(s, X(x0 + 0.05), Y(0) + 16, '漸近線（x 軸）', 'key-t sm', 'start');
+    }
+    return s;
+  };
+
   /* 型の名前は日本語でもよい */
-  var ALIAS = { '加法定理': 'addthm', '合成': 'synth', '和積': 'sumprod', '積和': 'prodsum', '単位円': 'unit', '扇形': 'sector', '直線': 'line', '三角形': 'tri', 'ベクトル': 'vec', 'グラフ': 'wave', '数直線': 'num', triangle: 'tri', vector: 'vec', numline: 'num', circle: 'unit' };
+  var ALIAS = { '指数・対数': 'explog', '加法定理': 'addthm', '合成': 'synth', '和積': 'sumprod', '積和': 'prodsum', '単位円': 'unit', '扇形': 'sector', '直線': 'line', '三角形': 'tri', 'ベクトル': 'vec', 'グラフ': 'wave', '数直線': 'num', triangle: 'tri', vector: 'vec', numline: 'num', circle: 'unit' };
   /* 図の欄は1つでも複数でもよい：{…} / [{…},{…}] / {…}{…}（改行や , で区切ってもよい） */
   function one(o) { if (!o || typeof o !== 'object' || Array.isArray(o)) return null; o.t = ALIAS[o.t] || o.t; return D[o.t] ? o : null; }
   function tryJson(t) { try { return JSON.parse(t); } catch (e) { try { return JSON.parse(t.replace(/'/g, '"')); } catch (e2) { return undefined; } } }
@@ -658,7 +709,7 @@
 
 /* 図の見た目（CSS）もここから入れる */
 (function () {
-  var css = "/* ===== 図の型（FIG） ===== */\n.fg { margin: 16px auto 0; max-width: 380px; background: var(--fg-bg, #f1f3f6); border-radius: 12px; padding: 8px; box-sizing: border-box; }\n.fg[hidden] { display: none; }\n.fg svg { display: block; max-width: 100%; height: auto; margin: 0 auto; overflow: visible; }\n.fg .axis { stroke: #8a9099; stroke-width: 1.2; }\n.fg .ahd { fill: #8a9099; } .fg .ahk { fill: #c9821a; } .fg .ahf { fill: #2b4f8c; }\n.fg .shape { stroke: #2b4f8c; stroke-width: 1.7; fill: none; stroke-linejoin: round; }\n.fg .shape.fill { fill: #dfe7f4; }\n.fg .main { stroke: #2b4f8c; stroke-width: 2; fill: none; }\n.fg .curve { stroke: #2b4f8c; stroke-width: 2.2; fill: none; stroke-linejoin: round; }\n.fg .guide { stroke: #8a9099; stroke-width: 1.2; stroke-dasharray: 4 4; fill: none; }\n.fg .key { stroke: #c9821a; stroke-width: 4.5; stroke-linecap: round; fill: none; }\n.fg .key.thin { stroke-width: 2.5; }\n.fg .ang { stroke: #22252b; stroke-width: 1.3; fill: none; }\n.fg .dot { fill: #2b4f8c; } .fg .key-dot { fill: #c9821a; }\n.fg .odot { fill: #fff; stroke: #c9821a; stroke-width: 2.2; }\n.fg .lb { font-family: inherit; font-size: 13px; fill: #22252b; paint-order: stroke; stroke: var(--fg-bg, #f1f3f6); stroke-width: 4px; stroke-linejoin: round; }\n.fg .lb.sub { fill: #5d636c; }\n.fg .lb.tick { font-size: 11px; fill: #70757d; }\n.fg .lb.var { font-family: \"Times New Roman\", \"STIX Two Text\", serif; font-style: italic; font-size: 16px; }\n.fg .lb.key-t { fill: #b0700f; font-weight: 700; }\n.fg .lb.key-t.var { font-weight: 400; font-size: 17px; }\n.fg .lb.vec-t { fill: #2b4f8c; font-family: \"Times New Roman\", serif; font-style: italic; font-size: 16px; font-weight: 700; }\n.fg .lb.ang-t { font-size: 13px; }\n.fg .lb.sm { font-size: 11.5px; }\n.fg .lb.key-t.sm { font-size: 12px; }\n.fg .lb.note { font-size: 12.5px; fill: #3b4048; }\n.fg .lb.note.key-n { fill: #8a5a12; }\n.fg .fg-one { min-width: 0; }\n.fg.fg-many { display: flex; flex-direction: column; gap: 10px; }\n.fg.fg-many .fg-one + .fg-one { border-top: 1px dashed #d3d8df; padding-top: 10px; }\n.fg .key2 { stroke: #2b4f8c; stroke-width: 4.5; stroke-linecap: round; fill: none; opacity: .55; }\n.fg .lb.k2-t { fill: #2b4f8c; font-weight: 700; }\n.fg .lb.k2-t.sm { font-size: 12px; }\n";
+  var css = "/* ===== 図の型（FIG） ===== */\n.fg { margin: 16px auto 0; max-width: 380px; background: var(--fg-bg, #f1f3f6); border-radius: 12px; padding: 8px; box-sizing: border-box; }\n.fg[hidden] { display: none; }\n.fg svg { display: block; max-width: 100%; height: auto; margin: 0 auto; overflow: visible; }\n.fg .axis { stroke: #8a9099; stroke-width: 1.2; }\n.fg .ahd { fill: #8a9099; } .fg .ahk { fill: #c9821a; } .fg .ahf { fill: #2b4f8c; }\n.fg .shape { stroke: #2b4f8c; stroke-width: 1.7; fill: none; stroke-linejoin: round; }\n.fg .shape.fill { fill: #dfe7f4; }\n.fg .main { stroke: #2b4f8c; stroke-width: 2; fill: none; }\n.fg .curve { stroke: #2b4f8c; stroke-width: 2.2; fill: none; stroke-linejoin: round; }\n.fg .curve.c2 { stroke: #c9821a; }\n.fg .guide { stroke: #8a9099; stroke-width: 1.2; stroke-dasharray: 4 4; fill: none; }\n.fg .key { stroke: #c9821a; stroke-width: 4.5; stroke-linecap: round; fill: none; }\n.fg .key.thin { stroke-width: 2.5; }\n.fg .ang { stroke: #22252b; stroke-width: 1.3; fill: none; }\n.fg .dot { fill: #2b4f8c; } .fg .key-dot { fill: #c9821a; }\n.fg .odot { fill: #fff; stroke: #c9821a; stroke-width: 2.2; }\n.fg .lb { font-family: inherit; font-size: 13px; fill: #22252b; paint-order: stroke; stroke: var(--fg-bg, #f1f3f6); stroke-width: 4px; stroke-linejoin: round; }\n.fg .lb.sub { fill: #5d636c; }\n.fg .lb.tick { font-size: 11px; fill: #70757d; }\n.fg .lb.var { font-family: \"Times New Roman\", \"STIX Two Text\", serif; font-style: italic; font-size: 16px; }\n.fg .lb.key-t { fill: #b0700f; font-weight: 700; }\n.fg .lb.key-t.var { font-weight: 400; font-size: 17px; }\n.fg .lb.vec-t { fill: #2b4f8c; font-family: \"Times New Roman\", serif; font-style: italic; font-size: 16px; font-weight: 700; }\n.fg .lb.ang-t { font-size: 13px; }\n.fg .lb.sm { font-size: 11.5px; }\n.fg .lb.key-t.sm { font-size: 12px; }\n.fg .lb.note { font-size: 12.5px; fill: #3b4048; }\n.fg .lb.note.key-n { fill: #8a5a12; }\n.fg .fg-one { min-width: 0; }\n.fg.fg-many { display: flex; flex-direction: column; gap: 10px; }\n.fg.fg-many .fg-one + .fg-one { border-top: 1px dashed #d3d8df; padding-top: 10px; }\n.fg .key2 { stroke: #2b4f8c; stroke-width: 4.5; stroke-linecap: round; fill: none; opacity: .55; }\n.fg .lb.k2-t { fill: #2b4f8c; font-weight: 700; }\n.fg .lb.k2-t.sm { font-size: 12px; }\n";
   var st = document.getElementById('fgcss');
   if (!st) { st = document.createElement('style'); st.id = 'fgcss'; (document.head || document.documentElement).appendChild(st); }
   st.textContent = css;
