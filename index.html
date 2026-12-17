@@ -1777,7 +1777,7 @@ A2.fixFromRecord = async items => { const fix = []; items.forEach(({ c, r }) => 
     fix.push(x); }); if (fix.length) await A2.save("cards", fix); return fix.length; };
 /* 記録が正:カードの状態が復習の記録と食い違っていたら、記録どおりに直す(全部の端末で自動に) */
 A2.healFromRecords = async () => { const au = A2.audit(); if (!au.bad.length) return 0; return await A2.fixFromRecord(au.bad); };
-A2.VER = "r6.90";
+A2.VER = "r6.91";
 window.A2 = A2;
 
 </script>
@@ -1785,7 +1785,7 @@ window.A2 = A2;
 /* ── app.js ── */
 /* Anki2 r1 — 画面。データは core.js の A2.S にある */
 "use strict";
-const APP_VERSION = "r6.90"; window.APP_VER_APP = APP_VERSION;
+const APP_VERSION = "r6.91"; window.APP_VER_APP = APP_VERSION;
 const $ = id => document.getElementById(id), esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const CATS0 = [ { id: "study", name: "学習系" }, { id: "regime", name: "体制系" }, { id: "culture", name: "教養系" } ];
 // r6.66 分類は自由に足す・名前を変える・並べ替える・消せる(cfg "cats" に入れて同期する)
@@ -3691,6 +3691,9 @@ function whDup(nt, f){ const ks = A2.dupKeys(nt); return [...A2.S.wh.values()].s
 async function whPut(ntId, deckId, f, tags, sgo, i){ const now = Date.now(); await A2.save("wh", [Object.assign({ id: "W" + now.toString(36) + (i || 0) + Math.random().toString(36).slice(2, 5), deck: deckId, nt: ntId, f: Object.assign({}, f), tags: tags || [], t: now + (i || 0) }, sgo ? { sgo } : {})]); }
 // r6.89 取り出すとき、欄がぜんぶ同じノートがもうあれば(新規でも)作らずに倉庫から消すだけにする。
 //   端末どうしの同期の行き違いで、取り出し済みのノートが倉庫に戻ってくることがあり(12/17)、そのまま取り出すと同じカードが二重にできていた
+// r6.91 取り出す前に同期して、ほかの端末で取り出し済み・戻したものを先に受け取る(同期の行き違いで二重にならないように)
+async function whSyncFirst(){ if (!window.syncNow || !A2.S.meta.conn) return; const t = document.createElement("div"); t.className = "toast"; t.textContent = "同期してから取り出す…"; document.body.appendChild(t);
+  try { await syncNow(); if (SYNC.again || SYNC.busy) await syncNow(); } catch (e) {} t.remove(); }
 async function whPull(items, deckId){ let n = 0; const have = new Set(); A2.S.notes.forEach(x => { const t = A2.S.notetypes.get(x.nt); if (t) have.add(fullKeyOf(t, x.f)); }); whPull.skipped = 0;
   for (const w of items) { const t = A2.S.notetypes.get(w.nt), fk = t ? fullKeyOf(t, w.f) : null; if (fk && have.has(fk)) { whPull.skipped++; continue; }
     const k = await addNoteNow(w.nt, deckId || w.deck, w.f, w.tags, w.sgo); if (k) { n += k; if (fk) have.add(fk); } }
@@ -5138,8 +5141,10 @@ document.addEventListener("click", async e => { if (e.target.closest(".lka")) re
   if (d.whopen) { V.sheet = { k: "wh", deck: d.whopen }; V.whsel = {}; render(); return; }
   if (b.hasAttribute("data-whtoday")) { V.whsel = {}; whOf(V.sheet.deck).filter(w => A2.dayOf(w.t) === A2.today()).forEach(w => V.whsel[w.id] = true); render(); return; }
   if (b.hasAttribute("data-whall")) { const xs = whOf(V.sheet.deck), on = Object.keys(V.whsel || {}).filter(k => V.whsel[k]).length === xs.length; V.whsel = {}; if (!on) xs.forEach(w => V.whsel[w.id] = true); render(); return; }
-  if (b.hasAttribute("data-whtop") || b.hasAttribute("data-whpick")) { const xs = whOf(V.sheet.deck); let items;
-    if (b.hasAttribute("data-whtop")) { const k = Math.max(1, +(($("wh-n") || {}).value) || 10); V.whn = k; items = whTopPick(xs, k).items; } else items = xs.filter(w => (V.whsel || {})[w.id]);
+  if (b.hasAttribute("data-whtop") || b.hasAttribute("data-whpick")) { const top = b.hasAttribute("data-whtop"), k = Math.max(1, +(($("wh-n") || {}).value) || 10), deck = V.sheet.deck; if (top) V.whn = k;
+    await whSyncFirst(); if (!V.sheet || V.sheet.k !== "wh") V.sheet = { k: "wh", deck };
+    const xs = whOf(deck); let items;
+    if (top) items = whTopPick(xs, k).items; else items = xs.filter(w => (V.whsel || {})[w.id]);
     if (!items.length) return; const c = await whPull(items, V.sheet.deck); V.whsel = {}; se("add"); toast(items.length - whPull.skipped + "件を取り出した(" + c + "枚の新規カード)" + (whPull.skipped ? "。" + whPull.skipped + "件はもう同じカードがあったので、作らずに倉庫から消した" : "")); render(); return; }
   if (d.mkf) { const st = (V.whf || (V.whf = {})).mk || (V.whf.mk = {}), id = d.mkf; st[id] = !st[id] ? "on" : st[id] === "on" ? "not" : undefined; if (!st[id]) delete st[id]; V.whbsel = {}; V.mkpop = null; render(); return; }
   if (b.hasAttribute("data-mkedit")) { V.sheet = { k: "whmk" }; render(); return; }
@@ -5170,7 +5175,7 @@ document.addEventListener("click", async e => { if (e.target.closest(".lka")) re
     const L = V.whlist || [], nx = L[L.indexOf(w.id) + 1] || L[L.indexOf(w.id) - 1];
     const goNext = () => { V.sheet = nx && A2.S.wh.get(nx) ? { k: "whcard", id: nx, back: V.sheet.back } : null; };
     if (d.whone === "save") { const tg = $("wh-tags"); w.f = Object.assign({}, V.sheet.draft); if (tg) w.tags = tg.value.split(/\s+/).filter(Boolean); await A2.save("wh", [w]); toast("直した"); render(); return; }
-    if (d.whone === "pull") { const dk = A2.S.decks.get(w.deck); if (!dk) { toast("このノートのデッキがない。先にデッキを変えて"); return; }
+    if (d.whone === "pull") { const dk = A2.S.decks.get(w.deck); if (!dk) { toast("このノートのデッキがない。先にデッキを変えて"); return; } await whFlush(); await whSyncFirst(); if (!A2.S.wh.has(w.id)) { toast("ほかの端末でもう取り出されていた"); goNext(); render(); return; }
       const tg = $("wh-tags"); const ww = Object.assign({}, w, { f: Object.assign({}, V.sheet.draft), tags: tg ? tg.value.split(/\s+/).filter(Boolean) : w.tags });
       const n = await whPull([ww]); toast("「" + dk.name.split("::").pop() + "」の新規カード" + n + "枚にした"); goNext(); render(); return; }
     if (d.whone === "del") { if (!confirm("このノートを倉庫から消す?")) return; await A2.remove("wh", [w.id], { why: "倉庫から消した" }); toast("消した"); goNext(); render(); return; } }
@@ -5178,7 +5183,7 @@ document.addEventListener("click", async e => { if (e.target.closest(".lka")) re
     if (d.whb === "none") { V.whbsel = {}; render(); return; }
     if (d.whb === "all") { V.whbsel = {}; (V.whlist || []).forEach(id => V.whbsel[id] = true); render(); return; }
     if (!items.length) return;
-    if (d.whb === "pull") { const bad = items.filter(w => !A2.S.decks.get(w.deck)); if (bad.length) { toast(bad.length + "件はデッキがない。先にデッキを変えて"); return; }
+    if (d.whb === "pull") { await whSyncFirst(); const items2 = items.filter(w => A2.S.wh.has(w.id)); items.length = 0; items.push(...items2); if (!items.length) { render(); return; } const bad = items.filter(w => !A2.S.decks.get(w.deck)); if (bad.length) { toast(bad.length + "件はデッキがない。先にデッキを変えて"); return; }
       if (!confirm(items.length + "件を取り出す?\n\nそれぞれのデッキの新規カードになる。")) return; const n = await whPull(items); V.whbsel = {}; toast(items.length + "件を取り出した(新規カード" + n + "枚)"); render(); return; }
     if (d.whb === "deck") { const nm = prompt("移すデッキの名前(::で区切る)", ""); if (!nm || !nm.trim()) return; const dk = await ensureDeck(nm.trim()); items.forEach(w => w.deck = dk.id); await A2.save("wh", items); V.whbsel = {}; toast(items.length + "件を「" + dk.name + "」の倉庫に移した"); render(); return; }
     if (d.whb === "del") { if (!confirm(items.length + "件を倉庫から消す?")) return; await A2.remove("wh", items.map(w => w.id), { why: "倉庫から消した" }); V.whbsel = {}; toast(items.length + "件を消した"); render(); return; } }
@@ -5345,7 +5350,7 @@ if (document.readyState === "complete") boot1(); else { document.addEventListene
 /* ── exercise.js ── */
 /* Anki2 演習 — 材料(問題集・ばらの問題)・解法の地図・結果・画面いっぱいの演習。データは分野ごとに A2.S.exsub */
 "use strict";
-window.APP_VER_EX = "r6.90";
+window.APP_VER_EX = "r6.91";
 const EXK = [ ["常に", "常に意識", "読んでいるあいだ、ずっと意識すること"], ["もし", "もし〜なら", "何かに出会ったら、こうする"], ["型", "問題の型", "この型の問題が出たら、こう解く"], ["手順", "手順", "この順番で進める"] ];
 let EXV = { fview: "flow", fopen: [], flink: null, fsx: {}, sub: null, tab: "材料", area: null, kind: "常に", mat: null, run: null, mopen: {}, mstep: {}, adding: false };
 /* r5.17 お試し:EXV.trial = { sid, doc(写し), subj?, ent? } のあいだは、その分野の記録を写しに向ける。写しは保存しない */
@@ -7368,7 +7373,7 @@ document.addEventListener("input", e => { const t = e.target; if (!V.sheet) retu
    ・変わった分のファイルがたまったら、どれかの端末が全体のファイル(sync/notes/… など)にまとめ直し、古いものを片づける
    ・記録は1件ずつ見比べて、新しいほうを残す。消した印も伝える。復習の記録は足すだけ */
 "use strict";
-window.APP_VER_SYNC = "r6.90";
+window.APP_VER_SYNC = "r6.91";
 const SYNC = { busy: false, err: "", last: 0, timer: null, note: "", again: false, p: null };
 const STORES_SYNC = ["notetypes", "decks", "subjects", "stages", "notes", "cards", "revlog", "exsub", "memos", "wh", "cfg"];   // 先に入れ物(ノートタイプ・デッキ)、次にノート、それからカードと記録
 const conn = () => A2.S.meta.conn || null;
