@@ -433,11 +433,11 @@ button.tb2{font:inherit;color:inherit;cursor:pointer;border-style:dashed;border-
 #rvtime.pcrow{display:flex;align-items:center;gap:.7rem;width:100%;font:inherit;color:inherit;background:transparent;border:0;padding:.05rem .15rem .15rem;cursor:pointer;text-align:left}
 .pcn{font-size:2rem;font-weight:800;line-height:1;font-variant-numeric:tabular-nums;min-width:2.2ch}.pcn.neg{color:var(--shu)}.pcn.ok{color:var(--ok)}.pcn.up{animation:pcup .32s ease-out}@keyframes pcup{40%{transform:scale(1.18)}}
 .pcd{flex:1;height:5px;border-radius:3px;background:var(--rule);overflow:hidden}.pcd i{display:block;height:100%;background:var(--ink)}.pcrow.pz .pcd i{background:var(--sub);opacity:.45}
-.pct{text-align:right;font-variant-numeric:tabular-nums;line-height:1.15;white-space:nowrap}.pct b{font-size:1.05rem}.pct b.neg{color:var(--shu)}.pct small{color:var(--sub);font-size:.88rem;margin-left:.35rem}.pct em{display:block;font-style:normal;font-size:.72rem;color:var(--shu)}
-.pcg{display:grid;grid-template-columns:repeat(3,1fr);gap:.4rem;margin-top:.5rem}.pcg.g5{grid-template-columns:repeat(5,1fr)}.pcg.g4{grid-template-columns:repeat(4,1fr)}
+.pct{text-align:right;font-variant-numeric:tabular-nums;line-height:1.15;white-space:nowrap}.pct b{font-size:1.05rem}.pct b.neg{color:var(--wave)}.pct small{color:var(--sub);font-size:.88rem;margin-left:.35rem}.pct em{display:block;font-style:normal;font-size:.72rem;color:var(--wave)}
+.pcg{display:grid;grid-template-columns:repeat(3,1fr);gap:.4rem;margin-top:.5rem}.pcg.g5{grid-template-columns:repeat(5,1fr)}.pcg.g2{grid-template-columns:repeat(2,1fr);margin-top:.7rem}.pcg.g4{grid-template-columns:repeat(4,1fr)}
 .pcg button{font:inherit;padding:.55rem .2rem;border:1px solid var(--rule);border-radius:8px;background:var(--white);color:var(--ink);cursor:pointer;text-align:center;line-height:1.25}.pcg button[aria-pressed="true"]{border:2px solid var(--ink);padding:calc(.55rem - 1px) calc(.2rem - 1px);font-weight:700}.pcg small{display:block;color:var(--sub);font-size:.75rem;font-weight:400}
 .pcstp{display:flex;align-items:center;justify-content:center;gap:.6rem;margin-top:.45rem}.pcstp button{font:inherit;width:2.4rem;padding:.3rem 0;border:1px solid var(--rule);border-radius:8px;background:var(--white);color:var(--ink);cursor:pointer}.pcstp b{min-width:3ch;text-align:center;font-size:1.1rem;font-variant-numeric:tabular-nums}
-.pcsum{display:flex;justify-content:space-around;align-items:baseline;gap:.5rem;background:var(--white);border:1px solid var(--rule);border-radius:8px;padding:.55rem .6rem;margin:.7rem 0;font-variant-numeric:tabular-nums}.pcsum b{font-size:1.25rem}.pcsum small{color:var(--sub);font-size:.8rem;margin-left:.25rem}.pcsum .neg{color:var(--shu)}
+.pcsum{display:flex;justify-content:space-around;align-items:baseline;gap:.5rem;background:var(--white);border:1px solid var(--rule);border-radius:8px;padding:.55rem .6rem;margin:.7rem 0;font-variant-numeric:tabular-nums}.pcsum b{font-size:1.25rem}.pcsum small{color:var(--sub);font-size:.8rem;margin-left:.25rem}.pcsum .neg{color:var(--wave)}
 .pcbig{width:100%;font:inherit;font-weight:800;font-size:1.05rem;padding:.7rem;border:1px solid var(--ink);border-radius:10px;background:var(--ink);color:var(--paper);cursor:pointer}.pcbig.end{background:transparent;color:var(--shu);border-color:var(--shu);margin-top:.7rem}
 .pcres{background:var(--white);border:1px solid var(--rule);border-radius:10px;padding:.6rem .8rem .3rem;margin-top:.7rem}.pcres .h{display:flex;align-items:baseline;gap:.6rem;font-variant-numeric:tabular-nums}.pcres .h b{font-size:1.6rem}.pcres .h span{color:var(--sub);font-size:.85rem}.pcres svg{display:block;width:100%;height:80px}
 .todaybar.pcbar{display:flex;align-items:center;gap:.7rem;justify-content:flex-start}.pcbar .pcn{font-size:1.4rem;min-width:0}.pcbar .nm{color:var(--sub);font-size:.85rem}.pcbar .pct{margin-left:auto}.pcbar .go{font-weight:800}
@@ -1793,7 +1793,7 @@ A2.fixFromRecord = async items => { const fix = []; items.forEach(({ c, r }) => 
     fix.push(x); }); if (fix.length) await A2.save("cards", fix); return fix.length; };
 /* 記録が正:カードの状態が復習の記録と食い違っていたら、記録どおりに直す(全部の端末で自動に) */
 A2.healFromRecords = async () => { const au = A2.audit(); if (!au.bad.length) return 0; return await A2.fixFromRecord(au.bad); };
-A2.VER = "r6.95";
+A2.VER = "r6.96";
 window.A2 = A2;
 
 </script>
@@ -1801,7 +1801,7 @@ window.A2 = A2;
 /* ── app.js ── */
 /* Anki2 r1 — 画面。データは core.js の A2.S にある */
 "use strict";
-const APP_VERSION = "r6.95"; window.APP_VER_APP = APP_VERSION;
+const APP_VERSION = "r6.96"; window.APP_VER_APP = APP_VERSION;
 const $ = id => document.getElementById(id), esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const CATS0 = [ { id: "study", name: "学習系" }, { id: "regime", name: "体制系" }, { id: "culture", name: "教養系" } ];
 // r6.66 分類は自由に足す・名前を変える・並べ替える・消せる(cfg "cats" に入れて同期する)
@@ -2574,44 +2574,53 @@ function rpLoad(){ if (PACE === undefined) { try { PACE = JSON.parse(localStorag
 function rpSet(p){ PACE = p; try { if (p && !p.hasF) localStorage.setItem("a2pace", JSON.stringify(p)); else localStorage.removeItem("a2pace"); } catch (e) {} }
 const rpAct = r => ((r.pz || Date.now()) - r.t0) / 1000;
 const rpClock = sec => { const d = new Date(Date.now() + sec * 1000); return d.getHours() + ":" + String(d.getMinutes()).padStart(2, "0"); };
-const rpMin = sec => { const n = sec < 0, a = Math.abs(sec); return (n ? "-" : "") + (a < 60 ? Math.round(a) + "秒" : Math.round(a / 60) + "分"); };
+const rpHm = m => m >= 60 ? Math.floor(m / 60) + "時間" + (m % 60 ? (m % 60) + "分" : "") : m + "分";
+const rpMin = sec => { const n = sec < 0, a = Math.abs(sec); return (n ? "-" : "") + (a < 60 ? Math.round(a) + "秒" : rpHm(Math.round(a / 60))); };
+/* r6.96 数字の色:プラスが多いほど濃い赤、マイナスが多いほど濃い青。濃さは全体の枚数に対する割合(8分の1か4枚で最大) */
+function rpCol(v, tot){ if (!v) return "var(--ink)"; const k = Math.min(1, Math.abs(v) / Math.max(4, (tot || 0) / 8)), h = v > 0 ? 4 : 218, de = document.documentElement, dark = de.dataset.theme === "dark" || (de.dataset.theme !== "light" && matchMedia("(prefers-color-scheme: dark)").matches);
+  return dark ? `hsl(${h} ${Math.round(40 + 50 * k)}% ${Math.round(68 - 6 * k)}%)` : `hsl(${h} ${Math.round(45 + 40 * k)}% ${Math.round(64 - 34 * k)}%)`; }
+/* 一時停止の扱い:P.wall なら、止めても時間は進む(締め切りの時刻は動かない)。でなければ、止めている間は待つ(締め切りがそのぶんずれる) */
+const rpWall = P => (Date.now() - P.t0w) / 1000;
+function rpMode(r, wall){ const P = r.pc, W = rpState(r).W; P.wall = !!wall; if (wall) P.t0w = Date.now() - W * 1000; else { r.pcW0 = W; r.pcAct0 = rpAct(r); } P.w = W; try { localStorage.setItem("a2pacewall", wall ? "1" : ""); } catch (e) {} }
 const rpSign = v => (v > 0 ? "+" : "") + v;
 function rpAttach(r, P){ r.pc = P; r.pcW0 = P.w || 0; r.pcAct0 = rpAct(r); r.pcD0 = (P.d || 0) - rvFinished(r); r.pcC = null; r.pcLastD = null; if (P.what === "rev") rvDropNew(r); }
 function rvDropNew(r){ r.main = r.main.slice(0, r.mi).concat(r.main.slice(r.mi).filter(id => { const c = A2.S.cards.get(id); return !(c && c.st === "新規") || id === r.cur; })); }
 function rpCnt(r){ const fin = rvFinished(r), now = Date.now(); let c = r.pcC; if (!c || c.fin !== fin || now - c.at > 1000) c = r.pcC = { fin, rest: rvCounts(r).rest, at: now }; return c; }
 function rpState(r){ const P = r.pc; if (P.done) return { P, W: P.done.w, D: P.done.d, tot: P.done.d, e: P.done.d, v: P.done.v, left: P.te - P.done.w, rest: 0, done: true };
-  const W = r.pcW0 + rpAct(r) - r.pcAct0, c = rpCnt(r), D = r.pcD0 + c.fin, tot = P.what === "n" ? Math.min(P.n, D + c.rest) : D + c.rest;
+  const W = P.wall ? rpWall(P) : r.pcW0 + rpAct(r) - r.pcAct0, c = rpCnt(r), D = r.pcD0 + c.fin, tot = P.what === "n" ? Math.min(P.n, D + c.rest) : D + c.rest;
   const g = Math.max(0, Math.min(1, (W - P.ta) / Math.max(1, P.te - P.ta))), e = P.ea + g * (tot - P.ea), v = D - Math.floor(e + 1e-9);
   return { P, W, D, tot, e, v, left: P.te - W, rest: tot - D }; }
 function rpLate(s){ const L = s.P.clr || []; if (s.done || s.left <= 0 || L.length < 3 || s.rest <= 0) return ""; const a = L[0], b = L[L.length - 1]; if (b[1] <= a[1]) return ""; const fin = s.W + (b[0] - a[0]) / (b[1] - a[1]) * s.rest; return fin - s.P.te > 30 ? "見込 " + rpClock(fin - s.W) : ""; }
 function rpInner(r){ const s = rpState(r);
-  if (s.done) { const d = s.P.te - s.W; return `<span class="pcn ok">✓</span><span class="pct"><b>${d >= 0 ? "−" : "+"}${mmss(Math.abs(d))}</b><small>${s.D}枚 ${mmss(s.W)}</small></span><span class="pcd" style="opacity:0"></span>`; }
-  const late = r.pz ? "" : rpLate(s);
-  return `<span class="pcn${s.v < 0 ? " neg" : ""}">${rpSign(s.v)}</span><span class="pcd"><i style="width:${r.pz ? 100 : ((1 - (s.e - Math.floor(s.e + 1e-9))) * 100).toFixed(1)}%"></i></span><span class="pct"><b${s.left < 0 ? ' class="neg"' : ""}>${rpMin(s.left)}</b><small>→${rpClock(s.left)}</small>${late ? `<em>${late}</em>` : ""}</span>`; }
+  if (s.done) { const d = s.P.te - s.W; return `<span class="pcn" style="color:${d >= 0 ? "var(--shu)" : "var(--wave)"}">✓</span><span class="pct"><b>${d >= 0 ? "−" : "+"}${mmss(Math.abs(d))}</b><small>${s.D}枚 ${mmss(s.W)}</small></span><span class="pcd" style="opacity:0"></span>`; }
+  const frz = r.pz && !s.P.wall, late = frz ? "" : rpLate(s);
+  return `<span class="pcn" style="color:${rpCol(s.v, s.tot)}">${rpSign(s.v)}</span><span class="pcd"><i style="width:${frz ? 100 : ((1 - (s.e - Math.floor(s.e + 1e-9))) * 100).toFixed(1)}%"></i></span><span class="pct"><b${s.left < 0 ? ' class="neg"' : ""}>${rpMin(s.left)}</b><small>→${rpClock(s.left)}</small>${late ? `<em>${late}</em>` : ""}</span>`; }
 function rpPaint(quiet){ const r = V.rv; if (!r || !r.pc) return; const el = $("rvtime"); const P = r.pc, s = rpState(r);
   if (!s.done) { if (r.pcLastD != null && s.D > r.pcLastD) { (P.clr = P.clr || []).push([s.W, s.D]); if (P.clr.length > 7) P.clr.shift(); } 
     const h = P.hist || (P.hist = [[0, 0]]), last = h[h.length - 1]; if (last[1] !== s.v || s.W - last[0] >= 30) { h.push([Math.round(s.W), s.v]); if (h.length > 400) h.splice(1, 1); }
-    P.w = s.W; P.d = s.D; P.v = s.v;
+    P.w = s.W; P.d = s.D; P.v = s.v; P.tot = s.tot;
     if (s.rest <= 0 && s.tot > 0) { P.done = { w: s.W, d: s.D, v: s.v }; h.push([Math.round(s.W), s.v]); rpSet(P); if (P.what === "n") { const d = P.te - s.W; toast(`${s.D}枚 終わり。${d >= 0 ? mmss(d) + " 早い" : mmss(-d) + " こえた"}`); if (!quiet) render(); return; } }
     if (!r.pcSaved || Date.now() - r.pcSaved > 5000) { r.pcSaved = Date.now(); rpSet(P); } }
   const up = r.pcLastD != null && s.D > r.pcLastD; r.pcLastD = s.D;
-  if (!el || !el.classList.contains("pcrow")) return; el.classList.toggle("pz", !!r.pz); el.innerHTML = rpInner(r); if (up) { const n = el.querySelector(".pcn"); if (n) n.classList.add("up"); } }
+  if (!el || !el.classList.contains("pcrow")) return; el.classList.toggle("pz", !!(r.pz && !P.wall)); el.innerHTML = rpInner(r); if (up) { const n = el.querySelector(".pcn"); if (n) n.classList.add("up"); } }
 setInterval(() => { try { rpPaint(); } catch (e) {} }, 250);
 function rpSpark(P){ const H = (P.hist || [[0, 0]]).concat(P.done ? [[P.done.w, P.done.v]] : []), maxT = Math.max(P.te, H[H.length - 1][0], 1), mx = Math.max(3, ...H.map(h => Math.abs(h[1]))), X = t => 6 + t / maxT * 288, Y = v => 40 - v / mx * 30, lv = H[H.length - 1][1];
-  return `<svg viewBox="0 0 300 80" aria-hidden="true"><line x1="6" x2="294" y1="40" y2="40" stroke="var(--rule)" stroke-dasharray="3 3"/><line x1="${X(P.te)}" x2="${X(P.te)}" y1="6" y2="72" stroke="var(--ink)"/><polyline fill="none" stroke="${lv < 0 ? "var(--shu)" : "var(--ok)"}" stroke-width="2" stroke-linejoin="round" points="${H.map(h => X(h[0]).toFixed(1) + "," + Y(h[1]).toFixed(1)).join(" ")}"/></svg>`; }
-function rpResult(P){ if (!P || !P.done) return ""; const d = P.te - P.done.w; return `<div class="pcres"><div class="h"><b style="color:${d >= 0 ? "var(--ok)" : "var(--shu)"}">${d >= 0 ? "−" : "+"}${mmss(Math.abs(d))}</b><span>${mmss(P.done.w)} / ${mmss(P.te)}</span></div>${rpSpark(P)}</div>`; }
-function rpBar(){ const P = rpLoad(); if (!P || P.done || V.rv) return ""; const left = P.te - (P.w || 0);
-  return `<button class="todaybar pcbar" data-pcgo title="ペースの続き"><b class="pcn${(P.v || 0) < 0 ? " neg" : ""}">${rpSign(P.v || 0)}</b><span class="nm">${esc(String(P.title || "").split("::").pop())}</span><span class="pct"><b${left < 0 ? ' class="neg"' : ""}>${rpMin(left)}</b><small>→${rpClock(left)}</small></span><b class="go">›</b></button>`; }
+  return `<svg viewBox="0 0 300 80" aria-hidden="true"><line x1="6" x2="294" y1="40" y2="40" stroke="var(--rule)" stroke-dasharray="3 3"/><line x1="${X(P.te)}" x2="${X(P.te)}" y1="6" y2="72" stroke="var(--ink)"/><polyline fill="none" stroke="${lv < 0 ? "var(--wave)" : "var(--shu)"}" stroke-width="2" stroke-linejoin="round" points="${H.map(h => X(h[0]).toFixed(1) + "," + Y(h[1]).toFixed(1)).join(" ")}"/></svg>`; }
+function rpResult(P){ if (!P || !P.done) return ""; const d = P.te - P.done.w; return `<div class="pcres"><div class="h"><b style="color:${d >= 0 ? "var(--shu)" : "var(--wave)"}">${d >= 0 ? "−" : "+"}${mmss(Math.abs(d))}</b><span>${mmss(P.done.w)} / ${mmss(P.te)}</span></div>${rpSpark(P)}</div>`; }
+function rpBar(){ const P = rpLoad(); if (!P || P.done || V.rv) return ""; const left = P.te - (P.wall ? rpWall(P) : (P.w || 0));
+  return `<button class="todaybar pcbar" data-pcgo title="ペースの続き"><b class="pcn" style="color:${rpCol(P.v || 0, P.tot)}">${rpSign(P.v || 0)}</b><span class="nm">${esc(String(P.title || "").split("::").pop())}</span><span class="pct"><b${left < 0 ? ' class="neg"' : ""}>${rpMin(left)}</b><small>→${rpClock(left)}</small></span><b class="go">›</b></button>`; }
 function rpSetHtml(sh){ const r = V.rv; if (!r) return ""; const k = rvCounts(r), all = k.rest, rev = Math.max(0, k.rest - k.n), n = sh.what === "n" ? sh.n : sh.what === "rev" ? rev : all, per = n ? sh.mins * 60 / n : 0;
   return `<h3>ペース</h3><div class="pcg"><button data-pcw="all" aria-pressed="${sh.what === "all"}">ぜんぶ<small>${all}</small></button><button data-pcw="rev" aria-pressed="${sh.what === "rev"}">復習<small>${rev}</small></button><button data-pcw="n" aria-pressed="${sh.what === "n"}">枚数<small>${sh.n}</small></button></div>
     ${sh.what === "n" ? `<div class="pcstp"><button data-pcn="-5" aria-label="5枚へらす">−</button><b>${sh.n}</b><button data-pcn="5" aria-label="5枚ふやす">＋</button></div>` : ""}
-    <div class="pcg g5">${[15, 30, 45, 60, 90].map(m => `<button data-pcm="${m}" aria-pressed="${sh.mins === m}">${m}分</button>`).join("")}</div>
-    <div class="pcstp"><button data-pcm2="-5" aria-label="5分へらす">−</button><b>${sh.mins}分</b><button data-pcm2="5" aria-label="5分ふやす">＋</button></div>
-    <div class="pcsum"><div><small style="margin:0 .25rem 0 0">1枚</small><b>${per ? Math.round(per) : "—"}</b><small>秒</small></div><div><b>${sh.mins}分</b><small>→${rpClock(sh.mins * 60)}</small></div></div>
-    <button class="pcbig" data-pcstart${n ? "" : " disabled"}>はじめる</button>`; }
+    <div class="pcsum"><div><small style="margin:0 .25rem 0 0">1枚</small><b>${per ? Math.round(per) : "—"}</b><small>秒</small></div><div><b>${rpHm(sh.mins)}</b><small>→${rpClock(sh.mins * 60)}</small></div></div>
+    <div class="pcg g4" style="margin-top:0">${[5, 15, 30, 60].map(m => `<button data-pcm2="${m}">＋${m === 60 ? "1時間" : m + "分"}</button>`).join("")}</div>
+    <div class="pcg">${[-5, -15].map(m => `<button data-pcm2="${m}">−${-m}分</button>`).join("")}<button data-pcm2="0">0分</button></div>
+    ${rpModeBtns(sh.wall)}
+    <button class="pcbig" data-pcstart${n && sh.mins ? "" : " disabled"} style="margin-top:.7rem">はじめる</button>`; }
+const rpModeBtns = wall => `<div class="pcg g2"><button data-pcwall="" aria-pressed="${!wall}">止めたら待つ<small>締め切りがずれる</small></button><button data-pcwall="1" aria-pressed="${!!wall}">止めても進む<small>締め切りは動かない</small></button></div>`;
 function rpChgHtml(){ const r = V.rv; if (!r || !r.pc) return ""; const s = rpState(r);
-  return `<h3>目標を変える</h3><div class="pcsum"><b class="${s.v < 0 ? "neg" : ""}">${rpSign(s.v)}</b><div><b class="${s.left < 0 ? "neg" : ""}">${rpMin(s.left)}</b><small>→${rpClock(s.left)}</small></div><div><b>${Math.max(0, s.rest)}</b><small>枚</small></div></div>
-    <div class="pcg g4">${[-10, -5, 5, 10].map(m => `<button data-pcr="${m}">${m < 0 ? "−" : "＋"}${Math.abs(m)}分</button>`).join("")}</div><button class="pcbig end" data-pcend>やめる</button>`; }
+  return `<h3>目標を変える</h3><div class="pcsum"><b style="color:${rpCol(s.v, s.tot)}">${rpSign(s.v)}</b><div><b class="${s.left < 0 ? "neg" : ""}">${rpMin(s.left)}</b><small>→${rpClock(s.left)}</small></div><div><b>${Math.max(0, s.rest)}</b><small>枚</small></div></div>
+    <div class="pcg g5">${[-10, -5, 5, 15, 30].map(m => `<button data-pcr="${m}">${m < 0 ? "−" : "＋"}${Math.abs(m)}分</button>`).join("")}</div>${rpModeBtns(s.P.wall)}<button class="pcbig end" data-pcend>やめる</button>`; }
 function rvDone(){ if (V.rv && V.rv.pc && !V.rv.pc.done) { try { rpPaint(true); } catch (e) {} } const r = V.rv, sec = Math.round((Date.now() - r.t0) / 1000); return `<div class="result" style="margin-top:1rem"><b>おつかれさま。「${esc(r.title)}」の今の分は終わり</b><div class="note">${r.done}枚・もう一度 ${r.again}・${Math.floor(sec / 60)}分${sec % 60}秒・1枚 ${r.done ? (Math.round(sec / r.done * 10) / 10) : 0}秒</div></div>${r.pc ? rpResult(r.pc) : ""}<div class="row"><button class="btn" data-rvend>デッキへ戻る</button>${r.hist.length ? '<button class="btn ghost" data-rvundo>元に戻す</button>' : ""}</div>` + fixEndHtml(r) + rwSum() + gmSum(); }
 function fixEndHtml(r){ const all = fixOpen(); if (!all.length) return ""; const now = all.filter(m => m.t >= r.t0).length;
   return `<div class="fxend"><div><b>⚑ 直す箱 ${all.length}枚</b><small>${now ? "この復習で入れた " + now + "枚。" : ""}覚えているうちに直すと早い</small></div><button class="btn sm" data-fxbox>今直す</button></div>`; }
@@ -3149,7 +3158,7 @@ function rvTop(){ const r = V.rv, k = rvCounts(r), fin = rvFinished(r), total = 
   return `<div class="rvstick${rww && RWS.glow ? " g-" + RWS.glow : ""}"><div class="rvtop"><button class="back" data-rvend>‹ やめる</button><b>${esc(r.title.split("::").pop())}</b><button class="rvmemo rvask" data-rvask title="このカードを AI に解説してもらう(頼む文をコピーして、いつものチャットへ)">解説</button><button class="rvmemo rvpzb${r.upz ? " on" : ""}" data-rvpz title="一時停止(P キー)">${r.upz ? "再開" : "止める"}</button>${window.innerWidth >= 900 ? `<button class="rvmemo${MEMO.on ? " on" : ""}" data-memotog title="学習メモ(思い出している途中を書きとめる)">メモ</button>` : ""}<span class="cnt">${(() => { const c = rvCur(), kind = !c ? "" : c.st === "新規" ? "n" : (isLearn(c) && c.dueMs != null) ? "l" : "r";   // 今のカードの種類に下線(本家と同じ)
       const sk = c && A2.stageOf(c) ? "s" : kind;
       return `<span class="n${sk === "n" ? " cur" : ""}">${k.n}</span> + <span class="l${sk === "l" ? " cur" : ""}">${k.l}</span> + <span class="r${sk === "r" ? " cur" : ""}">${k.r}</span>${k.s || sk === "s" ? ` + <span class="s${sk === "s" ? " cur" : ""}" title="段階を踏んでいるカード">${k.s}</span>` : ""}`; })()}</span></div>
-    <div class="seekrow${rwk ? " t" + rwTier(rww.stk) : ""}"><div class="seek"><i style="width:${pct}%"></i><b${rwk ? ` class="stk${pop ? " pop" : ""}"` : ""} style="left:${pct}%">${rwk && rww.stk ? rww.stk : ""}</b></div><span class="seekn"><b>${fin}</b> / ${total}</span><button class="rwd" data-rvrwd${r.back || r.hist.length ? "" : " disabled"} aria-label="巻き戻し(長押し)" title="長押しで巻き戻し:${r.back ? "このカードの表へ" : "ひとつ前のカードの表へ"}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5a7 7 0 1 1-6.6 4.7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M4.2 4.6v5.2h5.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>${rww ? rwLine(rwo, rww) : ""}${gmOn() ? gmPanel() : ""}${r.pc ? `<button class="pcrow${r.pz ? " pz" : ""}" id="rvtime" data-pcchg title="目標を変える">${rpInner(r)}</button>` : `<div class="rvbig" id="rvtime">${rvTimeHtml()}</div>`}</div>`; }
+    <div class="seekrow${rwk ? " t" + rwTier(rww.stk) : ""}"><div class="seek"><i style="width:${pct}%"></i><b${rwk ? ` class="stk${pop ? " pop" : ""}"` : ""} style="left:${pct}%">${rwk && rww.stk ? rww.stk : ""}</b></div><span class="seekn"><b>${fin}</b> / ${total}</span><button class="rwd" data-rvrwd${r.back || r.hist.length ? "" : " disabled"} aria-label="巻き戻し(長押し)" title="長押しで巻き戻し:${r.back ? "このカードの表へ" : "ひとつ前のカードの表へ"}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5a7 7 0 1 1-6.6 4.7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M4.2 4.6v5.2h5.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>${rww ? rwLine(rwo, rww) : ""}${gmOn() ? gmPanel() : ""}${r.pc ? `<button class="pcrow${r.pz && !r.pc.wall ? " pz" : ""}" id="rvtime" data-pcchg title="目標を変える">${rpInner(r)}</button>` : `<div class="rvbig" id="rvtime">${rvTimeHtml()}</div>`}</div>`; }
 /* r6.82 ワンボタンで解説を頼む:今見えているカードの中身(計算ドリルなら出ている問題も)と欄をまとめた頼む文をコピーし、
    決めてあればいつものチャットを開く(新しいチャットは開かない。決まりを知らないので) */
 const plainOf = h => String(h || "").replace(/<style[\s\S]*?<\/style>|<script[\s\S]*?<\/script>/gi, "").replace(/<br\s*\/?>|<hr[^>]*>|<\/(p|div|li|tr|h\d)>/gi, "\n").replace(/<[^>]*>/g, "").replace(/&nbsp;/g, " ").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&").replace(/[ \t]+/g, " ").replace(/\n\s*\n+/g, "\n").trim();
@@ -4941,11 +4950,12 @@ async function doRestore(file){ try { const d = JSON.parse(await file.text()); i
 /* ───── 押したとき ───── */
 document.addEventListener("click", async e => { if (e.target.closest(".lka")) return; const x = e.target.closest("[data-x]"); if (x) { if (V.sheet && V.sheet.k === "trim") trimClose(); if (V.sheet && V.sheet.k === "whcard") await whFlush(); V.sheet = null; render(); return; } const b = e.target.closest("button"); if (!b || b.disabled) return; const d = b.dataset; if (d.fxai) { await fxAiStart(d.fxai); return; }
   if (b.hasAttribute("data-rvpz")) { rvUserPause(); return; }
-  if (b.hasAttribute("data-pcset")) { const r = V.rv; if (!r) return; if (r.pc) { V.sheet = r.pc.done ? null : { k: "pcchg" }; if (r.pc.done) { r.pc = null; rpSet(null); } render(); return; } let m = 30; try { m = +localStorage.getItem("a2pacem") || 30; } catch (e) {} const k = rvCounts(r); V.sheet = { k: "pcset", what: "all", n: Math.max(5, Math.min(20, k.rest)), mins: m }; render(); return; }
+  if (b.hasAttribute("data-pcset")) { const r = V.rv; if (!r) return; if (r.pc) { V.sheet = r.pc.done ? null : { k: "pcchg" }; if (r.pc.done) { r.pc = null; rpSet(null); } render(); return; } let m = 30, wall = false; try { m = +localStorage.getItem("a2pacem") || 30; wall = !!localStorage.getItem("a2pacewall"); } catch (e) {} const k = rvCounts(r); V.sheet = { k: "pcset", what: "all", n: Math.max(5, Math.min(20, k.rest)), mins: m, wall }; render(); return; }
   if (b.hasAttribute("data-pcchg")) { const r = V.rv; if (!r || !r.pc) return; if (r.pc.done) { r.pc = null; rpSet(null); render(); return; } if (r.upz) { rvUserPause(false); return; } V.sheet = { k: "pcchg" }; render(); return; }
-  if (V.sheet && V.sheet.k === "pcset" && (d.pcw || d.pcn || d.pcm || d.pcm2)) { const sh = V.sheet; if (d.pcw) sh.what = d.pcw; if (d.pcn) sh.n = Math.max(1, Math.min(999, sh.n + +d.pcn)); if (d.pcm) sh.mins = +d.pcm; if (d.pcm2) sh.mins = Math.max(5, Math.min(300, sh.mins + +d.pcm2)); render(); return; }
-  if (b.hasAttribute("data-pcstart")) { const r = V.rv, sh = V.sheet; if (!r || !sh) return; try { localStorage.setItem("a2pacem", String(sh.mins)); } catch (e) {}
-    const P = { day: A2.today(), prefix: r.prefix || "", title: r.title, hasF: !!r.filter, what: sh.what, n: sh.n, ta: 0, te: sh.mins * 60, ea: 0, w: 0, d: 0, v: 0, hist: [[0, 0]], clr: [[0, 0]], done: null };
+  if (V.sheet && V.sheet.k === "pcset" && (d.pcw || d.pcn || d.pcm2 != null || d.pcwall != null)) { const sh = V.sheet; if (d.pcw) sh.what = d.pcw; if (d.pcn) sh.n = Math.max(1, Math.min(9999, sh.n + +d.pcn)); if (d.pcm2 != null) sh.mins = +d.pcm2 === 0 ? 0 : Math.max(0, sh.mins + +d.pcm2); if (d.pcwall != null) sh.wall = !!d.pcwall; render(); return; }
+  if (V.sheet && V.sheet.k === "pcchg" && d.pcwall != null) { const r = V.rv; if (r && r.pc) { rpMode(r, !!d.pcwall); rpSet(r.pc); } render(); return; }
+  if (b.hasAttribute("data-pcstart")) { const r = V.rv, sh = V.sheet; if (!r || !sh) return; if (!sh.mins) return; try { localStorage.setItem("a2pacem", String(sh.mins)); localStorage.setItem("a2pacewall", sh.wall ? "1" : ""); } catch (e) {}
+    const P = { wall: !!sh.wall, t0w: Date.now(), day: A2.today(), prefix: r.prefix || "", title: r.title, hasF: !!r.filter, what: sh.what, n: sh.n, ta: 0, te: sh.mins * 60, ea: 0, w: 0, d: 0, v: 0, hist: [[0, 0]], clr: [[0, 0]], done: null };
     PACEf = r.filter || null; rpAttach(r, P); rpSet(P); V.sheet = null; render(); return; }
   if (d.pcr) { const r = V.rv; if (!r || !r.pc) return; const s = rpState(r), P = r.pc; P.ea = Math.min(s.e, s.D); P.ta = s.W; P.te = Math.max(s.W + 60, P.te + +d.pcr * 60); P.clr = [[s.W, s.D]]; rpSet(P); render(); return; }
   if (b.hasAttribute("data-pcend")) { const r = V.rv; if (r) r.pc = null; rpSet(null); V.sheet = null; render(); return; }
@@ -5453,7 +5463,7 @@ if (document.readyState === "complete") boot1(); else { document.addEventListene
 /* ── exercise.js ── */
 /* Anki2 演習 — 材料(問題集・ばらの問題)・解法の地図・結果・画面いっぱいの演習。データは分野ごとに A2.S.exsub */
 "use strict";
-window.APP_VER_EX = "r6.95";
+window.APP_VER_EX = "r6.96";
 const EXK = [ ["常に", "常に意識", "読んでいるあいだ、ずっと意識すること"], ["もし", "もし〜なら", "何かに出会ったら、こうする"], ["型", "問題の型", "この型の問題が出たら、こう解く"], ["手順", "手順", "この順番で進める"] ];
 let EXV = { fview: "flow", fopen: [], flink: null, fsx: {}, sub: null, tab: "材料", area: null, kind: "常に", mat: null, run: null, mopen: {}, mstep: {}, adding: false };
 /* r5.17 お試し:EXV.trial = { sid, doc(写し), subj?, ent? } のあいだは、その分野の記録を写しに向ける。写しは保存しない */
@@ -7476,7 +7486,7 @@ document.addEventListener("input", e => { const t = e.target; if (!V.sheet) retu
    ・変わった分のファイルがたまったら、どれかの端末が全体のファイル(sync/notes/… など)にまとめ直し、古いものを片づける
    ・記録は1件ずつ見比べて、新しいほうを残す。消した印も伝える。復習の記録は足すだけ */
 "use strict";
-window.APP_VER_SYNC = "r6.95";
+window.APP_VER_SYNC = "r6.96";
 const SYNC = { busy: false, err: "", last: 0, timer: null, note: "", again: false, p: null };
 const STORES_SYNC = ["notetypes", "decks", "subjects", "stages", "notes", "cards", "revlog", "exsub", "memos", "wh", "cfg"];   // 先に入れ物(ノートタイプ・デッキ)、次にノート、それからカードと記録
 const conn = () => A2.S.meta.conn || null;
