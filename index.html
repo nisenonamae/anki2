@@ -1777,7 +1777,7 @@ A2.fixFromRecord = async items => { const fix = []; items.forEach(({ c, r }) => 
     fix.push(x); }); if (fix.length) await A2.save("cards", fix); return fix.length; };
 /* 記録が正:カードの状態が復習の記録と食い違っていたら、記録どおりに直す(全部の端末で自動に) */
 A2.healFromRecords = async () => { const au = A2.audit(); if (!au.bad.length) return 0; return await A2.fixFromRecord(au.bad); };
-A2.VER = "r6.88";
+A2.VER = "r6.90";
 window.A2 = A2;
 
 </script>
@@ -1785,7 +1785,7 @@ window.A2 = A2;
 /* ── app.js ── */
 /* Anki2 r1 — 画面。データは core.js の A2.S にある */
 "use strict";
-const APP_VERSION = "r6.88"; window.APP_VER_APP = APP_VERSION;
+const APP_VERSION = "r6.90"; window.APP_VER_APP = APP_VERSION;
 const $ = id => document.getElementById(id), esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const CATS0 = [ { id: "study", name: "学習系" }, { id: "regime", name: "体制系" }, { id: "culture", name: "教養系" } ];
 // r6.66 分類は自由に足す・名前を変える・並べ替える・消せる(cfg "cats" に入れて同期する)
@@ -3581,7 +3581,7 @@ async function mkNew(name){ name = String(name || "").trim().slice(0, 20); if (!
 const mkChip = (m, cls, attr, n) => `<button class="mkc ${cls || ""}" style="--mc:${m.col}" ${attr}><i></i><b>${esc(m.name)}</b>${n != null ? `<small>${n}</small>` : ""}</button>`;
 function mkRowHtml(){ const L = mkList(), st = (V.whf || (V.whf = {})).mk || (V.whf.mk = {}), all = [...A2.S.wh.values()];
   const dd = all.map(w => whDupOld(w)).filter(Boolean), ne = dd.filter(r => r.exact).length, fd = (V.whf || {}).dup;
-  return `<div class="mkrow"><button class="mkc${fd === "exact" ? " on" : ""}" style="--mc:#B5432F" data-whdup="exact" title="もう復習に入っているカードと、欄がぜんぶ同じもの"><i></i><b>復習中と全く同じ</b><small>${ne}</small></button><button class="mkc${fd === "word" ? " on" : ""}" style="--mc:#B8862B" data-whdup="word" title="全く同じものに加えて、同じ語(重複を見る欄が同じ)で中身がちがうものも"><i></i><b>同じ語も</b><small>${dd.length}</small></button>${L.map(m => mkChip(m, st[m.id] || "", `data-mkf="${m.id}" title="押すたびに:貼ってあるものだけ → 貼っていないものだけ → 絞らない"`, all.filter(w => (w.mk || []).includes(m.id)).length)).join("")}<button class="mkc add" data-mkedit>${L.length ? "✎ 付箋" : "＋ 付箋を作る"}</button></div>`; }
+  return `<div class="mkrow"><button class="mkc${fd === "exact" ? " on" : ""}" style="--mc:#B5432F" data-whdup="exact" title="もうカードになっているもの(新規も含む)と、欄がぜんぶ同じもの"><i></i><b>もうあるのと全く同じ</b><small>${ne}</small></button><button class="mkc${fd === "word" ? " on" : ""}" style="--mc:#B8862B" data-whdup="word" title="全く同じものに加えて、同じ語(重複を見る欄が同じ)で中身がちがうものも"><i></i><b>同じ語も</b><small>${dd.length}</small></button>${L.map(m => mkChip(m, st[m.id] || "", `data-mkf="${m.id}" title="押すたびに:貼ってあるものだけ → 貼っていないものだけ → 絞らない"`, all.filter(w => (w.mk || []).includes(m.id)).length)).join("")}<button class="mkc add" data-mkedit>${L.length ? "✎ 付箋" : "＋ 付箋を作る"}</button></div>`; }
 const mkRowTags = w => { const L = mkList(), xs = mkOf(w).map(id => L.find(m => m.id === id)); return xs.length ? `<span class="mkt">${xs.map(m => `<i style="--mc:${m.col}">${esc(m.name)}</i>`).join("")}</span>` : ""; };
 function mkPopHtml(n){ const P = V.mkpop; if (!P) return ""; const L = mkList();
   return `<div class="tgpop"><span class="h">選んだ${n}件${P === "add" ? "に貼る付箋" : "からはがす付箋"}</span>${L.map(m => mkChip(m, "", `data-mkp="${m.id}"`)).join("")}${P === "add" ? '<span class="tgnew"><input id="mkp-new" placeholder="＋ 新しい付箋"></span>' : ""}<button class="linkx" data-mkpx>やめる</button></div>`; }
@@ -3689,7 +3689,12 @@ const whText = v => String(v == null ? "" : v).replace(/<[^>]*>/g, "").replace(/
 const whOf = deckId => [...A2.S.wh.values()].filter(w => w.deck === deckId).sort((a, b) => a.t - b.t);
 function whDup(nt, f){ const ks = A2.dupKeys(nt); return [...A2.S.wh.values()].some(w => w.nt === nt.id && ks.every(k => whText(w.f[k]) === whText(f[k]))); }
 async function whPut(ntId, deckId, f, tags, sgo, i){ const now = Date.now(); await A2.save("wh", [Object.assign({ id: "W" + now.toString(36) + (i || 0) + Math.random().toString(36).slice(2, 5), deck: deckId, nt: ntId, f: Object.assign({}, f), tags: tags || [], t: now + (i || 0) }, sgo ? { sgo } : {})]); }
-async function whPull(items, deckId){ let n = 0; for (const w of items) { const k = await addNoteNow(w.nt, deckId || w.deck, w.f, w.tags, w.sgo); if (k) n += k; } await A2.remove("wh", items.map(w => w.id), { why: "倉庫から取り出した" }); return n; }
+// r6.89 取り出すとき、欄がぜんぶ同じノートがもうあれば(新規でも)作らずに倉庫から消すだけにする。
+//   端末どうしの同期の行き違いで、取り出し済みのノートが倉庫に戻ってくることがあり(12/17)、そのまま取り出すと同じカードが二重にできていた
+async function whPull(items, deckId){ let n = 0; const have = new Set(); A2.S.notes.forEach(x => { const t = A2.S.notetypes.get(x.nt); if (t) have.add(fullKeyOf(t, x.f)); }); whPull.skipped = 0;
+  for (const w of items) { const t = A2.S.notetypes.get(w.nt), fk = t ? fullKeyOf(t, w.f) : null; if (fk && have.has(fk)) { whPull.skipped++; continue; }
+    const k = await addNoteNow(w.nt, deckId || w.deck, w.f, w.tags, w.sgo); if (k) { n += k; if (fk) have.add(fk); } }
+  await A2.remove("wh", items.map(w => w.id), { why: "倉庫から取り出した" }); return n; }
 // 倉庫に戻す(r6.58):選んだカードのノートを倉庫に入れ直し、そのノートのカード(兄弟も)を消す。取り出すと、新規カードとして作り直される
 function whBackInfo(cardIds){ const notes = new Map(); for (const id of cardIds) { const c = A2.S.cards.get(id); if (c && !notes.has(c.nid)) notes.set(c.nid, c); }
   const all = [...A2.S.cards.values()], cs = all.filter(c => notes.has(c.nid)); return { notes, cs, rev: cs.filter(c => c.st !== "新規").length }; }
@@ -3910,7 +3915,7 @@ function match(c, q){ const n = A2.S.notes.get(c.nid), d = A2.S.decks.get(c.deck
       if (k === "cid") ok = c.id.toLowerCase() === v; else if (k === "nid") ok = c.nid.toLowerCase() === v; else
       if (k === "deck") ok = new RegExp("^" + v.replace(/[.+?^${}()|[\]\\]/g, "\\$&").replace(/\*/g, ".*") + "(::|$)", "i").test(d.name);
       else if (k === "tag") ok = n.tags.some(x => x.toLowerCase() === v || x.toLowerCase().startsWith(v + "::") || (v.endsWith("*") && x.toLowerCase().startsWith(v.slice(0, -1))));
-      else if (k === "is") ok = v === "empty" ? !cardFront(c) : { new: c.st === "新規", learn: c.st === "学習中" || c.st === "再学習", review: c.st === "復習", due: A2.isDue(c), suspended: !!c.susp, buried: !!c.bury, marked: n.tags.includes("marked"), dupold: v === "dupold" && !!dupOld(n), dupexact: v === "dupexact" && !!(dupOld(n) || {}).exact }[v] || false;
+      else if (k === "is") ok = v === "empty" ? !cardFront(c) : { new: c.st === "新規", learn: c.st === "学習中" || c.st === "再学習", review: c.st === "復習", due: A2.isDue(c), suspended: !!c.susp, buried: !!c.bury, marked: n.tags.includes("marked"), dupold: v === "dupold" && !!dupOld(n), dupexact: v === "dupexact" && !!(dupTwin(n) || (dupOld(n) || {}).exact) }[v] || false;
       else if (k === "flag") ok = String(c.flag || 0) === v; else if (k === "note") ok = nt && nt.name.toLowerCase().includes(v);
       else if (k === "added") { const at = parseInt(String(c.id).replace(/\D/g, "").slice(0, 13)) || 0; ok = v === "today" ? A2.dayOf(at) === today : v === "yesterday" ? A2.dayOf(at) === today - 1 : (Date.now() - at) / 86400e3 <= +v; }
       else if (k === "rated") ok = [...A2.S.revlog.values()].some(r => r.cid === c.id && today - A2.dayOf(r.t) < +v);
@@ -3922,13 +3927,17 @@ const fullKeyOf = (nt, f) => nt.id + "\u0001" + nt.fields.map(k => A2.norm(f[k])
 function learnedIdx(){ const L = window.__lidx; if (L && Date.now() - L.t < 1500) return L; const nids = new Set(), map = new Map(), full = new Map();
   A2.S.cards.forEach(c => { if (c.st !== "新規") nids.add(c.nid); });
   nids.forEach(id => { const n = A2.S.notes.get(id), nt = n && A2.S.notetypes.get(n.nt); if (!nt) return; const k = dupKeyOf(nt, n.f), fk = fullKeyOf(nt, n.f); if (!map.has(k)) map.set(k, id); if (!full.has(fk)) full.set(fk, id); });
-  return (window.__lidx = { t: Date.now(), nids, map, full }); }
+  const fullAll = new Map(full), oldest = new Map(), idT = id => +String(id).replace(/\D/g, "").slice(0, 13) || 0;
+  A2.S.notes.forEach(n => { const nt = A2.S.notetypes.get(n.nt); if (!nt) return; const fk = fullKeyOf(nt, n.f); if (!fullAll.has(fk)) fullAll.set(fk, n.id); const o = oldest.get(fk); if (!o || (nids.has(n.id) && !nids.has(o)) || (nids.has(n.id) === nids.has(o) && idT(n.id) < idT(o))) oldest.set(fk, n.id); });   // 倉庫は、新規のカードとも比べる。全く同じノートどうしでは、復習に入っているもの・古いものを残す側にする
+  return (window.__lidx = { t: Date.now(), nids, map, full, fullAll, oldest }); }
+// 新規だけのノートで、全く同じノートがほかにもある(残す側でない)もの
+const dupTwin = n => { const nt = n && A2.S.notetypes.get(n.nt); if (!nt) return null; const L = learnedIdx(); if (L.nids.has(n.id)) return null; const k = L.oldest.get(fullKeyOf(nt, n.f)); return k && k !== n.id ? { id: k, exact: true, fresh: !L.nids.has(k) } : null; };
 // 返すのは { id: 復習中のノート, exact: 欄がぜんぶ同じか }。重複を見る欄だけ同じ(=同じ語で中身がちがう)ときは exact:false
 const dupOfF = (nt, f) => { const L = learnedIdx(), ex = L.full.get(fullKeyOf(nt, f)); if (ex) return { id: ex, exact: true }; const id = L.map.get(dupKeyOf(nt, f)); return id ? { id, exact: false } : null; };
 const dupOld = n => { const nt = n && A2.S.notetypes.get(n.nt); if (!nt || learnedIdx().nids.has(n.id)) return null; const r = dupOfF(nt, n.f); return r && r.id !== n.id ? r : null; };
-const whDupOld = w => { const nt = A2.S.notetypes.get(w.nt); return nt ? dupOfF(nt, w.f) : null; };
+const whDupOld = w => { const nt = A2.S.notetypes.get(w.nt); if (!nt) return null; const L = learnedIdx(), ex = L.fullAll.get(fullKeyOf(nt, w.f)); return ex ? { id: ex, exact: true, fresh: !L.nids.has(ex) } : dupOfF(nt, w.f); };
 const dupHint = r => { const id = r.id, c = [...A2.S.cards.values()].find(x => x.nid === id && x.st !== "新規") || [...A2.S.cards.values()].find(x => x.nid === id); let f = ""; try { f = c ? cardFront(c) : ""; } catch (e) {} const d = c && A2.S.decks.get(c.deck);
-  return `<div class="duph${r.exact ? "" : " part"}">復習中の「${esc(String(f).slice(0, 30))}」${d ? "(" + esc(d.name.split("::").pop()) + ")" : ""}と${r.exact ? "全く同じ" : "同じ語(中身はちがう)"}</div>`; };
+  return `<div class="duph${r.exact ? "" : " part"}">復習中の「${esc(String(f).slice(0, 30))}」${d ? "(" + esc(d.name.split("::").pop()) + ")" : ""}と${r.exact ? "全く同じ" : "同じ語(中身はちがう)"}</div>`.replace("復習中の", r.fresh ? "もうある新規の" : "復習中の"); };
 const BCHIPS = [ ["new", "新規", c => c.st === "新規"], ["learn", "学習中", c => c.st === "学習中" || c.st === "再学習"], ["review", "復習", c => c.st === "復習"], ["due", "今日の分", c => A2.isDue(c)], ["susp", "一時停止", c => !!c.susp], ["flag", "旗あり", c => !!c.flag], ["marked", "印", (c, n) => n.tags.includes("marked")], ["leech", "leech", (c, n) => n.tags.includes("leech")], ["rated", "今日復習した", c => A2._ratedToday && A2._ratedToday.has(c.id)], ["lapse", "忘れやすい(3回以上)", c => (c.lapses || 0) >= 3] ];
 function bfMatch(c){ const f = V.bf || {}, n = A2.S.notes.get(c.nid), d = A2.S.decks.get(c.deck); if (!n || !d) return false;
   if (f.deck && !(d.name === f.deck || d.name.startsWith(f.deck + "::"))) return false; if (f.nt && n.nt !== f.nt) return false; if (f.tag && !n.tags.some(t => t === f.tag || t.startsWith(f.tag + "::"))) return false;
@@ -3987,13 +3996,13 @@ function browser(){ if (V.bkind === "ex") return bkTabs() + exBrowser(); if (V.b
   xs.sort((a, b) => { const x = key(a), y = key(b); return x < y ? -1 : x > y ? 1 : 0; }); if (TH) xs.sort((a, b) => thRank(TH, b) - thRank(TH, a)); if (/(^|\s)is:dupold(\s|$)/.test(V.bq)) xs.sort((a, b) => +!!(dupOld(A2.S.notes.get(b.nid)) || {}).exact - +!!(dupOld(A2.S.notes.get(a.nid)) || {}).exact); V.blist = xs.map(c => c.id); const sel = Object.keys(V.bsel).filter(k => V.bsel[k]), shown = xs.slice(0, V.bmax || 200);
   const bar = bfBar();
   const backBar = V.brBack ? `<div class="brback"><span>復習していたカードだけを出している</span><button class="btn sm" data-brback>「${esc(String(V.brBack.title || "").split("::").pop())}」の復習に戻る</button><button class="linkx" data-brall>ほかのカードも見る</button></div>` : "";
-  const quick = [["is:dupexact", "復習中と全く同じ"], ["is:dupold", "復習中と同じ語も"], ["added:today", "今日足した"], ["added:yesterday", "昨日足した"], ["is:empty", "表が空"], ["added:today is:empty", "今日足した・表が空"]].map(([q, l]) => `<button class="qchip${V.bq === q ? " on" : ""}" data-bquick="${esc(q)}">${l}</button>`).join("");
+  const quick = [["is:dupexact", "全く同じカードが別にある"], ["is:dupold", "復習中と同じ語も"], ["added:today", "今日足した"], ["added:yesterday", "昨日足した"], ["is:empty", "表が空"], ["added:today is:empty", "今日足した・表が空"]].map(([q, l]) => `<button class="qchip${V.bq === q ? " on" : ""}" data-bquick="${esc(q)}">${l}</button>`).join("");
   return `${bkTabs()}${backBar}<div class="bsearch thsearch"><input id="bq" placeholder="言葉で探す(表・裏・欄の中身)" value="${esc(V.bq)}"${TH ? " disabled" : ""}><button class="btn ghost sm" data-th="open" title="思っている内容を書くと、AI が探す言葉を考えて、当てはまりそうなカードを集める">思うものを探す</button></div>${TH ? thBar(TH, xs) : `<div class="qchips">${quick}</div>`}${bar}
     <details class="syn"><summary>くわしい書き方(使わなくてよい)</summary>書き方:<code>deck:英語*</code> <code>tag:単語帳</code> <code>is:due</code> <code>is:new</code> <code>is:suspended</code> <code>flag:1</code> <code>prop:ivl&gt;20</code> <code>rated:1</code> <code>-tag:xx</code>(除く)</details>
     <div class="bsort">並べ方 <select id="bsort">${[["due", "次の復習"], ["ivl", "間隔の長い順"], ["lapses", "忘れた回数"], ["deck", "デッキ"], ["front", "表の文字"], ["kind", "名札(欄「種類」)"], ["theme", "テーマ(欄「テーマ」)"]].map(([k, t]) => `<option value="${k}"${V.bsort === k ? " selected" : ""}>${t}</option>`).join("")}</select><span style="margin-left:auto">${xs.length}枚${sel.length ? "・" + sel.length + "枚を選んでいる" : ""}</span>${xs.length ? (sel.length === xs.length ? '<button class="linkx" data-bact="none" style="margin-left:.6rem">選ぶのをやめる</button>' : `<button class="linkx" data-ball style="margin-left:.6rem">全部選ぶ(${xs.length}枚)</button>`) : ""}</div>
     ${sel.length ? `<div class="bact"><button class="btn sm" data-bact="deck">デッキを変える</button><button class="btn ghost sm" data-bact="tag">タグを足す</button><button class="btn ghost sm" data-bact="susp">一時停止の切り替え</button><button class="btn ghost sm" data-bact="flag">旗</button><button class="btn ghost sm" data-bact="aifix">AIで直す</button><button class="btn ghost sm" data-bact="split" title="1つのノートから何枚もできているカードを、1枚ずつ別のノートにする(兄弟でなくなる)">兄弟を分ける</button><button class="btn ghost sm" data-bact="reset">新規に戻す</button><button class="btn ghost sm" data-bact="wh" title="ノートを倉庫に入れ直す(カードはデッキから消え、取り出すと新規カードになる)">倉庫に戻す</button>${sel.some(id => (A2.S.cards.get(id) || {}).sgo) ? '<button class="btn ghost sm" data-bact="sgreset">段階を既定に戻す</button>' : ""}<button class="btn ghost sm" data-bact="del" style="color:var(--shu)">消す</button><button class="linkx" data-bact="none">選ぶのをやめる</button></div>` : ""}
     <div class="btable">${shown.map(c => { const d = A2.S.decks.get(c.deck), n = A2.S.notes.get(c.nid), nt = A2.S.notetypes.get(n.nt), wt = !c.susp && A2.waitOf(c), st = c.susp ? "一時停止" : wt ? "待ち(" + wt + ")" : c.st;
-      return `<div class="brow"><input type="checkbox" data-bsel="${c.id}"${V.bsel[c.id] ? " checked" : ""} aria-label="選ぶ"><button data-card="${c.id}" style="border:0;background:none;text-align:left;padding:0"><b>${TH && TH.judge[c.nid] ? `<i class="thj thj-${TH.judge[c.nid] === "◎" ? "a" : TH.judge[c.nid] === "○" ? "b" : "c"}">${TH.judge[c.nid]}</i>` : ""}${esc(cardFront(c)) || "(表が空)"}</b><span class="stt s-${st === "復習" ? "習熟" : st === "新規" ? "新規" : "復習中"}">${st}</span>${TH ? `<div class="thhit">${(TH.res.hit[c.nid] || []).slice(0, 5).map(esc).join("・")}</div>` : ""}${/(^|\s)is:dup(old|exact)(\s|$)/.test(V.bq) && dupOld(n) ? dupHint(dupOld(n)) : ""}${c.flag ? ` <span class="fl" style="background:${FL[c.flag]}"></span>` : ""}<div class="meta">${esc(d.name)}・${esc(nt ? nt.name : "")}</div><div class="bstg${A2.stageTypeOf(c) ? " on" : ""}${c.sgo === "none" ? " none" : ""}" data-cstg="${c.id}" title="押すと、このカードの段階を見る・変える">${esc(stageLabel(c) + (c.sgo === "none" ? "(このカードだけ)" : ""))} ›</div></button><span class="due">${c.st === "新規" ? "まだ" : c.dueDay != null ? (c.dueDay - today <= 0 ? "今日" : (c.dueDay - today) + "日後") : "今日"}<br>間隔 ${c.ivl || 0}日</span></div>`; }).join("") || '<p class="note" style="padding:.5rem .7rem;margin:0">見つからない。</p>'}</div>
+      return `<div class="brow"><input type="checkbox" data-bsel="${c.id}"${V.bsel[c.id] ? " checked" : ""} aria-label="選ぶ"><button data-card="${c.id}" style="border:0;background:none;text-align:left;padding:0"><b>${TH && TH.judge[c.nid] ? `<i class="thj thj-${TH.judge[c.nid] === "◎" ? "a" : TH.judge[c.nid] === "○" ? "b" : "c"}">${TH.judge[c.nid]}</i>` : ""}${esc(cardFront(c)) || "(表が空)"}</b><span class="stt s-${st === "復習" ? "習熟" : st === "新規" ? "新規" : "復習中"}">${st}</span>${TH ? `<div class="thhit">${(TH.res.hit[c.nid] || []).slice(0, 5).map(esc).join("・")}</div>` : ""}${/(^|\s)is:dup(old|exact)(\s|$)/.test(V.bq) && (dupTwin(n) || dupOld(n)) ? dupHint(dupTwin(n) || dupOld(n)) : ""}${c.flag ? ` <span class="fl" style="background:${FL[c.flag]}"></span>` : ""}<div class="meta">${esc(d.name)}・${esc(nt ? nt.name : "")}</div><div class="bstg${A2.stageTypeOf(c) ? " on" : ""}${c.sgo === "none" ? " none" : ""}" data-cstg="${c.id}" title="押すと、このカードの段階を見る・変える">${esc(stageLabel(c) + (c.sgo === "none" ? "(このカードだけ)" : ""))} ›</div></button><span class="due">${c.st === "新規" ? "まだ" : c.dueDay != null ? (c.dueDay - today <= 0 ? "今日" : (c.dueDay - today) + "日後") : "今日"}<br>間隔 ${c.ivl || 0}日</span></div>`; }).join("") || '<p class="note" style="padding:.5rem .7rem;margin:0">見つからない。</p>'}</div>
     ${xs.length > shown.length ? `<button class="madd" data-bmore>あと ${xs.length - shown.length} 枚を出す</button>` : ""}`; }
 
 /* ───── 作る ───── */
@@ -5131,7 +5140,7 @@ document.addEventListener("click", async e => { if (e.target.closest(".lka")) re
   if (b.hasAttribute("data-whall")) { const xs = whOf(V.sheet.deck), on = Object.keys(V.whsel || {}).filter(k => V.whsel[k]).length === xs.length; V.whsel = {}; if (!on) xs.forEach(w => V.whsel[w.id] = true); render(); return; }
   if (b.hasAttribute("data-whtop") || b.hasAttribute("data-whpick")) { const xs = whOf(V.sheet.deck); let items;
     if (b.hasAttribute("data-whtop")) { const k = Math.max(1, +(($("wh-n") || {}).value) || 10); V.whn = k; items = whTopPick(xs, k).items; } else items = xs.filter(w => (V.whsel || {})[w.id]);
-    if (!items.length) return; const c = await whPull(items, V.sheet.deck); V.whsel = {}; se("add"); toast(items.length + "件を取り出した(" + c + "枚の新規カード)"); render(); return; }
+    if (!items.length) return; const c = await whPull(items, V.sheet.deck); V.whsel = {}; se("add"); toast(items.length - whPull.skipped + "件を取り出した(" + c + "枚の新規カード)" + (whPull.skipped ? "。" + whPull.skipped + "件はもう同じカードがあったので、作らずに倉庫から消した" : "")); render(); return; }
   if (d.mkf) { const st = (V.whf || (V.whf = {})).mk || (V.whf.mk = {}), id = d.mkf; st[id] = !st[id] ? "on" : st[id] === "on" ? "not" : undefined; if (!st[id]) delete st[id]; V.whbsel = {}; V.mkpop = null; render(); return; }
   if (b.hasAttribute("data-mkedit")) { V.sheet = { k: "whmk" }; render(); return; }
   if (b.hasAttribute("data-mkadd")) { const el = $("mk-new"); if (el && el.value.trim()) { await mkNew(el.value); render(); const e2 = $("mk-new"); if (e2) e2.focus(); } return; }
@@ -5336,7 +5345,7 @@ if (document.readyState === "complete") boot1(); else { document.addEventListene
 /* ── exercise.js ── */
 /* Anki2 演習 — 材料(問題集・ばらの問題)・解法の地図・結果・画面いっぱいの演習。データは分野ごとに A2.S.exsub */
 "use strict";
-window.APP_VER_EX = "r6.88";
+window.APP_VER_EX = "r6.90";
 const EXK = [ ["常に", "常に意識", "読んでいるあいだ、ずっと意識すること"], ["もし", "もし〜なら", "何かに出会ったら、こうする"], ["型", "問題の型", "この型の問題が出たら、こう解く"], ["手順", "手順", "この順番で進める"] ];
 let EXV = { fview: "flow", fopen: [], flink: null, fsx: {}, sub: null, tab: "材料", area: null, kind: "常に", mat: null, run: null, mopen: {}, mstep: {}, adding: false };
 /* r5.17 お試し:EXV.trial = { sid, doc(写し), subj?, ent? } のあいだは、その分野の記録を写しに向ける。写しは保存しない */
@@ -7359,7 +7368,7 @@ document.addEventListener("input", e => { const t = e.target; if (!V.sheet) retu
    ・変わった分のファイルがたまったら、どれかの端末が全体のファイル(sync/notes/… など)にまとめ直し、古いものを片づける
    ・記録は1件ずつ見比べて、新しいほうを残す。消した印も伝える。復習の記録は足すだけ */
 "use strict";
-window.APP_VER_SYNC = "r6.88";
+window.APP_VER_SYNC = "r6.90";
 const SYNC = { busy: false, err: "", last: 0, timer: null, note: "", again: false, p: null };
 const STORES_SYNC = ["notetypes", "decks", "subjects", "stages", "notes", "cards", "revlog", "exsub", "memos", "wh", "cfg"];   // 先に入れ物(ノートタイプ・デッキ)、次にノート、それからカードと記録
 const conn = () => A2.S.meta.conn || null;
