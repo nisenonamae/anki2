@@ -419,6 +419,11 @@ pre.mermaid{background:#fff;text-align:center}pre.mermaid svg{max-width:100%;hei
 .undobar b{font-weight:700}.undobar button{border:0;background:#F6F3EC;color:#26221E;font:inherit;font-weight:800;border-radius:7px;padding:.35rem .8rem;cursor:pointer}
 .undobar::after{content:"";position:absolute;left:0;bottom:0;height:3px;background:var(--shu);animation:undobar 6s linear forwards}@keyframes undobar{from{width:100%}to{width:0}}
 .fxaib{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem .5rem;margin-top:.6rem;padding-top:.55rem;border-top:1px dotted var(--rule)}.fxaib .note{margin:0 .2rem 0 0;font-weight:700;color:var(--ink)}
+.thsearch{display:flex;gap:.4rem;align-items:center}.thsearch input{flex:1}.thsearch .btn{white-space:nowrap}
+.thbar{border:1px solid var(--rule);border-left:4px solid var(--wave);border-radius:8px;background:var(--white);padding:.55rem .7rem;margin:.4rem 0 .5rem}
+.thq{font-weight:700;font-size:.95rem;margin-bottom:.2rem}.thsum{display:flex;flex-wrap:wrap;gap:.2rem .6rem;align-items:baseline;margin-bottom:.4rem;font-size:.88rem}.thsum .note{margin:0;font-size:.75rem}
+.thyes{color:var(--ok)}.thno{color:var(--shu)}.thhit{font-size:.7rem;color:var(--wave);margin-top:.1rem}
+.thj{font-style:normal;display:inline-block;margin-right:.3rem;font-weight:800}.thj-a{color:var(--ok)}.thj-b{color:#B8862B}.thj-c{color:var(--sub);opacity:.6}
 #wh-saved.ok{color:var(--ok);font-weight:700}
 @keyframes whjump{0%{box-shadow:0 0 0 3px var(--wave)}100%{box-shadow:0 0 0 0 transparent}}textarea.jump{animation:whjump 1.2s ease-out}
 .mkedit{display:flex;flex-direction:column;gap:.35rem}.mkline{display:flex;align-items:center;gap:.5rem}.mkline input{flex:1;font:inherit;padding:.35rem .5rem;border:1px solid var(--rule);border-radius:3px}.mkline small{color:var(--sub);font-size:.75rem;white-space:nowrap}
@@ -1771,7 +1776,7 @@ A2.fixFromRecord = async items => { const fix = []; items.forEach(({ c, r }) => 
     fix.push(x); }); if (fix.length) await A2.save("cards", fix); return fix.length; };
 /* 記録が正:カードの状態が復習の記録と食い違っていたら、記録どおりに直す(全部の端末で自動に) */
 A2.healFromRecords = async () => { const au = A2.audit(); if (!au.bad.length) return 0; return await A2.fixFromRecord(au.bad); };
-A2.VER = "r6.85";
+A2.VER = "r6.86";
 window.A2 = A2;
 
 </script>
@@ -1779,7 +1784,7 @@ window.A2 = A2;
 /* ── app.js ── */
 /* Anki2 r1 — 画面。データは core.js の A2.S にある */
 "use strict";
-const APP_VERSION = "r6.85"; window.APP_VER_APP = APP_VERSION;
+const APP_VERSION = "r6.86"; window.APP_VER_APP = APP_VERSION;
 const $ = id => document.getElementById(id), esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const CATS0 = [ { id: "study", name: "学習系" }, { id: "regime", name: "体制系" }, { id: "culture", name: "教養系" } ];
 // r6.66 分類は自由に足す・名前を変える・並べ替える・消せる(cfg "cats" に入れて同期する)
@@ -3918,18 +3923,58 @@ function bfBar(){ const f = V.bf || (V.bf = { chips: {} }), today = A2.today(); 
       <select id="bf-nt"><option value="">すべてのノートタイプ</option>${[...A2.S.notetypes.values()].map(t => `<option value="${t.id}"${f.nt === t.id ? " selected" : ""}>${esc(t.name)}</option>`).join("")}</select>
       <select id="bf-tag"><option value="">すべてのタグ</option>${tags.map(t => `<option value="${esc(t)}"${f.tag === t ? " selected" : ""}>${esc(t)}</option>`).join("")}</select></div>
     <div class="bfchips">${BCHIPS.map(([k, l]) => `<button data-bchip="${k}" aria-pressed="${!!(f.chips || {})[k]}">${l}</button>`).join("")}${any ? '<button class="linkx" data-bfclear>絞り込みを消す</button>' : ""}</div></div>`; }
-function browser(){ if (V.bkind === "ex") return bkTabs() + exBrowser(); if (V.bkind === "wh") return bkTabs() + whBrowser(); let xs = [...A2.S.cards.values()].filter(c => bfMatch(c) && match(c, V.bq)); const today = A2.today();
+/* r6.86 思うものを探す:思っている内容を書く → AI に「カードに書かれていそうな言葉」を考えてもらう(いつものチャット) → Anki2 がその言葉で全部のカードを探し、当たった言葉の多い順に並べる。
+   迷うときは、候補(多くて150ノート)を AI に見せて ◎当てはまる・○近い・×違う を付けてもらう */
+const thNoteText = n => A2.norm(Object.values(n.f || {}).join(" ") + " " + (n.tags || []).join(" "));
+function thSearch(words){ const ws = [...new Set(words.map(w => A2.norm(w)).filter(w => w.length >= 1))], sc = {}, hit = {};
+  A2.S.notes.forEach(n => { const t = thNoteText(n); let s = 0; const h = []; ws.forEach(w => { if (t.includes(w)) { s += 1 + Math.min(w.length, 8) / 8; h.push(w); } }); if (s) { sc[n.id] = s; hit[n.id] = h; } });
+  return { sc, hit, words: ws }; }
+const thRank = (T, c) => ({ "◎": 3000, "○": 2000, "×": -1000 }[T.judge[c.nid]] || 0) + (T.res.sc[c.nid] || 0);
+function thBar(T, xs){ const nids = [...new Set(xs.map(c => c.nid))], a = nids.filter(id => T.judge[id] === "◎").length, b = nids.filter(id => T.judge[id] === "○").length, judged = Object.keys(T.judge).length;
+  const head = judged ? (a ? `<b class="thyes">当てはまる ◎${a}</b>` : '<b class="thno">当てはまるものはなかった</b>') + (b ? `・近い ○${b}` : "") : `<b>${nids.length ? "当てはまりそうな候補 " + nids.length + "ノート" : "見つからなかった"}</b>`;
+  return `<div class="thbar"><div class="thq">「${esc(T.q)}」</div><div class="thsum">${head}<span class="note">言葉 ${T.res.words.length}個で探した</span></div>
+    <div class="row" style="gap:.4rem;flex-wrap:wrap">${nids.length ? `<button class="btn sm${judged ? " ghost" : ""}" data-th="judge">${judged ? "確かめ直す" : "AIに確かめてもらう"}</button>` : ""}${judged ? `<button class="btn ghost sm" data-th="only" aria-pressed="${T.only === "good"}">${T.only === "good" ? "全部の候補を出す" : "◎○だけ出す"}</button>` : ""}<button class="btn ghost sm" data-th="words">言葉を見る・頼み直す</button><button class="linkx" data-th="end">やめる</button></div></div>`; }
+function thPromptWords(q){ const F = "```", decks = A2.deckSort([...A2.S.decks.values()]).map(d => d.name).slice(0, 40);
+  return ["Anki のカードの中から、次のものに当てはまるカードを探したい。カードの欄に書かれていそうな言葉(検索語)を考えてほしい。", "", "# 探したいもの", q, "",
+    "# 考え方", "- 30個くらい。言い換え・似た言い方・英語と日本語の両方・表記ゆれ(漢字/ひらがな/カタカナ、英語の活用形や品詞の違い)を入れる", "- 1つの語はなるべく短く(1語か短い句)。どのカードにも出てくる広すぎる語(「する」「the」など)は入れない", "- 用語の名前だけでなく、そのことを説明するときに出てくる語・例文に出てきそうな語も入れる", "",
+    "# 私のデッキ(どんなカードがあるかの手がかり)", decks.join(" / "), "",
+    "# 返す形", "#anki2-find-words", F + "json", '["語1", "語2"]', F].join("\n"); }
+function thPromptJudge(T){ const F = "```", nids = [...new Set(V.blist.map(id => (A2.S.cards.get(id) || {}).nid).filter(Boolean))].slice(0, 150);
+  const line = id => { const n = A2.S.notes.get(id); if (!n) return ""; const t = A2.S.notetypes.get(n.nt), ks = t ? t.fields : Object.keys(n.f); return id + " | " + ks.slice(0, 3).map(k => plainOf(n.f[k] || "").replace(/\s+/g, " ").slice(0, 70)).filter(Boolean).join(" | "); };
+  return ["Anki のカードの中から、次のものに当てはまるカードを選んでほしい。", "", "# 探したいもの", T.q, "",
+    "# 候補(ノートの id | 欄の頭)", ...nids.map(line), "",
+    "# 判定", "それぞれ ◎=まさに当てはまる ○=近い・関係はある ×=違う。", "",
+    "# 返す形(× は書かなくてよい)", "#anki2-find-judge", F + "json", '{"ノートの id": "◎"}', F].join("\n"); }
+function thParse(text, tag){ const t = String(text || ""), i = t.indexOf(tag), body = i >= 0 ? t.slice(i) : t; const m = /```(?:json)?\s*([\s\S]*?)```/.exec(body); const raw = m ? m[1] : body.slice(Math.min(...["[", "{"].map(ch => { const k = body.indexOf(ch); return k < 0 ? 1e9 : k; })));
+  try { return JSON.parse(raw.trim()); } catch (e) { const a = raw.indexOf(tag === "#anki2-find-words" ? "[" : "{"), b = raw.lastIndexOf(tag === "#anki2-find-words" ? "]" : "}"); try { return a >= 0 && b > a ? JSON.parse(raw.slice(a, b + 1)) : null; } catch (e2) { return null; } } }
+function thSheet(sh){ const T = V.th || {};
+  if (sh.step === "judge") return `<h3>AIに確かめてもらう</h3><p class="note">「${esc(T.q || "")}」の候補を AI に見せる頼む文をコピーした。${whAiChat() ? "開いたいつものチャット" : "いつものチャット"}に貼って、返事をコピーしてから押す。</p>
+    <div class="row" style="gap:.5rem;flex-wrap:wrap"><button class="btn" data-th="paste">返事を貼る</button><button class="btn ghost sm" data-th="copy">コピーし直す</button></div><details class="aipaste" style="margin-top:.5rem"><summary class="note">うまく貼れないとき</summary><textarea id="th-paste" rows="4" placeholder="#anki2-find-judge から始まる返事をここに貼る"></textarea></details>${sh.err ? `<div class="aierr">${esc(sh.err)}</div>` : ""}`;
+  return `<h3>思うものを探す</h3><p class="note" style="margin-top:0">どんなカードを探したいかを、思ったまま書く。AI がカードに書かれていそうな言葉を考え、Anki2 がその言葉で全部のカードを探す。</p>
+    <textarea id="th-q" rows="3" style="width:100%;padding:.5rem;border:1px solid var(--rule);border-radius:6px;font:inherit" placeholder="例:仮定法で if を省いて倒置するやつ">${esc(sh.q != null ? sh.q : T.q || "")}</textarea>
+    ${sh.asked ? `<p class="note">頼む文をコピーした。${whAiChat() ? "開いたいつものチャット" : "いつものチャット"}に貼って、返事をコピーしてから押す。</p><div class="row" style="gap:.5rem;flex-wrap:wrap"><button class="btn" data-th="paste">返事を貼る</button><button class="btn ghost sm" data-th="ask">コピーし直す</button></div><details class="aipaste" style="margin-top:.5rem"><summary class="note">うまく貼れないとき</summary><textarea id="th-paste" rows="4" placeholder="#anki2-find-words から始まる返事をここに貼る"></textarea></details>`
+      : `<div class="row" style="gap:.5rem;margin-top:.4rem;flex-wrap:wrap"><button class="btn" data-th="ask">探す言葉を AI に頼む</button><button class="linkx" data-aichat>${whAiChat() ? "開くチャットを変える" : "開くチャットを決める"}</button></div>`}
+    ${T.res && T.res.words.length ? `<details style="margin-top:.6rem"><summary class="note">前に使った言葉(${T.res.words.length}個)</summary><div class="note" style="line-height:1.8">${T.res.words.map(esc).join("・")}</div></details>` : ""}${sh.err ? `<div class="aierr">${esc(sh.err)}</div>` : ""}`; }
+async function thApply(text){ const sh = V.sheet; if (!sh || sh.k !== "think") return;
+  if (sh.step === "judge") { const o = thParse(text, "#anki2-find-judge"); if (!o || typeof o !== "object") { sh.err = "返事が読めなかった。#anki2-find-judge から始まるところまでコピーして、もう一度押す"; render(); return; }
+    const J = {}; (Array.isArray(o) ? o : Object.entries(o).map(([id, j]) => ({ id, j }))).forEach(x => { const j = String(x.j || x.judge || "").trim(); if (A2.S.notes.has(x.id) && /[◎○×]/.test(j)) J[x.id] = j.match(/[◎○×]/)[0]; });
+    V.th.judge = J; V.th.only = Object.values(J).some(j => j !== "×") ? "good" : ""; V.sheet = null; V.bmax = 200; render(); return; }
+  const ws = thParse(text, "#anki2-find-words"); if (!Array.isArray(ws) || !ws.length) { sh.err = "返事が読めなかった。#anki2-find-words から始まるところまでコピーして、もう一度押す"; render(); return; }
+  const q = sh.q || ""; V.th = { q, res: thSearch(ws.map(String)), judge: {}, only: "" }; V.bq = ""; V.bsel = {}; V.bmax = 200; V.bkind = "card"; V.sheet = null; render(); }
+async function thCopy(txt){ let ok = true; try { await navigator.clipboard.writeText(txt); } catch (e) { ok = false; } const url = whAiChat(); if (url && ok) window.open(url, "_blank", "noopener"); return ok; }
+function browser(){ if (V.bkind === "ex") return bkTabs() + exBrowser(); if (V.bkind === "wh") return bkTabs() + whBrowser(); const TH = V.th && V.th.res ? V.th : null;
+  let xs = TH ? [...A2.S.cards.values()].filter(c => TH.res.sc[c.nid] && bfMatch(c) && (TH.only !== "good" || /[◎○]/.test(TH.judge[c.nid] || ""))) : [...A2.S.cards.values()].filter(c => bfMatch(c) && match(c, V.bq)); const today = A2.today();
   const key = { due: c => c.st === "新規" ? 1e12 + (c.pos || 0) : c.dueDay != null ? c.dueDay : 0, ivl: c => -(c.ivl || 0), deck: (() => { const rk = new Map(A2.deckSort([...A2.S.decks.values()]).map((d, i) => [d.id, i])); return c => rk.has(c.deck) ? rk.get(c.deck) : 1e9; })(), front: c => cardFront(c), lapses: c => -(c.lapses || 0), kind: c => A2.norm(((A2.S.notes.get(c.nid) || {}).f || {})["種類"]) || "\uffff", theme: c => A2.norm(((A2.S.notes.get(c.nid) || {}).f || {})["テーマ"]) || "\uffff" }[V.bsort] || (c => 0);
-  xs.sort((a, b) => { const x = key(a), y = key(b); return x < y ? -1 : x > y ? 1 : 0; }); V.blist = xs.map(c => c.id); const sel = Object.keys(V.bsel).filter(k => V.bsel[k]), shown = xs.slice(0, V.bmax || 200);
+  xs.sort((a, b) => { const x = key(a), y = key(b); return x < y ? -1 : x > y ? 1 : 0; }); if (TH) xs.sort((a, b) => thRank(TH, b) - thRank(TH, a)); V.blist = xs.map(c => c.id); const sel = Object.keys(V.bsel).filter(k => V.bsel[k]), shown = xs.slice(0, V.bmax || 200);
   const bar = bfBar();
   const backBar = V.brBack ? `<div class="brback"><span>復習していたカードだけを出している</span><button class="btn sm" data-brback>「${esc(String(V.brBack.title || "").split("::").pop())}」の復習に戻る</button><button class="linkx" data-brall>ほかのカードも見る</button></div>` : "";
   const quick = [["added:today", "今日足した"], ["added:yesterday", "昨日足した"], ["is:empty", "表が空"], ["added:today is:empty", "今日足した・表が空"]].map(([q, l]) => `<button class="qchip${V.bq === q ? " on" : ""}" data-bquick="${esc(q)}">${l}</button>`).join("");
-  return `${bkTabs()}${backBar}<div class="bsearch"><input id="bq" placeholder="言葉で探す(表・裏・欄の中身)" value="${esc(V.bq)}"></div><div class="qchips">${quick}</div>${bar}
+  return `${bkTabs()}${backBar}<div class="bsearch thsearch"><input id="bq" placeholder="言葉で探す(表・裏・欄の中身)" value="${esc(V.bq)}"${TH ? " disabled" : ""}><button class="btn ghost sm" data-th="open" title="思っている内容を書くと、AI が探す言葉を考えて、当てはまりそうなカードを集める">思うものを探す</button></div>${TH ? thBar(TH, xs) : `<div class="qchips">${quick}</div>`}${bar}
     <details class="syn"><summary>くわしい書き方(使わなくてよい)</summary>書き方:<code>deck:英語*</code> <code>tag:単語帳</code> <code>is:due</code> <code>is:new</code> <code>is:suspended</code> <code>flag:1</code> <code>prop:ivl&gt;20</code> <code>rated:1</code> <code>-tag:xx</code>(除く)</details>
     <div class="bsort">並べ方 <select id="bsort">${[["due", "次の復習"], ["ivl", "間隔の長い順"], ["lapses", "忘れた回数"], ["deck", "デッキ"], ["front", "表の文字"], ["kind", "名札(欄「種類」)"], ["theme", "テーマ(欄「テーマ」)"]].map(([k, t]) => `<option value="${k}"${V.bsort === k ? " selected" : ""}>${t}</option>`).join("")}</select><span style="margin-left:auto">${xs.length}枚${sel.length ? "・" + sel.length + "枚を選んでいる" : ""}</span>${xs.length ? (sel.length === xs.length ? '<button class="linkx" data-bact="none" style="margin-left:.6rem">選ぶのをやめる</button>' : `<button class="linkx" data-ball style="margin-left:.6rem">全部選ぶ(${xs.length}枚)</button>`) : ""}</div>
     ${sel.length ? `<div class="bact"><button class="btn sm" data-bact="deck">デッキを変える</button><button class="btn ghost sm" data-bact="tag">タグを足す</button><button class="btn ghost sm" data-bact="susp">一時停止の切り替え</button><button class="btn ghost sm" data-bact="flag">旗</button><button class="btn ghost sm" data-bact="aifix">AIで直す</button><button class="btn ghost sm" data-bact="split" title="1つのノートから何枚もできているカードを、1枚ずつ別のノートにする(兄弟でなくなる)">兄弟を分ける</button><button class="btn ghost sm" data-bact="reset">新規に戻す</button><button class="btn ghost sm" data-bact="wh" title="ノートを倉庫に入れ直す(カードはデッキから消え、取り出すと新規カードになる)">倉庫に戻す</button>${sel.some(id => (A2.S.cards.get(id) || {}).sgo) ? '<button class="btn ghost sm" data-bact="sgreset">段階を既定に戻す</button>' : ""}<button class="btn ghost sm" data-bact="del" style="color:var(--shu)">消す</button><button class="linkx" data-bact="none">選ぶのをやめる</button></div>` : ""}
     <div class="btable">${shown.map(c => { const d = A2.S.decks.get(c.deck), n = A2.S.notes.get(c.nid), nt = A2.S.notetypes.get(n.nt), wt = !c.susp && A2.waitOf(c), st = c.susp ? "一時停止" : wt ? "待ち(" + wt + ")" : c.st;
-      return `<div class="brow"><input type="checkbox" data-bsel="${c.id}"${V.bsel[c.id] ? " checked" : ""} aria-label="選ぶ"><button data-card="${c.id}" style="border:0;background:none;text-align:left;padding:0"><b>${esc(cardFront(c)) || "(表が空)"}</b><span class="stt s-${st === "復習" ? "習熟" : st === "新規" ? "新規" : "復習中"}">${st}</span>${c.flag ? ` <span class="fl" style="background:${FL[c.flag]}"></span>` : ""}<div class="meta">${esc(d.name)}・${esc(nt ? nt.name : "")}</div><div class="bstg${A2.stageTypeOf(c) ? " on" : ""}${c.sgo === "none" ? " none" : ""}" data-cstg="${c.id}" title="押すと、このカードの段階を見る・変える">${esc(stageLabel(c) + (c.sgo === "none" ? "(このカードだけ)" : ""))} ›</div></button><span class="due">${c.st === "新規" ? "まだ" : c.dueDay != null ? (c.dueDay - today <= 0 ? "今日" : (c.dueDay - today) + "日後") : "今日"}<br>間隔 ${c.ivl || 0}日</span></div>`; }).join("") || '<p class="note" style="padding:.5rem .7rem;margin:0">見つからない。</p>'}</div>
+      return `<div class="brow"><input type="checkbox" data-bsel="${c.id}"${V.bsel[c.id] ? " checked" : ""} aria-label="選ぶ"><button data-card="${c.id}" style="border:0;background:none;text-align:left;padding:0"><b>${TH && TH.judge[c.nid] ? `<i class="thj thj-${TH.judge[c.nid] === "◎" ? "a" : TH.judge[c.nid] === "○" ? "b" : "c"}">${TH.judge[c.nid]}</i>` : ""}${esc(cardFront(c)) || "(表が空)"}</b><span class="stt s-${st === "復習" ? "習熟" : st === "新規" ? "新規" : "復習中"}">${st}</span>${TH ? `<div class="thhit">${(TH.res.hit[c.nid] || []).slice(0, 5).map(esc).join("・")}</div>` : ""}${c.flag ? ` <span class="fl" style="background:${FL[c.flag]}"></span>` : ""}<div class="meta">${esc(d.name)}・${esc(nt ? nt.name : "")}</div><div class="bstg${A2.stageTypeOf(c) ? " on" : ""}${c.sgo === "none" ? " none" : ""}" data-cstg="${c.id}" title="押すと、このカードの段階を見る・変える">${esc(stageLabel(c) + (c.sgo === "none" ? "(このカードだけ)" : ""))} ›</div></button><span class="due">${c.st === "新規" ? "まだ" : c.dueDay != null ? (c.dueDay - today <= 0 ? "今日" : (c.dueDay - today) + "日後") : "今日"}<br>間隔 ${c.ivl || 0}日</span></div>`; }).join("") || '<p class="note" style="padding:.5rem .7rem;margin:0">見つからない。</p>'}</div>
     ${xs.length > shown.length ? `<button class="madd" data-bmore>あと ${xs.length - shown.length} 枚を出す</button>` : ""}`; }
 
 /* ───── 作る ───── */
@@ -4462,6 +4507,7 @@ function sheetHtml(){ const sh = V.sheet; if (!sh) return "";
   if (sh.k === "aifix") return aifixSheet(sh);
   if (sh.k === "fix") return fixSheet(sh);
   if (sh.k === "fxai") return fxAiSheet(sh);
+  if (sh.k === "think") return thSheet(sh);
   if (sh.k === "fixbox") return fixBoxSheet(sh);
   if (sh.k === "cstage") return cstageSheet(sh);
   if (sh.k === "ntnew") return ntNewSheet(sh);
@@ -4773,6 +4819,14 @@ async function doRestore(file){ try { const d = JSON.parse(await file.text()); i
 
 /* ───── 押したとき ───── */
 document.addEventListener("click", async e => { if (e.target.closest(".lka")) return; const x = e.target.closest("[data-x]"); if (x) { if (V.sheet && V.sheet.k === "trim") trimClose(); if (V.sheet && V.sheet.k === "whcard") await whFlush(); V.sheet = null; render(); return; } const b = e.target.closest("button"); if (!b || b.disabled) return; const d = b.dataset; if (d.fxai) { await fxAiStart(d.fxai); return; }
+  if (d.th) { const T = V.th, sh = V.sheet && V.sheet.k === "think" ? V.sheet : null;
+    if (d.th === "open" || d.th === "words") { V.sheet = { k: "think", q: T ? T.q : "" }; render(); setTimeout(() => { const el = $("th-q"); if (el) el.focus(); }, 60); return; }
+    if (d.th === "ask") { const el = $("th-q"), q = (el ? el.value : (sh && sh.q) || "").trim(); if (!q) { toast("探したいものを書いて"); return; } const ok = await thCopy(thPromptWords(q)); V.sheet = { k: "think", q, asked: true, err: ok ? "" : "コピーできなかった。もう一度押す" }; render(); return; }
+    if (d.th === "judge" && T) { const txt = thPromptJudge(T), ok = await thCopy(txt); V.sheet = { k: "think", step: "judge", txt, err: ok ? "" : "コピーできなかった。「コピーし直す」を押す" }; render(); return; }
+    if (d.th === "copy" && sh && sh.txt) { const ok = await thCopy(sh.txt); sh.err = ok ? "" : "コピーできなかった"; toast(ok ? "コピーした" : "コピーできなかった"); render(); return; }
+    if (d.th === "paste" && sh) { let t = ""; try { t = await navigator.clipboard.readText(); } catch (e) { sh.err = "貼り付けを許してもらえなかった。下の「うまく貼れないとき」に貼る"; render(); return; } await thApply(t); return; }
+    if (d.th === "only" && T) { T.only = T.only === "good" ? "" : "good"; render(); return; }
+    if (d.th === "end") { V.th = null; render(); return; } }
   if (d.bot) { if (d.bot === "anki" && V.mode === "anki") V.pmap = false; go({ mode: d.bot, sheet: null }); return; }
   if (b.hasAttribute("data-todayopen")) { V.sheet = { k: "today" }; render(); return; }
   if (b.hasAttribute("data-vinstall")) { const SR = window.SpeechRecognition || window.webkitSpeechRecognition; try { toast("日本語の聞き取りを端末に入れている(少し時間がかかる)"); const ok = await SR.install({ langs: ["ja-JP"], processLocally: true }); if (ok) { toast("入れた。端末で聞き取る"); if (VOICE.rec) { VOICE.on = false; try { VOICE.rec.stop(); } catch (e) {} } voiceStart(); } else toast("入れられなかった"); } catch (e) { toast("入れられなかった:" + e.message); } return; }
@@ -5173,6 +5227,8 @@ document.addEventListener("input", e => { const t = e.target;
   if (V.sheet && V.sheet.k === "aifix") { if (t.id === "aifix-ins") { V.sheet.ins = t.value; return; } if (t.id === "aifix-paste") { V.sheet.paste = t.value; return; } }
   if (t.id === "whq") { V.whq = t.value; V.whbsel = {}; clearTimeout(window.__whq); window.__whq = setTimeout(() => { const p = t.selectionStart; render(); const el = $("whq"); if (el) { el.focus(); el.setSelectionRange(p, p); } }, 250); }
   if (t.id === "wh-tags") whSoon();
+  if (t.id === "th-q" && V.sheet && V.sheet.k === "think") V.sheet.q = t.value;
+  if (t.id === "th-paste" && /#anki2-find-(words|judge)/.test(t.value) && /[\]}]\s*(`{3})?\s*$/.test(t.value)) { clearTimeout(window.__thp); const v = t.value; window.__thp = setTimeout(() => thApply(v), 400); }
   if (t.id === "fxai-paste" && /#anki2-fix-result/.test(t.value) && /\]\s*(`{3})?\s*[\s\S]*$/.test(t.value)) { clearTimeout(window.__fxp); const v = t.value; window.__fxp = setTimeout(() => fxAiApply(v), 400); }
   if (t.id === "whai-paste" && /[{}]/.test(t.value) && /\}\s*(`{3})?\s*$/.test(t.value)) whAiApply(t.value);
   if (t.id === "whai-ins" && V.sheet && V.sheet.k === "whcard") V.sheet.ai = Object.assign({}, V.sheet.ai, { ins: t.value });
@@ -5259,7 +5315,7 @@ if (document.readyState === "complete") boot1(); else { document.addEventListene
 /* ── exercise.js ── */
 /* Anki2 演習 — 材料(問題集・ばらの問題)・解法の地図・結果・画面いっぱいの演習。データは分野ごとに A2.S.exsub */
 "use strict";
-window.APP_VER_EX = "r6.85";
+window.APP_VER_EX = "r6.86";
 const EXK = [ ["常に", "常に意識", "読んでいるあいだ、ずっと意識すること"], ["もし", "もし〜なら", "何かに出会ったら、こうする"], ["型", "問題の型", "この型の問題が出たら、こう解く"], ["手順", "手順", "この順番で進める"] ];
 let EXV = { fview: "flow", fopen: [], flink: null, fsx: {}, sub: null, tab: "材料", area: null, kind: "常に", mat: null, run: null, mopen: {}, mstep: {}, adding: false };
 /* r5.17 お試し:EXV.trial = { sid, doc(写し), subj?, ent? } のあいだは、その分野の記録を写しに向ける。写しは保存しない */
@@ -7282,7 +7338,7 @@ document.addEventListener("input", e => { const t = e.target; if (!V.sheet) retu
    ・変わった分のファイルがたまったら、どれかの端末が全体のファイル(sync/notes/… など)にまとめ直し、古いものを片づける
    ・記録は1件ずつ見比べて、新しいほうを残す。消した印も伝える。復習の記録は足すだけ */
 "use strict";
-window.APP_VER_SYNC = "r6.85";
+window.APP_VER_SYNC = "r6.86";
 const SYNC = { busy: false, err: "", last: 0, timer: null, note: "", again: false, p: null };
 const STORES_SYNC = ["notetypes", "decks", "subjects", "stages", "notes", "cards", "revlog", "exsub", "memos", "wh", "cfg"];   // 先に入れ物(ノートタイプ・デッキ)、次にノート、それからカードと記録
 const conn = () => A2.S.meta.conn || null;
