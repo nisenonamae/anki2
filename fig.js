@@ -671,6 +671,19 @@
       if (f !== 'exp') { el('circle', { cx: n1(X(1)), cy: n1(Y(0)), r: 4.5, 'class': 'dot key-dot' }, s); T(s, X(1) + 2, Y(0) + 15, '1', 'key-t', 'start'); }
       if (f !== 'log') { el('circle', { cx: n1(X(0)), cy: n1(Y(1)), r: 4.5, 'class': 'dot key-dot' }, s); T(s, X(0) - 8, Y(1), '1', 'key-t', 'end'); }
     }
+    /* base：底の点。log は (a, 1)（log_a a = 1）、exp は (1, a)（a^1 = a）。y = 1（x = 1）の線で、曲線ごとの a を見せる */
+    if (show.indexOf('base') >= 0) {
+      var bl = f === 'both' ? [as[0]] : as;
+      if (f !== 'exp') {
+        L(s, X(0), Y(1), X(Math.max.apply(null, bl)) + 14, Y(1), 'guide'); T(s, X(0) - 8, Y(1), '1', 'key-t', 'end');
+        bl.forEach(function (a) { var c2 = f === 'both' || bl.indexOf(a) === 1; L(s, X(a), Y(1), X(a), Y(0), 'guide'); el('circle', { cx: n1(X(a)), cy: n1(Y(1)), r: 4.5, 'class': c2 && f !== 'both' ? 'dot key-dot' : 'dot' }, s); T(s, X(a), Y(0) + 15, 'a', c2 && f !== 'both' ? 'key-t' : 'k2-t'); });
+      }
+      if (f !== 'log') {
+        var top = Math.max.apply(null, bl.map(function (a) { return Math.pow(a, 1); }));
+        L(s, X(1), Y(0), X(1), Y(Math.min(y1 - 0.2, top + 0.35)), 'guide'); if (f === 'exp') T(s, X(1) + 2, Y(0) + 15, '1', 'key-t', 'start');
+        bl.forEach(function (a, k) { var c2 = f === 'both' || k === 1; L(s, X(0), Y(a), X(1), Y(a), 'guide'); el('circle', { cx: n1(X(1)), cy: n1(Y(a)), r: 4.5, 'class': c2 ? 'dot key-dot' : 'dot' }, s); T(s, X(0) - 8, Y(a), 'a', c2 ? 'key-t' : 'k2-t', 'end'); });
+      }
+    }
     if (show.indexOf('asym') >= 0) {
       if (f === 'log') T(s, X(0) - 6, Y(y0 + 0.45), '漸近線（y 軸）', 'key-t sm', 'end');
       if (f === 'exp') T(s, X(x0 + 0.05), Y(0) + 16, '漸近線（x 軸）', 'key-t sm', 'start');
