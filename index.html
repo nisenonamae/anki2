@@ -428,6 +428,19 @@ pre.mermaid{background:#fff;text-align:center}pre.mermaid svg{max-width:100%;hei
 #rv-box{position:relative}.rvpz{position:absolute;inset:0;z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.6rem;background:var(--paper);border-radius:inherit}
 .rvpz div{font-weight:800;color:var(--sub);font-size:1rem}.rvpz button{font:inherit;font-weight:800;font-size:1.1rem;border:0;border-radius:12px;padding:.6rem 2rem;background:var(--ink);color:var(--paper);cursor:pointer}.rvpz small{color:var(--sub);font-size:.72rem}
 .rvpzb.on{background:var(--ink);color:var(--paper)}
+/* r6.94 ペース */
+button.tb2{font:inherit;color:inherit;cursor:pointer;border-style:dashed;border-color:var(--sub)}
+#rvtime.pcrow{display:flex;align-items:center;gap:.7rem;width:100%;font:inherit;color:inherit;background:transparent;border:0;padding:.05rem .15rem .15rem;cursor:pointer;text-align:left}
+.pcn{font-size:2rem;font-weight:800;line-height:1;font-variant-numeric:tabular-nums;min-width:2.2ch}.pcn.neg{color:var(--shu)}.pcn.ok{color:var(--ok)}.pcn.up{animation:pcup .32s ease-out}@keyframes pcup{40%{transform:scale(1.18)}}
+.pcd{flex:1;height:5px;border-radius:3px;background:var(--rule);overflow:hidden}.pcd i{display:block;height:100%;background:var(--ink)}.pcrow.pz .pcd i{background:var(--sub);opacity:.45}
+.pct{text-align:right;font-variant-numeric:tabular-nums;line-height:1.15;white-space:nowrap}.pct b{font-size:1.05rem}.pct b.neg{color:var(--shu)}.pct small{color:var(--sub);font-size:.88rem;margin-left:.35rem}.pct em{display:block;font-style:normal;font-size:.72rem;color:var(--shu)}
+.pcg{display:grid;grid-template-columns:repeat(3,1fr);gap:.4rem;margin-top:.5rem}.pcg.g5{grid-template-columns:repeat(5,1fr)}.pcg.g4{grid-template-columns:repeat(4,1fr)}
+.pcg button{font:inherit;padding:.55rem .2rem;border:1px solid var(--rule);border-radius:8px;background:var(--white);color:var(--ink);cursor:pointer;text-align:center;line-height:1.25}.pcg button[aria-pressed="true"]{border:2px solid var(--ink);padding:calc(.55rem - 1px) calc(.2rem - 1px);font-weight:700}.pcg small{display:block;color:var(--sub);font-size:.75rem;font-weight:400}
+.pcstp{display:flex;align-items:center;justify-content:center;gap:.6rem;margin-top:.45rem}.pcstp button{font:inherit;width:2.4rem;padding:.3rem 0;border:1px solid var(--rule);border-radius:8px;background:var(--white);color:var(--ink);cursor:pointer}.pcstp b{min-width:3ch;text-align:center;font-size:1.1rem;font-variant-numeric:tabular-nums}
+.pcsum{display:flex;justify-content:space-around;align-items:baseline;gap:.5rem;background:var(--white);border:1px solid var(--rule);border-radius:8px;padding:.55rem .6rem;margin:.7rem 0;font-variant-numeric:tabular-nums}.pcsum b{font-size:1.25rem}.pcsum small{color:var(--sub);font-size:.8rem;margin-left:.25rem}.pcsum .neg{color:var(--shu)}
+.pcbig{width:100%;font:inherit;font-weight:800;font-size:1.05rem;padding:.7rem;border:1px solid var(--ink);border-radius:10px;background:var(--ink);color:var(--paper);cursor:pointer}.pcbig.end{background:transparent;color:var(--shu);border-color:var(--shu);margin-top:.7rem}
+.pcres{background:var(--white);border:1px solid var(--rule);border-radius:10px;padding:.6rem .8rem .3rem;margin-top:.7rem}.pcres .h{display:flex;align-items:baseline;gap:.6rem;font-variant-numeric:tabular-nums}.pcres .h b{font-size:1.6rem}.pcres .h span{color:var(--sub);font-size:.85rem}.pcres svg{display:block;width:100%;height:80px}
+.todaybar.pcbar{display:flex;align-items:center;gap:.7rem;justify-content:flex-start}.pcbar .pcn{font-size:1.4rem;min-width:0}.pcbar .nm{color:var(--sub);font-size:.85rem}.pcbar .pct{margin-left:auto}.pcbar .go{font-weight:800}
 #wh-saved.ok{color:var(--ok);font-weight:700}
 @keyframes whjump{0%{box-shadow:0 0 0 3px var(--wave)}100%{box-shadow:0 0 0 0 transparent}}textarea.jump{animation:whjump 1.2s ease-out}
 .mkedit{display:flex;flex-direction:column;gap:.35rem}.mkline{display:flex;align-items:center;gap:.5rem}.mkline input{flex:1;font:inherit;padding:.35rem .5rem;border:1px solid var(--rule);border-radius:3px}.mkline small{color:var(--sub);font-size:.75rem;white-space:nowrap}
@@ -1780,7 +1793,7 @@ A2.fixFromRecord = async items => { const fix = []; items.forEach(({ c, r }) => 
     fix.push(x); }); if (fix.length) await A2.save("cards", fix); return fix.length; };
 /* 記録が正:カードの状態が復習の記録と食い違っていたら、記録どおりに直す(全部の端末で自動に) */
 A2.healFromRecords = async () => { const au = A2.audit(); if (!au.bad.length) return 0; return await A2.fixFromRecord(au.bad); };
-A2.VER = "r6.93";
+A2.VER = "r6.94";
 window.A2 = A2;
 
 </script>
@@ -1788,7 +1801,7 @@ window.A2 = A2;
 /* ── app.js ── */
 /* Anki2 r1 — 画面。データは core.js の A2.S にある */
 "use strict";
-const APP_VERSION = "r6.93"; window.APP_VER_APP = APP_VERSION;
+const APP_VERSION = "r6.94"; window.APP_VER_APP = APP_VERSION;
 const $ = id => document.getElementById(id), esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const CATS0 = [ { id: "study", name: "学習系" }, { id: "regime", name: "体制系" }, { id: "culture", name: "教養系" } ];
 // r6.66 分類は自由に足す・名前を変える・並べ替える・消せる(cfg "cats" に入れて同期する)
@@ -2528,13 +2541,13 @@ function rvUserPause(on){ const r = V.rv; if (!r || !rvCur()) return; on = on ==
   try { $("rv-frame").contentWindow.postMessage({ a2paused: on }, "*"); } catch (e) {} }
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden" && V.rv && rvCur() && !V.sheet) rvUserPause(true); });
 function rvPause(r, on, src){ if (!r) return; r.pzw = r.pzw || {}; if (on) r.pzw[src || "card"] = 1; else delete r.pzw[src || "card"]; on = Object.keys(r.pzw).length > 0;   // r6.93 止める理由(カード自身・自分で止めた)を分けて持つ。どれか1つでもあれば止まったまま
-  if (on) { if (!r.pz) r.pz = Date.now(); } else if (r.pz) { const dt = Date.now() - r.pz; r.t0 += dt; if (r.cardT0) r.cardT0 += dt; r.pz = null; } const el = $("rvtime"); if (el) el.innerHTML = rvTimeHtml(); }
+  if (on) { if (!r.pz) r.pz = Date.now(); } else if (r.pz) { const dt = Date.now() - r.pz; r.t0 += dt; if (r.cardT0) r.cardT0 += dt; r.pz = null; } const el = $("rvtime"); if (el && !r.pc) rvTimeSet(el); else if (r.pc) rpPaint(); }
 function rvEnsure(){ const r = V.rv; if (!r || r.cur) return; rvPause(r, false); r.px = null; r.pSec = null; r.sug = null; r.gmore = false; r.cwDone = false; r.gsKey = null; r.gsAt = 0; r.bar = null; r.barSent = 0; if (r.cwT) { clearTimeout(r.cwT); r.cwT = null; } const p = rvPick(r, r.force); r.force = false; r.wait = null; if (p.id) { r.cur = p.id; r.curMain = p.main; r.cardT0 = Date.now(); } else if (p.wait) r.wait = p.wait; }
 const rvCur = () => V.rv && V.rv.cur ? A2.S.cards.get(V.rv.cur) : null;
 function rvCounts(r){ const now = Date.now(), today = A2.today(); let n = 0, rv = 0, sg = 0; for (let i = r.mi; i < r.main.length; i++) { const c = A2.S.cards.get(r.main[i]); if (!c || c.susp || buriedNow(c) || r.answered.has(c.id) || ((isLearn(c) || c.st === "段階") && c.dueMs != null)) continue; if (c.st === "新規" && !A2.stageOf(c)) n++; else if (A2.stageOf(c)) sg++; else rv++; }   // 段階なしにした段階の途中のカードは、ふつうの復習として数える(下線と同じ見方)
   const L = rvLearning(r), lNow = L.filter(c => c.dueMs <= now + LEARN_AHEAD()), l = lNow.filter(c => !A2.stageOf(c)).length, lToday = L.filter(c => A2.dayOf(c.dueMs) === today).length; sg += lNow.filter(c => !!A2.stageOf(c)).length; return { n, l, r: rv, s: sg, rest: n + rv + sg + lToday }; }
 function startStudy(prefix, filter, title){ GMS.pace = null; GMS.log = null; GMS.fx = null; const r = { title: title || prefix, prefix, filter, ids: new Set(filter ? [] : A2.deckIds(prefix)), mi: 0, cur: null, back: false, t0: Date.now(), cardT0: Date.now(), done: 0, again: 0, hist: [], answered: new Set() };
-  RWS.safe = null; RWS.anim = false; r.main = buildMain(r); const p = rvPick(r); if (p.done) { toast("今はここに出すカードがない"); render(); return; }
+  RWS.safe = null; RWS.anim = false; r.main = buildMain(r); { const P = rpLoad(); if (P && !P.done && P.prefix === prefix && P.title === r.title && (P.hasF ? PACEf === filter : !filter)) rpAttach(r, P); } const p = rvPick(r); if (p.done) { toast("今はここに出すカードがない"); render(); return; }
   goFull();
   wakeOn(); go({ rv: r }); }
 setInterval(() => { const r = V.rv; if (r && r.wait && Date.now() >= r.wait) { r.wait = null; render(); } else if (r && r.wait) { const el = $("rvwait"); if (el) el.textContent = rvWaitText(r.wait); } }, 2000);
@@ -2542,9 +2555,62 @@ const rvWaitText = t => { const m = Math.max(0, Math.ceil((t - Date.now()) / 600
 let wake = null; async function wakeOn(){ try { wake = await navigator.wakeLock.request("screen"); } catch (e) {} } function wakeOff(){ try { wake && wake.release(); } catch (e) {} wake = null; }
 function rvTimeHtml(){ const r = V.rv; if (!r) return ""; const now = r.pz || Date.now(), el = (now - r.t0) / 1000, k = rvCounts(r), rest = k.rest, avg = r.done ? el / r.done : 0, card = (now - (r.cardT0 || r.t0)) / 1000, slow = r.cur && card > Math.max(10, avg * 1.5);
   const pc = paceOf(r.prefix || ""), guess = k.n * pc.nw + (k.r + (k.rest - k.n - k.r)) * pc.rev, fin = rest ? new Date(now + (r.done >= 3 ? avg * rest : guess) * 1000) : null;
-  return `<div class="tb2"><small>経過</small><b>${mmss(el)}</b></div><div class="tb2"><small>1枚の平均</small><b>${avg ? (Math.round(avg * 10) / 10) + "<i>秒</i>" : "—"}</b></div><div class="tb2${slow ? " slow" : ""}"><small>このカード</small><b>${r.cur ? Math.round(card) + "<i>秒</i>" : "—"}</b></div><div class="tb2"><small>終わる時刻</small><b>${fin ? fin.getHours() + ":" + String(fin.getMinutes()).padStart(2, "0") : "—"}</b></div>`; }
-setInterval(() => { const el = $("rvtime"); if (el && V.rv) el.innerHTML = rvTimeHtml(); }, 1000);
-function rvDone(){ const r = V.rv, sec = Math.round((Date.now() - r.t0) / 1000); return `<div class="result" style="margin-top:1rem"><b>おつかれさま。「${esc(r.title)}」の今の分は終わり</b><div class="note">${r.done}枚・もう一度 ${r.again}・${Math.floor(sec / 60)}分${sec % 60}秒・1枚 ${r.done ? (Math.round(sec / r.done * 10) / 10) : 0}秒</div></div><div class="row"><button class="btn" data-rvend>デッキへ戻る</button>${r.hist.length ? '<button class="btn ghost" data-rvundo>元に戻す</button>' : ""}</div>` + fixEndHtml(r) + rwSum() + gmSum(); }
+  return `<div class="tb2"><small>経過</small><b>${mmss(el)}</b></div><div class="tb2"><small>1枚の平均</small><b>${avg ? (Math.round(avg * 10) / 10) + "<i>秒</i>" : "—"}</b></div><div class="tb2${slow ? " slow" : ""}"><small>このカード</small><b>${r.cur ? Math.round(card) + "<i>秒</i>" : "—"}</b></div><button class="tb2" data-pcset title="ペースを決める(決めた時間で終わらせる)"><small>終わる時刻</small><b>${fin ? fin.getHours() + ":" + String(fin.getMinutes()).padStart(2, "0") : "—"}</b></button>`; }
+/* 中の枠だけ書き換える(枠そのものは残す)。書き換えの瞬間に押しても、押したことが消えないように */
+function rvTimeSet(el){ const t = document.createElement("div"); t.innerHTML = rvTimeHtml(); if (el.children.length !== t.children.length) { el.innerHTML = t.innerHTML; return; } [...t.children].forEach((c, i) => { const o = el.children[i]; if (o.tagName !== c.tagName) { o.replaceWith(c.cloneNode(true)); return; } if (o.innerHTML !== c.innerHTML) o.innerHTML = c.innerHTML; if (o.className !== c.className) o.className = c.className; }); }
+setInterval(() => { const el = $("rvtime"); if (el && V.rv && !V.rv.pc) rvTimeSet(el); }, 1000);
+/* ───── ペース(r6.94) ─────
+   決めた時間で、今日の分(復習だけ・決めた枚数でもよい)を終えるための数字。
+   ・+1 は、カードが今日の分から抜けたとき(次が明日以降・一時停止など)。上の「○ / ○」と同じ数え方で、アプリが数える
+   ・全体 = 抜けた数 + まだ残っている数。その場で数え直すので、途中で今日の分が増えれば、そのぶん数字が下がる
+   ・線 E = ea + g × (全体 − ea)、g = 経過 ÷ 目標の時間。数字 = 抜けた数 − E の切り捨て。最後まで 0 以上なら、時間内に終わっている
+   ・時間は止めていない間だけ進む(止めた・画面を離れた・復習の外にいる間は進まない)。締め切りの時刻はそのぶん後ろへずれる
+   ・目標を変えると、プラスの貯金は残して減る速さだけ変わる。マイナスなら 0 から
+   続きのために、日付・デッキ・経過・抜けた数をこの端末に覚えておく(同期はしない) */
+let PACE, PACEf = null;
+function rpLoad(){ if (PACE === undefined) { try { PACE = JSON.parse(localStorage.getItem("a2pace") || "null"); } catch (e) { PACE = null; } } if (PACE && PACE.day !== A2.today()) rpSet(null); return PACE; }
+function rpSet(p){ PACE = p; try { if (p && !p.hasF) localStorage.setItem("a2pace", JSON.stringify(p)); else localStorage.removeItem("a2pace"); } catch (e) {} }
+const rpAct = r => ((r.pz || Date.now()) - r.t0) / 1000;
+const rpClock = sec => { const d = new Date(Date.now() + sec * 1000); return d.getHours() + ":" + String(d.getMinutes()).padStart(2, "0"); };
+const rpMin = sec => { const n = sec < 0, a = Math.abs(sec); return (n ? "-" : "") + (a < 60 ? Math.round(a) + "秒" : Math.round(a / 60) + "分"); };
+const rpSign = v => (v > 0 ? "+" : "") + v;
+function rpAttach(r, P){ r.pc = P; r.pcW0 = P.w || 0; r.pcAct0 = rpAct(r); r.pcD0 = (P.d || 0) - rvFinished(r); r.pcC = null; r.pcLastD = null; if (P.what === "rev") rvDropNew(r); }
+function rvDropNew(r){ r.main = r.main.slice(0, r.mi).concat(r.main.slice(r.mi).filter(id => { const c = A2.S.cards.get(id); return !(c && c.st === "新規") || id === r.cur; })); }
+function rpCnt(r){ const fin = rvFinished(r), now = Date.now(); let c = r.pcC; if (!c || c.fin !== fin || now - c.at > 1000) c = r.pcC = { fin, rest: rvCounts(r).rest, at: now }; return c; }
+function rpState(r){ const P = r.pc; if (P.done) return { P, W: P.done.w, D: P.done.d, tot: P.done.d, e: P.done.d, v: P.done.v, left: P.te - P.done.w, rest: 0, done: true };
+  const W = r.pcW0 + rpAct(r) - r.pcAct0, c = rpCnt(r), D = r.pcD0 + c.fin, tot = P.what === "n" ? Math.min(P.n, D + c.rest) : D + c.rest;
+  const g = Math.max(0, Math.min(1, (W - P.ta) / Math.max(1, P.te - P.ta))), e = P.ea + g * (tot - P.ea), v = D - Math.floor(e + 1e-9);
+  return { P, W, D, tot, e, v, left: P.te - W, rest: tot - D }; }
+function rpLate(s){ const L = s.P.clr || []; if (s.done || s.left <= 0 || L.length < 3 || s.rest <= 0) return ""; const a = L[0], b = L[L.length - 1]; if (b[1] <= a[1]) return ""; const fin = s.W + (b[0] - a[0]) / (b[1] - a[1]) * s.rest; return fin - s.P.te > 30 ? "見込 " + rpClock(fin - s.W) : ""; }
+function rpInner(r){ const s = rpState(r);
+  if (s.done) { const d = s.P.te - s.W; return `<span class="pcn ok">✓</span><span class="pct"><b>${d >= 0 ? "−" : "+"}${mmss(Math.abs(d))}</b><small>${s.D}枚 ${mmss(s.W)}</small></span><span class="pcd" style="opacity:0"></span>`; }
+  const late = r.pz ? "" : rpLate(s);
+  return `<span class="pcn${s.v < 0 ? " neg" : ""}">${rpSign(s.v)}</span><span class="pcd"><i style="width:${r.pz ? 100 : ((1 - (s.e - Math.floor(s.e + 1e-9))) * 100).toFixed(1)}%"></i></span><span class="pct"><b${s.left < 0 ? ' class="neg"' : ""}>${rpMin(s.left)}</b><small>→${rpClock(s.left)}</small>${late ? `<em>${late}</em>` : ""}</span>`; }
+function rpPaint(quiet){ const r = V.rv; if (!r || !r.pc) return; const el = $("rvtime"); const P = r.pc, s = rpState(r);
+  if (!s.done) { if (r.pcLastD != null && s.D > r.pcLastD) { (P.clr = P.clr || []).push([s.W, s.D]); if (P.clr.length > 7) P.clr.shift(); } 
+    const h = P.hist || (P.hist = [[0, 0]]), last = h[h.length - 1]; if (last[1] !== s.v || s.W - last[0] >= 30) { h.push([Math.round(s.W), s.v]); if (h.length > 400) h.splice(1, 1); }
+    P.w = s.W; P.d = s.D; P.v = s.v;
+    if (s.rest <= 0 && s.tot > 0) { P.done = { w: s.W, d: s.D, v: s.v }; h.push([Math.round(s.W), s.v]); rpSet(P); if (P.what === "n") { const d = P.te - s.W; toast(`${s.D}枚 終わり。${d >= 0 ? mmss(d) + " 早い" : mmss(-d) + " こえた"}`); if (!quiet) render(); return; } }
+    if (!r.pcSaved || Date.now() - r.pcSaved > 5000) { r.pcSaved = Date.now(); rpSet(P); } }
+  const up = r.pcLastD != null && s.D > r.pcLastD; r.pcLastD = s.D;
+  if (!el || !el.classList.contains("pcrow")) return; el.classList.toggle("pz", !!r.pz); el.innerHTML = rpInner(r); if (up) { const n = el.querySelector(".pcn"); if (n) n.classList.add("up"); } }
+setInterval(() => { try { rpPaint(); } catch (e) {} }, 250);
+function rpSpark(P){ const H = (P.hist || [[0, 0]]).concat(P.done ? [[P.done.w, P.done.v]] : []), maxT = Math.max(P.te, H[H.length - 1][0], 1), mx = Math.max(3, ...H.map(h => Math.abs(h[1]))), X = t => 6 + t / maxT * 288, Y = v => 40 - v / mx * 30, lv = H[H.length - 1][1];
+  return `<svg viewBox="0 0 300 80" aria-hidden="true"><line x1="6" x2="294" y1="40" y2="40" stroke="var(--rule)" stroke-dasharray="3 3"/><line x1="${X(P.te)}" x2="${X(P.te)}" y1="6" y2="72" stroke="var(--ink)"/><polyline fill="none" stroke="${lv < 0 ? "var(--shu)" : "var(--ok)"}" stroke-width="2" stroke-linejoin="round" points="${H.map(h => X(h[0]).toFixed(1) + "," + Y(h[1]).toFixed(1)).join(" ")}"/></svg>`; }
+function rpResult(P){ if (!P || !P.done) return ""; const d = P.te - P.done.w; return `<div class="pcres"><div class="h"><b style="color:${d >= 0 ? "var(--ok)" : "var(--shu)"}">${d >= 0 ? "−" : "+"}${mmss(Math.abs(d))}</b><span>${mmss(P.done.w)} / ${mmss(P.te)}</span></div>${rpSpark(P)}</div>`; }
+function rpBar(){ const P = rpLoad(); if (!P || P.done || V.rv) return ""; const left = P.te - (P.w || 0);
+  return `<button class="todaybar pcbar" data-pcgo title="ペースの続き"><b class="pcn${(P.v || 0) < 0 ? " neg" : ""}">${rpSign(P.v || 0)}</b><span class="nm">${esc(String(P.title || "").split("::").pop())}</span><span class="pct"><b${left < 0 ? ' class="neg"' : ""}>${rpMin(left)}</b><small>→${rpClock(left)}</small></span><b class="go">›</b></button>`; }
+function rpSetHtml(sh){ const r = V.rv; if (!r) return ""; const k = rvCounts(r), all = k.rest, rev = Math.max(0, k.rest - k.n), n = sh.what === "n" ? sh.n : sh.what === "rev" ? rev : all, per = n ? sh.mins * 60 / n : 0;
+  return `<h3>ペース</h3><div class="pcg"><button data-pcw="all" aria-pressed="${sh.what === "all"}">ぜんぶ<small>${all}</small></button><button data-pcw="rev" aria-pressed="${sh.what === "rev"}">復習<small>${rev}</small></button><button data-pcw="n" aria-pressed="${sh.what === "n"}">枚数<small>${sh.n}</small></button></div>
+    ${sh.what === "n" ? `<div class="pcstp"><button data-pcn="-5" aria-label="5枚へらす">−</button><b>${sh.n}</b><button data-pcn="5" aria-label="5枚ふやす">＋</button></div>` : ""}
+    <div class="pcg g5">${[15, 30, 45, 60, 90].map(m => `<button data-pcm="${m}" aria-pressed="${sh.mins === m}">${m}分</button>`).join("")}</div>
+    <div class="pcstp"><button data-pcm2="-5" aria-label="5分へらす">−</button><b>${sh.mins}分</b><button data-pcm2="5" aria-label="5分ふやす">＋</button></div>
+    <div class="pcsum"><div><small style="margin:0 .25rem 0 0">1枚</small><b>${per ? Math.round(per) : "—"}</b><small>秒</small></div><div><b>${sh.mins}分</b><small>→${rpClock(sh.mins * 60)}</small></div></div>
+    <button class="pcbig" data-pcstart${n ? "" : " disabled"}>はじめる</button>`; }
+function rpChgHtml(){ const r = V.rv; if (!r || !r.pc) return ""; const s = rpState(r);
+  return `<h3>目標を変える</h3><div class="pcsum"><b class="${s.v < 0 ? "neg" : ""}">${rpSign(s.v)}</b><div><b class="${s.left < 0 ? "neg" : ""}">${rpMin(s.left)}</b><small>→${rpClock(s.left)}</small></div><div><b>${Math.max(0, s.rest)}</b><small>枚</small></div></div>
+    <div class="pcg g4">${[-10, -5, 5, 10].map(m => `<button data-pcr="${m}">${m < 0 ? "−" : "＋"}${Math.abs(m)}分</button>`).join("")}</div><button class="pcbig end" data-pcend>やめる</button>`; }
+function rvDone(){ if (V.rv && V.rv.pc && !V.rv.pc.done) { try { rpPaint(true); } catch (e) {} } const r = V.rv, sec = Math.round((Date.now() - r.t0) / 1000); return `<div class="result" style="margin-top:1rem"><b>おつかれさま。「${esc(r.title)}」の今の分は終わり</b><div class="note">${r.done}枚・もう一度 ${r.again}・${Math.floor(sec / 60)}分${sec % 60}秒・1枚 ${r.done ? (Math.round(sec / r.done * 10) / 10) : 0}秒</div></div>${r.pc ? rpResult(r.pc) : ""}<div class="row"><button class="btn" data-rvend>デッキへ戻る</button>${r.hist.length ? '<button class="btn ghost" data-rvundo>元に戻す</button>' : ""}</div>` + fixEndHtml(r) + rwSum() + gmSum(); }
 function fixEndHtml(r){ const all = fixOpen(); if (!all.length) return ""; const now = all.filter(m => m.t >= r.t0).length;
   return `<div class="fxend"><div><b>⚑ 直す箱 ${all.length}枚</b><small>${now ? "この復習で入れた " + now + "枚。" : ""}覚えているうちに直すと早い</small></div><button class="btn sm" data-fxbox>今直す</button></div>`; }
 /* 終えたカード:この復習で答えたカードのうち、今日はもう出てこないもの(次が明日以降・一時停止など)。「もう一度」や学習中は、まだ残り */
@@ -3081,7 +3147,7 @@ function rvTop(){ const r = V.rv, k = rvCounts(r), fin = rvFinished(r), total = 
   return `<div class="rvstick${rww && RWS.glow ? " g-" + RWS.glow : ""}"><div class="rvtop"><button class="back" data-rvend>‹ やめる</button><b>${esc(r.title.split("::").pop())}</b><button class="rvmemo rvask" data-rvask title="このカードを AI に解説してもらう(頼む文をコピーして、いつものチャットへ)">解説</button><button class="rvmemo rvpzb${r.upz ? " on" : ""}" data-rvpz title="一時停止(P キー)">${r.upz ? "再開" : "止める"}</button>${window.innerWidth >= 900 ? `<button class="rvmemo${MEMO.on ? " on" : ""}" data-memotog title="学習メモ(思い出している途中を書きとめる)">メモ</button>` : ""}<span class="cnt">${(() => { const c = rvCur(), kind = !c ? "" : c.st === "新規" ? "n" : (isLearn(c) && c.dueMs != null) ? "l" : "r";   // 今のカードの種類に下線(本家と同じ)
       const sk = c && A2.stageOf(c) ? "s" : kind;
       return `<span class="n${sk === "n" ? " cur" : ""}">${k.n}</span> + <span class="l${sk === "l" ? " cur" : ""}">${k.l}</span> + <span class="r${sk === "r" ? " cur" : ""}">${k.r}</span>${k.s || sk === "s" ? ` + <span class="s${sk === "s" ? " cur" : ""}" title="段階を踏んでいるカード">${k.s}</span>` : ""}`; })()}</span></div>
-    <div class="seekrow${rwk ? " t" + rwTier(rww.stk) : ""}"><div class="seek"><i style="width:${pct}%"></i><b${rwk ? ` class="stk${pop ? " pop" : ""}"` : ""} style="left:${pct}%">${rwk && rww.stk ? rww.stk : ""}</b></div><span class="seekn"><b>${fin}</b> / ${total}</span><button class="rwd" data-rvrwd${r.back || r.hist.length ? "" : " disabled"} aria-label="巻き戻し(長押し)" title="長押しで巻き戻し:${r.back ? "このカードの表へ" : "ひとつ前のカードの表へ"}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5a7 7 0 1 1-6.6 4.7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M4.2 4.6v5.2h5.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>${rww ? rwLine(rwo, rww) : ""}${gmOn() ? gmPanel() : ""}<div class="rvbig" id="rvtime">${rvTimeHtml()}</div></div>`; }
+    <div class="seekrow${rwk ? " t" + rwTier(rww.stk) : ""}"><div class="seek"><i style="width:${pct}%"></i><b${rwk ? ` class="stk${pop ? " pop" : ""}"` : ""} style="left:${pct}%">${rwk && rww.stk ? rww.stk : ""}</b></div><span class="seekn"><b>${fin}</b> / ${total}</span><button class="rwd" data-rvrwd${r.back || r.hist.length ? "" : " disabled"} aria-label="巻き戻し(長押し)" title="長押しで巻き戻し:${r.back ? "このカードの表へ" : "ひとつ前のカードの表へ"}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5a7 7 0 1 1-6.6 4.7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M4.2 4.6v5.2h5.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>${rww ? rwLine(rwo, rww) : ""}${gmOn() ? gmPanel() : ""}${r.pc ? `<button class="pcrow${r.pz ? " pz" : ""}" id="rvtime" data-pcchg title="目標を変える">${rpInner(r)}</button>` : `<div class="rvbig" id="rvtime">${rvTimeHtml()}</div>`}</div>`; }
 /* r6.82 ワンボタンで解説を頼む:今見えているカードの中身(計算ドリルなら出ている問題も)と欄をまとめた頼む文をコピーし、
    決めてあればいつものチャットを開く(新しいチャットは開かない。決まりを知らないので) */
 const plainOf = h => String(h || "").replace(/<style[\s\S]*?<\/style>|<script[\s\S]*?<\/script>/gi, "").replace(/<br\s*\/?>|<hr[^>]*>|<\/(p|div|li|tr|h\d)>/gi, "\n").replace(/<[^>]*>/g, "").replace(/&nbsp;/g, " ").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&").replace(/[ \t]+/g, " ").replace(/\n\s*\n+/g, "\n").trim();
@@ -3928,7 +3994,7 @@ function voiceDo(cmd){ const r = V.rv; if (!r || !rvCur()) { render(); return; }
   if (cmd === "show") { if (!r.back && btnOf(rvCur()).show !== "hide") { r.back = true; se("flip"); render(); } return; }
   const k = +cmd.slice(1); if (!r.back) r.back = true; answer(k); }
 function voiceCmd(t){ const m = voiceMatch(t); if (m) voiceDo(m); else render(); }
-function endStudy(){ rwFlash("", ""); voiceStop(true); wakeOff(); rvFrameEl = null; try { document.fullscreenElement && document.exitFullscreen(); } catch (e) {} go({ rv: null }); }
+function endStudy(){ { const r = V.rv; if (r && r.pc) { try { rpPaint(); } catch (e) {} if (r.pc.done) rpSet(null); else rpSet(r.pc); } } rwFlash("", ""); voiceStop(true); wakeOff(); rvFrameEl = null; try { document.fullscreenElement && document.exitFullscreen(); } catch (e) {} go({ rv: null }); }
 
 /* ───── ブラウザ ───── */
 function cardFront(c){ return String(A2.cardHtml(c, false)).replace(/<style[\s\S]*?<\/style>|<script[\s\S]*?<\/script>/gi, "").replace(/<[^>]*>/g, " ").replace(/\[sound:[^\]]+\]/g, "🔊").replace(/\s+/g, " ").trim().slice(0, 50); }
@@ -4509,6 +4575,7 @@ function cstageSheet(sh){ const c = A2.S.cards.get(sh.id); if (!c) return ""; co
     <h2>段階の記録<small>${recs.length}件</small></h2>${recs.map(r => `<div class="note">${new Date(r.t).toLocaleDateString("ja-JP", { month: "numeric", day: "numeric" })}:${r.kind === 5 ? esc((r.x.type || "") + " " + (r.x.stage + 1) + "段目 → " + (resL[r.x.res] || r.x.res) + (r.x.to === "FSRS" ? "(FSRSへ)" : "")) : r.x.stage === "reset" ? "FSRSを0から始めた" : r.x.stage === "back" ? "段階に戻した(" + (r.x.to + 1) + "段目)" : ""}</div>`).join("") || '<div class="note">まだない。</div>'}
     <div class="row" style="margin-top:.6rem"><button class="linkx" data-more="stages">段階の型を見る・直す</button></div>`; }
 function sheetHtml(){ const sh = V.sheet; if (!sh) return "";
+  if (sh.k === "pcset") return rpSetHtml(sh); if (sh.k === "pcchg") return rpChgHtml();
   if (sh.k === "cats") { const L = catsList(); return `<h3>分類</h3>${L.map((c, i) => { const n = catSubs(c.id); return `<div class="catrow"><input data-catn="${c.id}" value="${esc(c.name)}" aria-label="分類の名前"><button class="btn ghost" data-catmv="${c.id}|-1" ${i ? "" : "disabled"} aria-label="上へ">↑</button><button class="btn ghost" data-catmv="${c.id}|1" ${i < L.length - 1 ? "" : "disabled"} aria-label="下へ">↓</button><span class="n">分野${n}</span><button class="btn ghost" data-catdel="${c.id}" ${n || L.length < 2 ? "disabled" : ""} aria-label="消す" title="${n ? "中の分野をほかの分類に移すと消せる" : ""}">×</button></div>`; }).join("")}
     <div class="catrow" style="margin-top:.8rem"><input id="cat-new" placeholder="新しい分類の名前"><button class="btn" data-catadd>足す</button></div>
     <p class="note">分野をほかの分類に移すときは、分野の⚙から。中に分野がある分類は消せない。</p>`; }
@@ -4537,7 +4604,7 @@ function sheetHtml(){ const sh = V.sheet; if (!sh) return "";
     return `<h3>デッキを作る</h3><div class="f"><label>分野</label><select id="nd-s">${subs.map(x => `<option value="${x.id}"${x.id === sid ? " selected" : ""}>${esc(x.name)}</option>`).join("")}</select></div><div class="f"><label>どのデッキの中に作るか</label><select id="nd-p"><option value="">(分野のすぐ下)</option>${[...new Set(parents)].sort((() => { const L = A2.dordOf(s.id); return L ? A2.dordRel(L) : (a, b) => a.localeCompare(b, "ja"); })()).map(p => `<option value="${esc(p)}">${esc(p.replace(/::/g, " › "))}</option>`).join("")}</select></div><div class="f"><label>デッキの名前</label><input id="nd-n" style="width:100%;padding:.4rem .5rem;border:1px solid var(--rule);border-radius:3px"></div><button class="btn" data-ndsave>作る</button>`; }
   if (sh.k === "custom") return `<h3>カスタム学習</h3><p class="note" style="margin-top:0">検索の書き方で集めたカードを、今だけ回す。</p><div class="mlist">${[["is:due prop:lapses>2", "忘れやすいカード"], ["flag:1", "赤い旗のカード"], ["rated:1", "今日復習したカード"], ["tag:leech", "何度も忘れたカード(leech)"]].map(([q, t]) => `<button data-custgo="${esc(q)}"><b>${t}</b><small>${esc(q)}</small></button>`).join("")}</div><div class="f" style="margin-top:.5rem"><label>自分で書く</label><input id="cust-q" placeholder="例:deck:英語* is:due" style="width:100%;padding:.4rem .5rem;border:1px solid var(--rule);border-radius:3px"></div><button class="btn sm" data-custgo="">このカードで回す</button>`;
   if (sh.k === "rvmore") { const c = A2.S.cards.get(sh.id), n = A2.S.notes.get(c.nid); return `<h3>このカード</h3><div class="delrow"><button class="bigedit" data-rvedit><i>✎</i>カードを編集<small>直すと、見た目がすぐ変わる</small></button><button class="bigdel" data-rvdel title="ノートごと消す(新規ならすぐ。PC では Delete キー)"><i>🗑</i>消す<small>ノートごと</small></button></div><div class="flgrid">${["なし", "赤", "橙", "緑", "青", "桃", "水", "紫"].map((t, i) => `<button data-setflag="${i}" aria-pressed="${(c.flag || 0) === i}"><span class="fl" style="background:${FL[i] || "transparent"}"></span>${t}</button>`).join("")}</div>
-      <div class="bigacts"><button data-rvask><i>?</i>AIに解説してもらう</button><button data-aichat><i>↗</i>${whAiChat() ? "開くチャットを変える" : "開くチャットを決める"}</button><button data-rvmark><i>★</i>${n.tags.includes("marked") ? "印を外す" : "印を付ける"}</button><button data-rvbury><i>⏭</i>明日へ延期</button><button data-rvsusp><i>⏸</i>一時停止</button><button data-rvwh><i>📦</i>倉庫に戻す</button><button data-rvinfo><i>ⓘ</i>カードの情報</button><button data-rvbrowse><i>🔎</i>ブラウザで見る</button><button data-rvstg><i>▤</i>段階</button><button data-rvreplay><i>🔊</i>音をもう一度</button><button data-rvfs><i>⛶</i>${document.fullscreenElement ? "全画面をやめる" : "全画面にする"}</button><button data-wbtoggle><i>✐</i>${WB.on ? "ホワイトボードを閉じる" : "ホワイトボード"}</button><button data-rvmemo><i>📝</i>このデッキのメモ${rvCur() && memoOpenN(rvCur().deck) ? "(" + memoOpenN(rvCur().deck) + ")" : ""}</button><button data-rvrec><i>●</i>録音(自分の声)</button><button data-voice><i>🎤</i>声で操作 ${VOICE.on ? "入" : "切"}</button></div>`; }
+      <div class="bigacts"><button data-rvask><i>?</i>AIに解説してもらう</button><button data-aichat><i>↗</i>${whAiChat() ? "開くチャットを変える" : "開くチャットを決める"}</button><button data-rvmark><i>★</i>${n.tags.includes("marked") ? "印を外す" : "印を付ける"}</button><button data-rvbury><i>⏭</i>明日へ延期</button><button data-rvsusp><i>⏸</i>一時停止</button><button data-pcset><i>⏱</i>ペース</button><button data-rvwh><i>📦</i>倉庫に戻す</button><button data-rvinfo><i>ⓘ</i>カードの情報</button><button data-rvbrowse><i>🔎</i>ブラウザで見る</button><button data-rvstg><i>▤</i>段階</button><button data-rvreplay><i>🔊</i>音をもう一度</button><button data-rvfs><i>⛶</i>${document.fullscreenElement ? "全画面をやめる" : "全画面にする"}</button><button data-wbtoggle><i>✐</i>${WB.on ? "ホワイトボードを閉じる" : "ホワイトボード"}</button><button data-rvmemo><i>📝</i>このデッキのメモ${rvCur() && memoOpenN(rvCur().deck) ? "(" + memoOpenN(rvCur().deck) + ")" : ""}</button><button data-rvrec><i>●</i>録音(自分の声)</button><button data-voice><i>🎤</i>声で操作 ${VOICE.on ? "入" : "切"}</button></div>`; }
   if (sh.k === "flag") return `<h3>旗</h3><div class="flgrid">${["なし", "赤", "橙", "緑", "青", "桃", "水", "紫"].map((t, i) => `<button data-setflag="${i}"><span class="fl" style="background:${FL[i] || "transparent"}"></span>${t}</button>`).join("")}</div>`;
   if (sh.k === "info") { const c = A2.S.cards.get(sh.id), n = A2.S.notes.get(c.nid), today = A2.today(), revs = [...A2.S.revlog.values()].filter(r => r.cid === c.id).sort((a, b) => b.t - a.t);
     setTimeout(() => mediaDiag(c.id), 0);
@@ -4657,7 +4724,7 @@ function renderInner(){
   if (V.rv) { rvFrameEl = null; $("app").innerHTML = `<div class="rvfull" id="rv-wrap">${body}</div>`; mountReview(); }
   else if (exFull) $("app").innerHTML = body;
   else $("app").innerHTML = `<header class="head"><h1>Anki2</h1><small>${APP_VERSION}・${title}${window.syncBadge ? syncBadge() : ""}<button class="hdbtn" data-memoopen title="学習メモだけの窓を開く(左右に並べて使う)">学習メモ</button><button class="hdbtn" data-moreopen>その他</button></small></header>${body}`;
-  $("bot").innerHTML = V.rv || exFull ? "" : todayBar() + [["anki", "復習"], ["ex", "演習"], ["br", "ブラウザ"], ["make", "作る"], ["st", "統計"]].map(([k, t]) => `<button data-bot="${k}" aria-selected="${V.mode === k}">${t}</button>`).join("");
+  $("bot").innerHTML = V.rv || exFull ? "" : (rpBar() || todayBar()) + [["anki", "復習"], ["ex", "演習"], ["br", "ブラウザ"], ["make", "作る"], ["st", "統計"]].map(([k, t]) => `<button data-bot="${k}" aria-selected="${V.mode === k}">${t}</button>`).join("");
   afterRender(y); if (sk) scrollBack(sk); if (typeof hwMountAll === "function") hwMountAll(); }
 const ntsKindSeg = sh => `<div class="kseg" style="margin:.1rem 0 .6rem"><button data-ntskind="card" aria-pressed="${sh.kind !== "ex"}">カード</button><button data-ntskind="ex" aria-pressed="${sh.kind === "ex"}">問題</button></div>`;
 const sheetKey = () => V.sheet.k + "|" + (V.sheet.id || "") + "|" + (V.sheet.back ? 1 : 0) + "|" + (V.sheet.ti || 0) + (V.sheet.side || "") + "|" + (V.sheet.pv == null ? "" : V.sheet.pv);
@@ -4872,6 +4939,15 @@ async function doRestore(file){ try { const d = JSON.parse(await file.text()); i
 /* ───── 押したとき ───── */
 document.addEventListener("click", async e => { if (e.target.closest(".lka")) return; const x = e.target.closest("[data-x]"); if (x) { if (V.sheet && V.sheet.k === "trim") trimClose(); if (V.sheet && V.sheet.k === "whcard") await whFlush(); V.sheet = null; render(); return; } const b = e.target.closest("button"); if (!b || b.disabled) return; const d = b.dataset; if (d.fxai) { await fxAiStart(d.fxai); return; }
   if (b.hasAttribute("data-rvpz")) { rvUserPause(); return; }
+  if (b.hasAttribute("data-pcset")) { const r = V.rv; if (!r) return; if (r.pc) { V.sheet = r.pc.done ? null : { k: "pcchg" }; if (r.pc.done) { r.pc = null; rpSet(null); } render(); return; } let m = 30; try { m = +localStorage.getItem("a2pacem") || 30; } catch (e) {} const k = rvCounts(r); V.sheet = { k: "pcset", what: "all", n: Math.max(5, Math.min(20, k.rest)), mins: m }; render(); return; }
+  if (b.hasAttribute("data-pcchg")) { const r = V.rv; if (!r || !r.pc) return; if (r.pc.done) { r.pc = null; rpSet(null); render(); return; } if (r.upz) { rvUserPause(false); return; } V.sheet = { k: "pcchg" }; render(); return; }
+  if (V.sheet && V.sheet.k === "pcset" && (d.pcw || d.pcn || d.pcm || d.pcm2)) { const sh = V.sheet; if (d.pcw) sh.what = d.pcw; if (d.pcn) sh.n = Math.max(1, Math.min(999, sh.n + +d.pcn)); if (d.pcm) sh.mins = +d.pcm; if (d.pcm2) sh.mins = Math.max(5, Math.min(300, sh.mins + +d.pcm2)); render(); return; }
+  if (b.hasAttribute("data-pcstart")) { const r = V.rv, sh = V.sheet; if (!r || !sh) return; try { localStorage.setItem("a2pacem", String(sh.mins)); } catch (e) {}
+    const P = { day: A2.today(), prefix: r.prefix || "", title: r.title, hasF: !!r.filter, what: sh.what, n: sh.n, ta: 0, te: sh.mins * 60, ea: 0, w: 0, d: 0, v: 0, hist: [[0, 0]], clr: [[0, 0]], done: null };
+    PACEf = r.filter || null; rpAttach(r, P); rpSet(P); V.sheet = null; render(); return; }
+  if (d.pcr) { const r = V.rv; if (!r || !r.pc) return; const s = rpState(r), P = r.pc; P.ea = Math.min(s.e, s.D); P.ta = s.W; P.te = Math.max(s.W + 60, P.te + +d.pcr * 60); P.clr = [[s.W, s.D]]; rpSet(P); render(); return; }
+  if (b.hasAttribute("data-pcend")) { const r = V.rv; if (r) r.pc = null; rpSet(null); V.sheet = null; render(); return; }
+  if (b.hasAttribute("data-pcgo")) { const P = rpLoad(); if (!P) return; if (P.hasF && !PACEf) { rpSet(null); toast("このペースは続けられない(絞り込みの復習だった)"); render(); return; } startStudy(P.prefix, P.hasF ? PACEf : undefined, P.title); return; }
   if (V.rv && V.rv.upz && b.closest("#rv-ctl")) { rvUserPause(false); return; }   // 止めている間は、下のどのボタンもまず再開
   if (b.hasAttribute("data-whdup")) { V.whf = V.whf || {}; V.whf.dup = V.whf.dup === b.dataset.whdup ? "" : b.dataset.whdup; V.whbsel = {}; render(); return; }
   if (d.th) { const T = V.th, sh = V.sheet && V.sheet.k === "think" ? V.sheet : null;
@@ -5375,7 +5451,7 @@ if (document.readyState === "complete") boot1(); else { document.addEventListene
 /* ── exercise.js ── */
 /* Anki2 演習 — 材料(問題集・ばらの問題)・解法の地図・結果・画面いっぱいの演習。データは分野ごとに A2.S.exsub */
 "use strict";
-window.APP_VER_EX = "r6.93";
+window.APP_VER_EX = "r6.94";
 const EXK = [ ["常に", "常に意識", "読んでいるあいだ、ずっと意識すること"], ["もし", "もし〜なら", "何かに出会ったら、こうする"], ["型", "問題の型", "この型の問題が出たら、こう解く"], ["手順", "手順", "この順番で進める"] ];
 let EXV = { fview: "flow", fopen: [], flink: null, fsx: {}, sub: null, tab: "材料", area: null, kind: "常に", mat: null, run: null, mopen: {}, mstep: {}, adding: false };
 /* r5.17 お試し:EXV.trial = { sid, doc(写し), subj?, ent? } のあいだは、その分野の記録を写しに向ける。写しは保存しない */
@@ -7398,7 +7474,7 @@ document.addEventListener("input", e => { const t = e.target; if (!V.sheet) retu
    ・変わった分のファイルがたまったら、どれかの端末が全体のファイル(sync/notes/… など)にまとめ直し、古いものを片づける
    ・記録は1件ずつ見比べて、新しいほうを残す。消した印も伝える。復習の記録は足すだけ */
 "use strict";
-window.APP_VER_SYNC = "r6.93";
+window.APP_VER_SYNC = "r6.94";
 const SYNC = { busy: false, err: "", last: 0, timer: null, note: "", again: false, p: null };
 const STORES_SYNC = ["notetypes", "decks", "subjects", "stages", "notes", "cards", "revlog", "exsub", "memos", "wh", "cfg"];   // 先に入れ物(ノートタイプ・デッキ)、次にノート、それからカードと記録
 const conn = () => A2.S.meta.conn || null;
