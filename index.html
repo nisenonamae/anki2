@@ -1777,7 +1777,7 @@ A2.fixFromRecord = async items => { const fix = []; items.forEach(({ c, r }) => 
     fix.push(x); }); if (fix.length) await A2.save("cards", fix); return fix.length; };
 /* 記録が正:カードの状態が復習の記録と食い違っていたら、記録どおりに直す(全部の端末で自動に) */
 A2.healFromRecords = async () => { const au = A2.audit(); if (!au.bad.length) return 0; return await A2.fixFromRecord(au.bad); };
-A2.VER = "r6.91";
+A2.VER = "r6.92";
 window.A2 = A2;
 
 </script>
@@ -1785,7 +1785,7 @@ window.A2 = A2;
 /* ── app.js ── */
 /* Anki2 r1 — 画面。データは core.js の A2.S にある */
 "use strict";
-const APP_VERSION = "r6.91"; window.APP_VER_APP = APP_VERSION;
+const APP_VERSION = "r6.92"; window.APP_VER_APP = APP_VERSION;
 const $ = id => document.getElementById(id), esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const CATS0 = [ { id: "study", name: "学習系" }, { id: "regime", name: "体制系" }, { id: "culture", name: "教養系" } ];
 // r6.66 分類は自由に足す・名前を変える・並べ替える・消せる(cfg "cats" に入れて同期する)
@@ -3654,7 +3654,7 @@ async function whShow(frame, w, ord, back, f){ if (!frame) return; const nt = A2
   if (frame.contentWindow && frame.contentWindow.a2show) go(); else frame.addEventListener("load", go, { once: true }); }
 const whSearchText = w => { const nt = A2.S.notetypes.get(w.nt), d = A2.S.decks.get(w.deck); return A2.norm(Object.values(w.f || {}).map(whText).join(" ") + " " + (w.tags || []).join(" ") + " " + (nt ? nt.name : "") + " " + (d ? d.name : "")); };
 function whBrowser(){ const f = V.whf || (V.whf = {}), q = A2.norm(String(V.whq || "").trim());
-  const all = [...A2.S.wh.values()], decks = [...new Set(all.map(w => w.deck))].map(id => A2.S.decks.get(id)).filter(Boolean), nts = [...new Set(all.map(w => w.nt))].map(id => A2.S.notetypes.get(id)).filter(Boolean);
+  const gone = whGone(), all = [...A2.S.wh.values()].filter(w => !gone.has(w.id)), decks = [...new Set(all.map(w => w.deck))].map(id => A2.S.decks.get(id)).filter(Boolean), nts = [...new Set(all.map(w => w.nt))].map(id => A2.S.notetypes.get(id)).filter(Boolean);
   let xs = all.filter(w => (!f.deck || w.deck === f.deck) && (!f.nt || w.nt === f.nt) && mkPass(w, f.mk) && (!f.dup || (f.dup === "exact" ? (whDupOld(w) || {}).exact : whDupOld(w))) && (!q || q.split(/\s+/).every(k => whSearchText(w).includes(k))));
   const key = { old: w => w.t, new: w => -w.t, front: w => whFront(w), deck: (() => { const rk = new Map(A2.deckSort([...A2.S.decks.values()]).map((d, i) => [d.id, i])); return w => rk.has(w.deck) ? rk.get(w.deck) * 1e15 + w.t : 1e18; })() }[V.whsort || "old"];
   xs.sort((a, b) => { const x = key(a), y = key(b); return x < y ? -1 : x > y ? 1 : 0; }); V.whlist = xs.map(w => w.id);
@@ -3686,18 +3686,24 @@ function whCardSheet(sh){ const w = A2.S.wh.get(sh.id); if (!w) return '<h3>倉�
       <div class="row" style="gap:.5rem;flex-wrap:wrap"><button class="btn sm" data-whone="pull">取り出す</button><button class="linkx" data-whone="del" style="color:var(--shu)">倉庫から消す</button></div></div></div>`; }
 /* ───── 倉庫:デッキごとの、まだカードにしていないノートの置き場。取り出すと、そのデッキの新規カードになる ───── */
 const whText = v => String(v == null ? "" : v).replace(/<[^>]*>/g, "").replace(/\s+/g, " ").trim();
-const whOf = deckId => [...A2.S.wh.values()].filter(w => w.deck === deckId).sort((a, b) => a.t - b.t);
+/* r6.92 取り出した倉庫のノートの印:端末ごとの cfg「whgone:端末」(全部の端末で同期)。同期の行き違いで倉庫に戻ってきても、
+   どこかの端末で取り出し済みなら出さず、見つけしだい倉庫から消す(取り出したノートが二重にできる・消したカードがまた出てくるのを防ぐ) */
+const whGone = () => { const g = new Set(); A2.S.cfg.forEach((x, id) => { if (String(id).startsWith("whgone:") && x && x.v) Object.keys(x.v).forEach(k => g.add(k)); }); return g; };
+async function whGoneAdd(ids){ if (!ids.length) return; const id = "whgone:" + devId(), cur = (A2.S.cfg.get(id) || {}).v || {}, now = Date.now(), v = {};
+  Object.entries(cur).forEach(([k, t]) => { if (now - t < 60 * 864e5) v[k] = t; }); ids.forEach(k => v[k] = now); await A2.save("cfg", [{ id, v }]); }
+async function whPurgeGone(){ const g = whGone(); if (!g.size) return 0; const xs = [...A2.S.wh.values()].filter(w => g.has(w.id)); if (!xs.length) return 0; await A2.remove("wh", xs.map(w => w.id), { why: "ほかの端末でもう取り出していた" }); return xs.length; }
+const whOf = deckId => { const g = whGone(); return [...A2.S.wh.values()].filter(w => w.deck === deckId && !g.has(w.id)).sort((a, b) => a.t - b.t); };
 function whDup(nt, f){ const ks = A2.dupKeys(nt); return [...A2.S.wh.values()].some(w => w.nt === nt.id && ks.every(k => whText(w.f[k]) === whText(f[k]))); }
 async function whPut(ntId, deckId, f, tags, sgo, i){ const now = Date.now(); await A2.save("wh", [Object.assign({ id: "W" + now.toString(36) + (i || 0) + Math.random().toString(36).slice(2, 5), deck: deckId, nt: ntId, f: Object.assign({}, f), tags: tags || [], t: now + (i || 0) }, sgo ? { sgo } : {})]); }
 // r6.89 取り出すとき、欄がぜんぶ同じノートがもうあれば(新規でも)作らずに倉庫から消すだけにする。
 //   端末どうしの同期の行き違いで、取り出し済みのノートが倉庫に戻ってくることがあり(12/17)、そのまま取り出すと同じカードが二重にできていた
 // r6.91 取り出す前に同期して、ほかの端末で取り出し済み・戻したものを先に受け取る(同期の行き違いで二重にならないように)
 async function whSyncFirst(){ if (!window.syncNow || !A2.S.meta.conn) return; const t = document.createElement("div"); t.className = "toast"; t.textContent = "同期してから取り出す…"; document.body.appendChild(t);
-  try { await syncNow(); if (SYNC.again || SYNC.busy) await syncNow(); } catch (e) {} t.remove(); }
+  try { await syncNow(); if (SYNC.again || SYNC.busy) await syncNow(); } catch (e) {} await whPurgeGone(); t.remove(); }
 async function whPull(items, deckId){ let n = 0; const have = new Set(); A2.S.notes.forEach(x => { const t = A2.S.notetypes.get(x.nt); if (t) have.add(fullKeyOf(t, x.f)); }); whPull.skipped = 0;
-  for (const w of items) { const t = A2.S.notetypes.get(w.nt), fk = t ? fullKeyOf(t, w.f) : null; if (fk && have.has(fk)) { whPull.skipped++; continue; }
+  const gone = whGone(); for (const w of items) { const t = A2.S.notetypes.get(w.nt), fk = t ? fullKeyOf(t, w.f) : null; if ((fk && have.has(fk)) || gone.has(w.id)) { whPull.skipped++; continue; }
     const k = await addNoteNow(w.nt, deckId || w.deck, w.f, w.tags, w.sgo); if (k) { n += k; if (fk) have.add(fk); } }
-  await A2.remove("wh", items.map(w => w.id), { why: "倉庫から取り出した" }); return n; }
+  await A2.remove("wh", items.map(w => w.id), { why: "倉庫から取り出した" }); await whGoneAdd(items.map(w => w.id)); return n; }
 // 倉庫に戻す(r6.58):選んだカードのノートを倉庫に入れ直し、そのノートのカード(兄弟も)を消す。取り出すと、新規カードとして作り直される
 function whBackInfo(cardIds){ const notes = new Map(); for (const id of cardIds) { const c = A2.S.cards.get(id); if (c && !notes.has(c.nid)) notes.set(c.nid, c); }
   const all = [...A2.S.cards.values()], cs = all.filter(c => notes.has(c.nid)); return { notes, cs, rev: cs.filter(c => c.st !== "新規").length }; }
@@ -5350,7 +5356,7 @@ if (document.readyState === "complete") boot1(); else { document.addEventListene
 /* ── exercise.js ── */
 /* Anki2 演習 — 材料(問題集・ばらの問題)・解法の地図・結果・画面いっぱいの演習。データは分野ごとに A2.S.exsub */
 "use strict";
-window.APP_VER_EX = "r6.91";
+window.APP_VER_EX = "r6.92";
 const EXK = [ ["常に", "常に意識", "読んでいるあいだ、ずっと意識すること"], ["もし", "もし〜なら", "何かに出会ったら、こうする"], ["型", "問題の型", "この型の問題が出たら、こう解く"], ["手順", "手順", "この順番で進める"] ];
 let EXV = { fview: "flow", fopen: [], flink: null, fsx: {}, sub: null, tab: "材料", area: null, kind: "常に", mat: null, run: null, mopen: {}, mstep: {}, adding: false };
 /* r5.17 お試し:EXV.trial = { sid, doc(写し), subj?, ent? } のあいだは、その分野の記録を写しに向ける。写しは保存しない */
@@ -6438,7 +6444,7 @@ function exPeek(){ const P = EXV.peek, doc = exDoc(P.sid), m = exMat(doc, P.mid)
 function exPeekOpen(sid, mid, qid, back){ EXV.peek = { sid, mid, qid, back }; EXV.peekAn = null; EXV.sub = sid; V.sheet = null; V.mode = "ex"; render(); const el = document.querySelector(".xpeek"); if (el) el.scrollTop = 0; }
 function exPeekBack(){ const bk = (EXV.peek || {}).back; EXV.peek = null; EXV.peekAn = null; if (bk) { V.mode = bk.mode; EXV.sub = bk.sub; EXV.mat = bk.mat; EXV.tab = bk.tab || EXV.tab; V.sheet = bk.sheet || null; } render(); if (bk && bk.y != null) window.scrollTo(0, bk.y); }
 /* ブラウザ:カード|演習 */
-const bkTabs = () => `<div class="kseg bkind">${[["card", "暗記"], ["wh", "倉庫" + (A2.S.wh.size ? "(" + A2.S.wh.size + ")" : "")], ["ex", "問題"]].map(([k, l]) => `<button data-bkind="${k}" aria-pressed="${(V.bkind || "card") === k}">${l}</button>`).join("")}</div>`;
+const bkTabs = () => `<div class="kseg bkind">${[["card", "暗記"], ["wh", "倉庫" + ((n => n ? "(" + n + ")" : "")([...A2.S.wh.keys()].filter((g => id => !g.has(id))(whGone())).length))], ["ex", "問題"]].map(([k, l]) => `<button data-bkind="${k}" aria-pressed="${(V.bkind || "card") === k}">${l}</button>`).join("")}</div>`;
 function exBrowser(){ const f = V.bx || (V.bx = {}), rows = [], subs = [...A2.S.subjects.values()].filter(s => A2.S.exsub.get(s.id)).sort((a, b) => a.name.localeCompare(b.name, "ja")), ql = (f.q || "").trim().toLowerCase();
   subs.forEach(s => { if (f.sub && f.sub !== s.id) return; const doc = A2.S.exsub.get(s.id); exAllMats(doc).forEach(m => { if (f.mat && f.mat !== s.id + "|" + m.id) return; m.items.forEach(q => { const e = exEntOf(m, q), ty = exTypesOf(m, q);
     if (f.ent && (f.ent === "-" ? !!e : !e || e.id !== f.ent)) return; if (f.st && pcInfo(doc, m, q).st !== f.st) return; if (f.s && (f.s === "-" ? !!q.s : q.s !== f.s)) return;
@@ -6453,7 +6459,7 @@ function exBrowser(){ const f = V.bx || (V.bx = {}), rows = [], subs = [...A2.S.
     <div class="btable">${shown.map(({ s, doc, m, q, e, ty }) => { const N = exQNext(doc, m, q); const key = s.id + "|" + m.id + "|" + q.id; return `<div class="xbrow${(V.bxsel || {})[key] ? " on" : ""}"><input type="checkbox" data-bxsel="${key}"${(V.bxsel || {})[key] ? " checked" : ""} aria-label="選ぶ"><button class="xbr-b" data-xpeekopen="${key}"><span class="gb big g-${q.s || ""}">${q.s || "・"}</span><div class="xbr-m"><b>${esc((m.id === "loose" ? "ばら · " : m.name + " · ") + q.n)}</b><div class="meta">${esc(s.name)} · ${esc(e ? e.name : "ノートタイプなし")} · ${esc(exPartsTxt(m, q))}${" · " + pcInfo(doc, m, q).t}${exHasText(q) ? "" : " · 番号だけ"}</div><div class="xbr-t">${""}</div></div><span class="chev">›</span></button></div>`; }).join("") || '<p class="note" style="padding:.8rem">見つからない。</p>'}</div>
     ${rows.length > shown.length ? `<button class="madd" data-bxmore>あと ${rows.length - shown.length} 問を出す</button>` : ""}`; }
 document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("button"); if (!b || b.disabled) return; const d = b.dataset;
-  if (d.bkind) { V.bkind = d.bkind; render(); window.scrollTo(0, 0); return; }
+  if (d.bkind) { V.bkind = d.bkind; render(); window.scrollTo(0, 0); if (d.bkind === "wh") whPurgeGone().then(n => { if (n) render(); }); return; }
   if (b.hasAttribute("data-bxclear")) { V.bx = {}; V.bxmax = 0; render(); return; }
   if (b.hasAttribute("data-bxall")) { V.bxsel = {}; (V.bxlist || []).forEach(k => V.bxsel[k] = true); render(); return; }
   if (b.hasAttribute("data-bxnone")) { V.bxsel = {}; render(); return; }
@@ -7373,7 +7379,7 @@ document.addEventListener("input", e => { const t = e.target; if (!V.sheet) retu
    ・変わった分のファイルがたまったら、どれかの端末が全体のファイル(sync/notes/… など)にまとめ直し、古いものを片づける
    ・記録は1件ずつ見比べて、新しいほうを残す。消した印も伝える。復習の記録は足すだけ */
 "use strict";
-window.APP_VER_SYNC = "r6.91";
+window.APP_VER_SYNC = "r6.92";
 const SYNC = { busy: false, err: "", last: 0, timer: null, note: "", again: false, p: null };
 const STORES_SYNC = ["notetypes", "decks", "subjects", "stages", "notes", "cards", "revlog", "exsub", "memos", "wh", "cfg"];   // 先に入れ物(ノートタイプ・デッキ)、次にノート、それからカードと記録
 const conn = () => A2.S.meta.conn || null;
@@ -7536,7 +7542,7 @@ async function syncOnce(){ const c = conn(); SYNC.busy = true; SYNC.err = ""; if
     SYNC.last = Date.now(); await A2.setMeta("lastSync", SYNC.last); SYNC.note = "";
   } catch (e) { try { if (typeof logErr === "function") { const L = (A2.S.meta.errors || []).concat({ t: Date.now(), m: "同期:" + (e.status ? e.status + " " : "") + (e.message || e), v: window.APP_VER_SYNC }).slice(-30); A2.S.meta.errors = L; A2.put("meta", [{ k: "errors", v: L }]); } } catch (x) {}
     SYNC.err = e.status === 401 ? "トークンが違うか、期限が切れている" : e.status === 403 ? "GitHub に止められた(しばらく待つと戻る。トークンの権限も確かめる)" : (e.message || String(e)); SYNC.note = ""; console.error(e); }
-  SYNC.busy = false; paintSync(); if (changed && !V.rv && !(typeof EXV !== "undefined" && EXV.run) && !V.sheet) render(); if (A2.pendingCount() && !SYNC.err) schedule(); return changed; }
+  SYNC.busy = false; try { if (changed && whGone().size) await whPurgeGone(); } catch (e) {} paintSync(); if (changed && !V.rv && !(typeof EXV !== "undefined" && EXV.run) && !V.sheet) render(); if (A2.pendingCount() && !SYNC.err) schedule(); return changed; }
 A2.fetchMedia = async name => { const c = conn(); if (!c || !c.token) return null; try { const r = await gh(c, "/contents/" + enc(base(c) + "/media/" + name) + "?ref=" + encodeURIComponent(c.branch || "main"), { headers: {} }); if (!r.ok) return null;
     const r2 = await fetch("https://api.github.com/repos/" + encodeURIComponent(c.owner) + "/" + encodeURIComponent(c.repo) + "/contents/" + enc(base(c) + "/media/" + name) + "?ref=" + encodeURIComponent(c.branch || "main"), { headers: { Authorization: "Bearer " + c.token, Accept: "application/vnd.github.raw+json" }, cache: "no-store" }); return r2.ok ? await r2.blob() : null; } catch (e) { return null; } };
 function schedule(){ if (!conn()) return; clearTimeout(SYNC.timer); SYNC.timer = setTimeout(() => syncNow(), 15000); }
