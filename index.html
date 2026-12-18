@@ -438,6 +438,7 @@ button.tb2{font:inherit;color:inherit;cursor:pointer;border-style:dashed;border-
 .pcg button{font:inherit;padding:.55rem .2rem;border:1px solid var(--rule);border-radius:8px;background:var(--white);color:var(--ink);cursor:pointer;text-align:center;line-height:1.25}.pcg button[aria-pressed="true"]{border:2px solid var(--ink);padding:calc(.55rem - 1px) calc(.2rem - 1px);font-weight:700}.pcg small{display:block;color:var(--sub);font-size:.75rem;font-weight:400}
 .pcstp{display:flex;align-items:center;justify-content:center;gap:.6rem;margin-top:.45rem}.pcstp button{font:inherit;width:2.4rem;padding:.3rem 0;border:1px solid var(--rule);border-radius:8px;background:var(--white);color:var(--ink);cursor:pointer}.pcstp b{min-width:3ch;text-align:center;font-size:1.1rem;font-variant-numeric:tabular-nums}
 .pcsum{display:flex;justify-content:space-around;align-items:baseline;gap:.5rem;background:var(--white);border:1px solid var(--rule);border-radius:8px;padding:.55rem .6rem;margin:.7rem 0;font-variant-numeric:tabular-nums}.pcsum b{font-size:1.25rem}.pcsum small{color:var(--sub);font-size:.8rem;margin-left:.25rem}.pcsum .neg{color:var(--wave)}
+.pcsum.pcby{padding:.3rem;gap:.3rem}.pcby button{flex:1;font:inherit;color:var(--ink);background:transparent;border:1px solid transparent;border-radius:7px;padding:.3rem .2rem;cursor:pointer;font-variant-numeric:tabular-nums}.pcby button[aria-pressed="true"]{border:2px solid var(--ink);padding:calc(.3rem - 1px) calc(.2rem - 1px)}
 .pcbig{width:100%;font:inherit;font-weight:800;font-size:1.05rem;padding:.7rem;border:1px solid var(--ink);border-radius:10px;background:var(--ink);color:var(--paper);cursor:pointer}.pcbig.end{background:transparent;color:var(--shu);border-color:var(--shu);margin-top:.7rem}
 .pcres{background:var(--white);border:1px solid var(--rule);border-radius:10px;padding:.6rem .8rem .3rem;margin-top:.7rem}.pcres .h{display:flex;align-items:baseline;gap:.6rem;font-variant-numeric:tabular-nums}.pcres .h b{font-size:1.6rem}.pcres .h span{color:var(--sub);font-size:.85rem}.pcres svg{display:block;width:100%;height:80px}
 .todaybar.pcbar{display:flex;align-items:center;gap:.7rem;justify-content:flex-start}.pcbar .pcn{font-size:1.4rem;min-width:0}.pcbar .nm{color:var(--sub);font-size:.85rem}.pcbar .pct{margin-left:auto}.pcbar .go{font-weight:800}
@@ -1793,7 +1794,7 @@ A2.fixFromRecord = async items => { const fix = []; items.forEach(({ c, r }) => 
     fix.push(x); }); if (fix.length) await A2.save("cards", fix); return fix.length; };
 /* 記録が正:カードの状態が復習の記録と食い違っていたら、記録どおりに直す(全部の端末で自動に) */
 A2.healFromRecords = async () => { const au = A2.audit(); if (!au.bad.length) return 0; return await A2.fixFromRecord(au.bad); };
-A2.VER = "r6.96";
+A2.VER = "r6.97";
 window.A2 = A2;
 
 </script>
@@ -1801,7 +1802,7 @@ window.A2 = A2;
 /* ── app.js ── */
 /* Anki2 r1 — 画面。データは core.js の A2.S にある */
 "use strict";
-const APP_VERSION = "r6.96"; window.APP_VER_APP = APP_VERSION;
+const APP_VERSION = "r6.97"; window.APP_VER_APP = APP_VERSION;
 const $ = id => document.getElementById(id), esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const CATS0 = [ { id: "study", name: "学習系" }, { id: "regime", name: "体制系" }, { id: "culture", name: "教養系" } ];
 // r6.66 分類は自由に足す・名前を変える・並べ替える・消せる(cfg "cats" に入れて同期する)
@@ -2568,10 +2569,16 @@ setInterval(() => { const el = $("rvtime"); if (el && V.rv && !V.rv.pc) rvTimeSe
    ・線 E = ea + g × (全体 − ea)、g = 経過 ÷ 目標の時間。数字 = 抜けた数 − E の切り捨て。最後まで 0 以上なら、時間内に終わっている
    ・時間は止めていない間だけ進む(止めた・画面を離れた・復習の外にいる間は進まない)。締め切りの時刻はそのぶん後ろへずれる
    ・目標を変えると、プラスの貯金は残して減る速さだけ変わる。マイナスなら 0 から
-   続きのために、日付・デッキ・経過・抜けた数をこの端末に覚えておく(同期はしない) */
+   続きのために、日付・デッキ・経過・抜けた数を覚えておく(r6.97 から同期もする) */
 let PACE, PACEf = null;
-function rpLoad(){ if (PACE === undefined) { try { PACE = JSON.parse(localStorage.getItem("a2pace") || "null"); } catch (e) { PACE = null; } } if (PACE && PACE.day !== A2.today()) rpSet(null); return PACE; }
-function rpSet(p){ PACE = p; try { if (p && !p.hasF) localStorage.setItem("a2pace", JSON.stringify(p)); else localStorage.removeItem("a2pace"); } catch (e) {} }
+/* r6.97 ペースはほかの端末にも同期する(設定 cfg の "pace")。この端末の控え(localStorage)と比べて、新しいほうを使う。
+   同期に書くのは、始めた・目標を変えた・1枚抜けた・止め方を変えた・復習を出た・終わった・やめたとき。絞り込みの復習のペースは、この端末だけ */
+function rpLoad(){ const r = V.rv; if (r && r.pc) return r.pc; if (PACE && PACE.hasF && !PACE.done && PACE.day === A2.today()) return PACE;
+  let loc = null; try { loc = JSON.parse(localStorage.getItem("a2pace") || "null"); } catch (e) {}
+  const cr = A2.S.cfg && A2.S.cfg.get("pace"), cv = cr && cr.v; let p = loc; if (cv && (cv.at || 0) > ((loc && loc.at) || 0)) p = cv.off ? null : JSON.parse(JSON.stringify(cv));
+  if (p && (p.day !== A2.today() || p.off)) p = null; PACE = p; return p; }
+function rpSet(p, sync){ const at = Date.now(); if (p) p.at = at; PACE = p; try { if (p && !p.hasF) localStorage.setItem("a2pace", JSON.stringify(p)); else localStorage.removeItem("a2pace"); } catch (e) {}
+  if (sync && !(p && p.hasF)) { const v = p ? Object.assign({}, p, { hist: (p.hist || []).slice(-150), clr: (p.clr || []).slice(-7) }) : { at, off: 1 }; try { A2.save("cfg", [{ id: "pace", v }]).catch(() => {}); } catch (e) {} } }
 const rpAct = r => ((r.pz || Date.now()) - r.t0) / 1000;
 const rpClock = sec => { const d = new Date(Date.now() + sec * 1000); return d.getHours() + ":" + String(d.getMinutes()).padStart(2, "0"); };
 const rpHm = m => m >= 60 ? Math.floor(m / 60) + "時間" + (m % 60 ? (m % 60) + "分" : "") : m + "分";
@@ -2599,9 +2606,9 @@ function rpPaint(quiet){ const r = V.rv; if (!r || !r.pc) return; const el = $("
   if (!s.done) { if (r.pcLastD != null && s.D > r.pcLastD) { (P.clr = P.clr || []).push([s.W, s.D]); if (P.clr.length > 7) P.clr.shift(); } 
     const h = P.hist || (P.hist = [[0, 0]]), last = h[h.length - 1]; if (last[1] !== s.v || s.W - last[0] >= 30) { h.push([Math.round(s.W), s.v]); if (h.length > 400) h.splice(1, 1); }
     P.w = s.W; P.d = s.D; P.v = s.v; P.tot = s.tot;
-    if (s.rest <= 0 && s.tot > 0) { P.done = { w: s.W, d: s.D, v: s.v }; h.push([Math.round(s.W), s.v]); rpSet(P); if (P.what === "n") { const d = P.te - s.W; toast(`${s.D}枚 終わり。${d >= 0 ? mmss(d) + " 早い" : mmss(-d) + " こえた"}`); if (!quiet) render(); return; } }
+    if (s.rest <= 0 && s.tot > 0) { P.done = { w: s.W, d: s.D, v: s.v }; h.push([Math.round(s.W), s.v]); rpSet(P, true); if (P.what === "n") { const d = P.te - s.W; toast(`${s.D}枚 終わり。${d >= 0 ? mmss(d) + " 早い" : mmss(-d) + " こえた"}`); if (!quiet) render(); return; } }
     if (!r.pcSaved || Date.now() - r.pcSaved > 5000) { r.pcSaved = Date.now(); rpSet(P); } }
-  const up = r.pcLastD != null && s.D > r.pcLastD; r.pcLastD = s.D;
+  const up = r.pcLastD != null && s.D > r.pcLastD; r.pcLastD = s.D; if (up && !s.done) { r.pcSaved = Date.now(); rpSet(P, true); }
   if (!el || !el.classList.contains("pcrow")) return; el.classList.toggle("pz", !!(r.pz && !P.wall)); el.innerHTML = rpInner(r); if (up) { const n = el.querySelector(".pcn"); if (n) n.classList.add("up"); } }
 setInterval(() => { try { rpPaint(); } catch (e) {} }, 250);
 function rpSpark(P){ const H = (P.hist || [[0, 0]]).concat(P.done ? [[P.done.w, P.done.v]] : []), maxT = Math.max(P.te, H[H.length - 1][0], 1), mx = Math.max(3, ...H.map(h => Math.abs(h[1]))), X = t => 6 + t / maxT * 288, Y = v => 40 - v / mx * 30, lv = H[H.length - 1][1];
@@ -2609,14 +2616,18 @@ function rpSpark(P){ const H = (P.hist || [[0, 0]]).concat(P.done ? [[P.done.w, 
 function rpResult(P){ if (!P || !P.done) return ""; const d = P.te - P.done.w; return `<div class="pcres"><div class="h"><b style="color:${d >= 0 ? "var(--shu)" : "var(--wave)"}">${d >= 0 ? "−" : "+"}${mmss(Math.abs(d))}</b><span>${mmss(P.done.w)} / ${mmss(P.te)}</span></div>${rpSpark(P)}</div>`; }
 function rpBar(){ const P = rpLoad(); if (!P || P.done || V.rv) return ""; const left = P.te - (P.wall ? rpWall(P) : (P.w || 0));
   return `<button class="todaybar pcbar" data-pcgo title="ペースの続き"><b class="pcn" style="color:${rpCol(P.v || 0, P.tot)}">${rpSign(P.v || 0)}</b><span class="nm">${esc(String(P.title || "").split("::").pop())}</span><span class="pct"><b${left < 0 ? ' class="neg"' : ""}>${rpMin(left)}</b><small>→${rpClock(left)}</small></span><b class="go">›</b></button>`; }
-function rpSetHtml(sh){ const r = V.rv; if (!r) return ""; const k = rvCounts(r), all = k.rest, rev = Math.max(0, k.rest - k.n), n = sh.what === "n" ? sh.n : sh.what === "rev" ? rev : all, per = n ? sh.mins * 60 / n : 0;
+/* r6.97 目標は「時間で決める」か「1枚の秒数で決める」。秒数で決めると、時間 = 秒数 × 枚数(始めたときの枚数で決まる) */
+function rpSecs(sh, n){ return sh.by === "per" ? sh.per * n : sh.mins * 60; }
+function rpSetHtml(sh){ const r = V.rv; if (!r) return ""; const k = rvCounts(r), all = k.rest, rev = Math.max(0, k.rest - k.n), n = sh.what === "n" ? sh.n : sh.what === "rev" ? rev : all, secs = rpSecs(sh, n), per = sh.by === "per" ? sh.per : n ? secs / n : 0, byPer = sh.by === "per";
   return `<h3>ペース</h3><div class="pcg"><button data-pcw="all" aria-pressed="${sh.what === "all"}">ぜんぶ<small>${all}</small></button><button data-pcw="rev" aria-pressed="${sh.what === "rev"}">復習<small>${rev}</small></button><button data-pcw="n" aria-pressed="${sh.what === "n"}">枚数<small>${sh.n}</small></button></div>
     ${sh.what === "n" ? `<div class="pcstp"><button data-pcn="-5" aria-label="5枚へらす">−</button><b>${sh.n}</b><button data-pcn="5" aria-label="5枚ふやす">＋</button></div>` : ""}
-    <div class="pcsum"><div><small style="margin:0 .25rem 0 0">1枚</small><b>${per ? Math.round(per) : "—"}</b><small>秒</small></div><div><b>${rpHm(sh.mins)}</b><small>→${rpClock(sh.mins * 60)}</small></div></div>
-    <div class="pcg g4" style="margin-top:0">${[5, 15, 30, 60].map(m => `<button data-pcm2="${m}">＋${m === 60 ? "1時間" : m + "分"}</button>`).join("")}</div>
-    <div class="pcg">${[-5, -15].map(m => `<button data-pcm2="${m}">−${-m}分</button>`).join("")}<button data-pcm2="0">0分</button></div>
+    <div class="pcsum pcby"><button data-pcby="per" aria-pressed="${byPer}"><small style="margin:0 .25rem 0 0">1枚</small><b>${per ? Math.round(per) : "—"}</b><small>秒</small></button><button data-pcby="time" aria-pressed="${!byPer}"><b>${secs ? rpMin(secs) : "0分"}</b><small>→${rpClock(secs)}</small></button></div>
+    ${byPer ? `<div class="pcg g4" style="margin-top:0">${[1, 5, 10, 30].map(m => `<button data-pcs="${m}">＋${m}秒</button>`).join("")}</div>
+    <div class="pcg">${[-1, -5].map(m => `<button data-pcs="${m}">−${-m}秒</button>`).join("")}<button data-pcs="0">0秒</button></div>`
+    : `<div class="pcg g4" style="margin-top:0">${[5, 15, 30, 60].map(m => `<button data-pcm2="${m}">＋${m === 60 ? "1時間" : m + "分"}</button>`).join("")}</div>
+    <div class="pcg">${[-5, -15].map(m => `<button data-pcm2="${m}">−${-m}分</button>`).join("")}<button data-pcm2="0">0分</button></div>`}
     ${rpModeBtns(sh.wall)}
-    <button class="pcbig" data-pcstart${n && sh.mins ? "" : " disabled"} style="margin-top:.7rem">はじめる</button>`; }
+    <button class="pcbig" data-pcstart${n && secs ? "" : " disabled"} style="margin-top:.7rem">はじめる</button>`; }
 const rpModeBtns = wall => `<div class="pcg g2"><button data-pcwall="" aria-pressed="${!wall}">止めたら待つ<small>締め切りがずれる</small></button><button data-pcwall="1" aria-pressed="${!!wall}">止めても進む<small>締め切りは動かない</small></button></div>`;
 function rpChgHtml(){ const r = V.rv; if (!r || !r.pc) return ""; const s = rpState(r);
   return `<h3>目標を変える</h3><div class="pcsum"><b style="color:${rpCol(s.v, s.tot)}">${rpSign(s.v)}</b><div><b class="${s.left < 0 ? "neg" : ""}">${rpMin(s.left)}</b><small>→${rpClock(s.left)}</small></div><div><b>${Math.max(0, s.rest)}</b><small>枚</small></div></div>
@@ -4005,7 +4016,7 @@ function voiceDo(cmd){ const r = V.rv; if (!r || !rvCur()) { render(); return; }
   if (cmd === "show") { if (!r.back && btnOf(rvCur()).show !== "hide") { r.back = true; se("flip"); render(); } return; }
   const k = +cmd.slice(1); if (!r.back) r.back = true; answer(k); }
 function voiceCmd(t){ const m = voiceMatch(t); if (m) voiceDo(m); else render(); }
-function endStudy(){ { const r = V.rv; if (r && r.pc) { try { rpPaint(); } catch (e) {} if (r.pc.done) rpSet(null); else rpSet(r.pc); } } rwFlash("", ""); voiceStop(true); wakeOff(); rvFrameEl = null; try { document.fullscreenElement && document.exitFullscreen(); } catch (e) {} go({ rv: null }); }
+function endStudy(){ { const r = V.rv; if (r && r.pc) { try { rpPaint(); } catch (e) {} if (r.pc.done) rpSet(null, true); else rpSet(r.pc, true); } } rwFlash("", ""); voiceStop(true); wakeOff(); rvFrameEl = null; try { document.fullscreenElement && document.exitFullscreen(); } catch (e) {} go({ rv: null }); }
 
 /* ───── ブラウザ ───── */
 function cardFront(c){ return String(A2.cardHtml(c, false)).replace(/<style[\s\S]*?<\/style>|<script[\s\S]*?<\/script>/gi, "").replace(/<[^>]*>/g, " ").replace(/\[sound:[^\]]+\]/g, "🔊").replace(/\s+/g, " ").trim().slice(0, 50); }
@@ -4950,15 +4961,15 @@ async function doRestore(file){ try { const d = JSON.parse(await file.text()); i
 /* ───── 押したとき ───── */
 document.addEventListener("click", async e => { if (e.target.closest(".lka")) return; const x = e.target.closest("[data-x]"); if (x) { if (V.sheet && V.sheet.k === "trim") trimClose(); if (V.sheet && V.sheet.k === "whcard") await whFlush(); V.sheet = null; render(); return; } const b = e.target.closest("button"); if (!b || b.disabled) return; const d = b.dataset; if (d.fxai) { await fxAiStart(d.fxai); return; }
   if (b.hasAttribute("data-rvpz")) { rvUserPause(); return; }
-  if (b.hasAttribute("data-pcset")) { const r = V.rv; if (!r) return; if (r.pc) { V.sheet = r.pc.done ? null : { k: "pcchg" }; if (r.pc.done) { r.pc = null; rpSet(null); } render(); return; } let m = 30, wall = false; try { m = +localStorage.getItem("a2pacem") || 30; wall = !!localStorage.getItem("a2pacewall"); } catch (e) {} const k = rvCounts(r); V.sheet = { k: "pcset", what: "all", n: Math.max(5, Math.min(20, k.rest)), mins: m, wall }; render(); return; }
-  if (b.hasAttribute("data-pcchg")) { const r = V.rv; if (!r || !r.pc) return; if (r.pc.done) { r.pc = null; rpSet(null); render(); return; } if (r.upz) { rvUserPause(false); return; } V.sheet = { k: "pcchg" }; render(); return; }
-  if (V.sheet && V.sheet.k === "pcset" && (d.pcw || d.pcn || d.pcm2 != null || d.pcwall != null)) { const sh = V.sheet; if (d.pcw) sh.what = d.pcw; if (d.pcn) sh.n = Math.max(1, Math.min(9999, sh.n + +d.pcn)); if (d.pcm2 != null) sh.mins = +d.pcm2 === 0 ? 0 : Math.max(0, sh.mins + +d.pcm2); if (d.pcwall != null) sh.wall = !!d.pcwall; render(); return; }
-  if (V.sheet && V.sheet.k === "pcchg" && d.pcwall != null) { const r = V.rv; if (r && r.pc) { rpMode(r, !!d.pcwall); rpSet(r.pc); } render(); return; }
-  if (b.hasAttribute("data-pcstart")) { const r = V.rv, sh = V.sheet; if (!r || !sh) return; if (!sh.mins) return; try { localStorage.setItem("a2pacem", String(sh.mins)); localStorage.setItem("a2pacewall", sh.wall ? "1" : ""); } catch (e) {}
-    const P = { wall: !!sh.wall, t0w: Date.now(), day: A2.today(), prefix: r.prefix || "", title: r.title, hasF: !!r.filter, what: sh.what, n: sh.n, ta: 0, te: sh.mins * 60, ea: 0, w: 0, d: 0, v: 0, hist: [[0, 0]], clr: [[0, 0]], done: null };
-    PACEf = r.filter || null; rpAttach(r, P); rpSet(P); V.sheet = null; render(); return; }
-  if (d.pcr) { const r = V.rv; if (!r || !r.pc) return; const s = rpState(r), P = r.pc; P.ea = Math.min(s.e, s.D); P.ta = s.W; P.te = Math.max(s.W + 60, P.te + +d.pcr * 60); P.clr = [[s.W, s.D]]; rpSet(P); render(); return; }
-  if (b.hasAttribute("data-pcend")) { const r = V.rv; if (r) r.pc = null; rpSet(null); V.sheet = null; render(); return; }
+  if (b.hasAttribute("data-pcset")) { const r = V.rv; if (!r) return; if (r.pc) { V.sheet = r.pc.done ? null : { k: "pcchg" }; if (r.pc.done) { r.pc = null; rpSet(null, true); } render(); return; } let m = 30, wall = false, per = 30, by = "time"; try { m = +localStorage.getItem("a2pacem") || 30; wall = !!localStorage.getItem("a2pacewall"); per = +localStorage.getItem("a2paceper") || 30; by = localStorage.getItem("a2paceby") === "per" ? "per" : "time"; } catch (e) {} const k = rvCounts(r); V.sheet = { k: "pcset", what: "all", n: Math.max(5, Math.min(20, k.rest)), mins: m, wall, per, by }; render(); return; }
+  if (b.hasAttribute("data-pcchg")) { const r = V.rv; if (!r || !r.pc) return; if (r.pc.done) { r.pc = null; rpSet(null, true); render(); return; } if (r.upz) { rvUserPause(false); return; } V.sheet = { k: "pcchg" }; render(); return; }
+  if (V.sheet && V.sheet.k === "pcset" && (d.pcw || d.pcn || d.pcm2 != null || d.pcwall != null || d.pcby || d.pcs != null)) { const sh = V.sheet; if (d.pcby) sh.by = d.pcby; if (d.pcs != null) sh.per = +d.pcs === 0 ? 0 : Math.max(0, sh.per + +d.pcs); if (d.pcw) sh.what = d.pcw; if (d.pcn) sh.n = Math.max(1, Math.min(9999, sh.n + +d.pcn)); if (d.pcm2 != null) sh.mins = +d.pcm2 === 0 ? 0 : Math.max(0, sh.mins + +d.pcm2); if (d.pcwall != null) sh.wall = !!d.pcwall; render(); return; }
+  if (V.sheet && V.sheet.k === "pcchg" && d.pcwall != null) { const r = V.rv; if (r && r.pc) { rpMode(r, !!d.pcwall); rpSet(r.pc, true); } render(); return; }
+  if (b.hasAttribute("data-pcstart")) { const r = V.rv, sh = V.sheet; if (!r || !sh) return; const k0 = rvCounts(r), n0 = sh.what === "n" ? sh.n : sh.what === "rev" ? Math.max(0, k0.rest - k0.n) : k0.rest, secs = Math.round(rpSecs(sh, n0)); if (!secs) return; try { localStorage.setItem("a2pacem", String(sh.mins)); localStorage.setItem("a2pacewall", sh.wall ? "1" : ""); localStorage.setItem("a2paceper", String(sh.per)); localStorage.setItem("a2paceby", sh.by); } catch (e) {}
+    const P = { wall: !!sh.wall, t0w: Date.now(), day: A2.today(), prefix: r.prefix || "", title: r.title, hasF: !!r.filter, what: sh.what, n: sh.n, ta: 0, te: secs, ea: 0, w: 0, d: 0, v: 0, hist: [[0, 0]], clr: [[0, 0]], done: null };
+    PACEf = r.filter || null; rpAttach(r, P); rpSet(P, true); V.sheet = null; render(); return; }
+  if (d.pcr) { const r = V.rv; if (!r || !r.pc) return; const s = rpState(r), P = r.pc; P.ea = Math.min(s.e, s.D); P.ta = s.W; P.te = Math.max(s.W + 60, P.te + +d.pcr * 60); P.clr = [[s.W, s.D]]; rpSet(P, true); render(); return; }
+  if (b.hasAttribute("data-pcend")) { const r = V.rv; if (r) r.pc = null; rpSet(null, true); V.sheet = null; render(); return; }
   if (b.hasAttribute("data-pcgo")) { const P = rpLoad(); if (!P) return; if (P.hasF && !PACEf) { rpSet(null); toast("このペースは続けられない(絞り込みの復習だった)"); render(); return; } startStudy(P.prefix, P.hasF ? PACEf : undefined, P.title); return; }
   if (V.rv && V.rv.upz && b.closest("#rv-ctl")) { rvUserPause(false); return; }   // 止めている間は、下のどのボタンもまず再開
   if (b.hasAttribute("data-whdup")) { V.whf = V.whf || {}; V.whf.dup = V.whf.dup === b.dataset.whdup ? "" : b.dataset.whdup; V.whbsel = {}; render(); return; }
@@ -5058,7 +5069,7 @@ document.addEventListener("click", async e => { if (e.target.closest(".lka")) re
   if (d.gmpick != null && b.hasAttribute("data-gmpick")) { const G = gmG(); if (gmPick(G, +d.gmpick)) { gmSave(G); se("add"); } render(); return; }
   if (d.gmeq) { const G = gmG(), why = gmEquip(G, d.gmeq); if (why) toast(why); else gmSave(G); render(); return; }
   if (b.hasAttribute("data-gmreset")) { if (!confirm("深淵の塔を、記録も消して最初からやり直す?")) return; gmSave(gmNew()); GMS.fx = null; GMS.log = null; toast("1階からやり直す"); render(); return; }
-  if (b.hasAttribute("data-skipin")) { const n = await A2.reviveSkipped(); toast(n + "件を入れた。同期でほかの端末にも届く"); render(); if (window.syncSoon) syncSoon(); return; }
+  if (b.hasAttribute("data-skipin")) { const n = await A2.reviveSkipped(); toast(n + "件を入れた。同期でほかの端末にも届く"); render(); return; }
   if (b.hasAttribute("data-skipout")) { if (!confirm("入れずに、消したままにする?(ほかの端末にあるものは、次にそちらで同期したときに消える)")) return; await A2.setMeta("skipT", {}); toast("消したままにした"); render(); return; }
   if (d.mdplay) { const u = await A2.mediaUrl(d.mdplay); if (!u) { toast("ファイルがない"); return; } try { rvAudio && rvAudio.pause(); } catch (e) {} rvAudio = new Audio(u); rvAudio.onerror = () => toast("この形式は、このブラウザでは鳴らせない"); rvAudio.play().then(() => toast("鳴らしている")).catch(x => toast("鳴らせなかった(" + (x && x.name || "") + ")")); return; }
   if (b.hasAttribute("data-rvrec")) { rvRecToggle(); return; } if (b.hasAttribute("data-rvrecplay")) { rvRecPlay(); return; } if (b.hasAttribute("data-rvreplay")) { V.sheet = null; render(); rvReplay(); return; }
@@ -5463,7 +5474,7 @@ if (document.readyState === "complete") boot1(); else { document.addEventListene
 /* ── exercise.js ── */
 /* Anki2 演習 — 材料(問題集・ばらの問題)・解法の地図・結果・画面いっぱいの演習。データは分野ごとに A2.S.exsub */
 "use strict";
-window.APP_VER_EX = "r6.96";
+window.APP_VER_EX = "r6.97";
 const EXK = [ ["常に", "常に意識", "読んでいるあいだ、ずっと意識すること"], ["もし", "もし〜なら", "何かに出会ったら、こうする"], ["型", "問題の型", "この型の問題が出たら、こう解く"], ["手順", "手順", "この順番で進める"] ];
 let EXV = { fview: "flow", fopen: [], flink: null, fsx: {}, sub: null, tab: "材料", area: null, kind: "常に", mat: null, run: null, mopen: {}, mstep: {}, adding: false };
 /* r5.17 お試し:EXV.trial = { sid, doc(写し), subj?, ent? } のあいだは、その分野の記録を写しに向ける。写しは保存しない */
@@ -7486,7 +7497,7 @@ document.addEventListener("input", e => { const t = e.target; if (!V.sheet) retu
    ・変わった分のファイルがたまったら、どれかの端末が全体のファイル(sync/notes/… など)にまとめ直し、古いものを片づける
    ・記録は1件ずつ見比べて、新しいほうを残す。消した印も伝える。復習の記録は足すだけ */
 "use strict";
-window.APP_VER_SYNC = "r6.96";
+window.APP_VER_SYNC = "r6.97";
 const SYNC = { busy: false, err: "", last: 0, timer: null, note: "", again: false, p: null };
 const STORES_SYNC = ["notetypes", "decks", "subjects", "stages", "notes", "cards", "revlog", "exsub", "memos", "wh", "cfg"];   // 先に入れ物(ノートタイプ・デッキ)、次にノート、それからカードと記録
 const conn = () => A2.S.meta.conn || null;
