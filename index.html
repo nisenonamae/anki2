@@ -434,6 +434,7 @@ button.tb2{font:inherit;color:inherit;cursor:pointer;border-style:dashed;border-
 .pcn{font-size:2rem;font-weight:800;line-height:1;font-variant-numeric:tabular-nums;min-width:2.2ch}.pcn.neg{color:var(--shu)}.pcn.ok{color:var(--ok)}.pcn.up{animation:pcup .32s ease-out}@keyframes pcup{40%{transform:scale(1.18)}}
 .pcd{flex:1;height:5px;border-radius:3px;background:var(--rule);overflow:hidden}.pcd i{display:block;height:100%;background:var(--ink)}.pcrow.pz .pcd i{background:var(--sub);opacity:.45}
 .pcneed{display:flex;flex-direction:column;gap:.1rem;line-height:1.15;font-variant-numeric:tabular-nums;white-space:nowrap}.pcneed small{font-size:.68rem;color:var(--sub)}.pcneed b{font-size:.98rem}.pct em.dead{font-weight:800;font-size:.8rem}
+.pclimx{margin-top:.6rem;font-size:.78rem;color:var(--sub);line-height:1.5;font-variant-numeric:tabular-nums}.pclimx b{color:var(--ink);font-size:.9rem}
 .pclim{display:flex;align-items:center;gap:.4rem;margin-top:.6rem;font-variant-numeric:tabular-nums}.pclim>span{color:var(--sub);font-size:.82rem;margin-right:auto}.pclim b{min-width:3.4em;text-align:center;font-size:1.05rem}.pclim button{font:inherit;font-size:.8rem;padding:.3rem .5rem;border:1px solid var(--rule);border-radius:8px;background:var(--white);color:var(--ink);cursor:pointer}
 .pct{text-align:right;font-variant-numeric:tabular-nums;line-height:1.15;white-space:nowrap}.pct b{font-size:1.05rem}.pct b.neg{color:var(--wave)}.pct small{color:var(--sub);font-size:.88rem;margin-left:.35rem}.pct em{display:block;font-style:normal;font-size:.72rem;color:var(--wave)}
 .pcg{display:grid;grid-template-columns:repeat(3,1fr);gap:.4rem;margin-top:.5rem}.pcg.g5{grid-template-columns:repeat(5,1fr)}.pcg.g2{grid-template-columns:repeat(2,1fr);margin-top:.7rem}.pcg.g4{grid-template-columns:repeat(4,1fr)}
@@ -1812,7 +1813,7 @@ A2.fixFromRecord = async items => { const fix = []; items.forEach(({ c, r }) => 
     fix.push(x); }); if (fix.length) await A2.save("cards", fix); return fix.length; };
 /* 記録が正:カードの状態が復習の記録と食い違っていたら、記録どおりに直す(全部の端末で自動に) */
 A2.healFromRecords = async () => { const au = A2.audit(); if (!au.bad.length) return 0; return await A2.fixFromRecord(au.bad); };
-A2.VER = "r7.07";
+A2.VER = "r7.08";
 window.A2 = A2;
 
 </script>
@@ -1820,7 +1821,7 @@ window.A2 = A2;
 /* ── app.js ── */
 /* Anki2 r1 — 画面。データは core.js の A2.S にある */
 "use strict";
-const APP_VERSION = "r7.07"; window.APP_VER_APP = APP_VERSION;
+const APP_VERSION = "r7.08"; window.APP_VER_APP = APP_VERSION;
 const $ = id => document.getElementById(id), esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const CATS0 = [ { id: "study", name: "学習系" }, { id: "regime", name: "体制系" }, { id: "culture", name: "教養系" } ];
 // r6.66 分類は自由に足す・名前を変える・並べ替える・消せる(cfg "cats" に入れて同期する)
@@ -2610,7 +2611,27 @@ function rpMode(r, wall){ const P = r.pc, W = rpState(r).W; P.wall = !!wall; if 
 const rpSign = v => (v > 0 ? "+" : "") + v;
 function rpAttach(r, P){ r.pc = P; r.pcW0 = P.w || 0; r.pcAct0 = rpAct(r); r.pcD0 = (P.d || 0) - rvFinished(r); r.pcC = null; r.pcLastD = null; if (P.what === "rev") rvDropNew(r); }
 function rvDropNew(r){ r.main = r.main.slice(0, r.mi).concat(r.main.slice(r.mi).filter(id => { const c = A2.S.cards.get(id); return !(c && c.st === "新規") || id === r.cur; })); }
-function rpCnt(r){ const fin = rvFinished(r), now = Date.now(); let c = r.pcC; if (!c || c.fin !== fin || now - c.at > 1000) c = r.pcC = { fin, rest: rvCounts(r).rest, at: now }; return c; }
+function rpCnt(r){ const fin = rvFinished(r), now = Date.now(); let c = r.pcC; if (!c || c.fin !== fin || now - c.at > 1000) { const k = rvCounts(r); c = r.pcC = { fin, rest: k.rest, k, at: now }; } return c; }
+/* r7.08 限界の線(このペースの記録だけから出す。自分で決める値・過去の記録は使わない)
+   ・種類ごとの平均:このペースで終えたカードを、最初に出たときの種類(新規・復習・戻り=学習中/再学習)に分け、1枚にかかった時間の平均。
+     ふだんの3倍以上かかった1枚は3倍までしか数えない(手が止まった時間で平均がずれないように)
+   ・集中の度合い:ふだんの1枚の時間(種類をまとめた平均) ÷ 一番多く終えた5分間(目標が短いときは目標の3分の1)の1枚あたりの時間(1より小さくはしない)
+   ・限界に要る時間 = 残りを種類ごとの平均で足した時間 ÷ 集中の度合い。これが残り時間を超えたら「間に合わない」
+   ・記録はペースの中にだけ持ち、終わったら捨てる */
+function rpNote(r, cid, st0, sec){ const P = r.pc; if (!P || P.done) return; const ct = P.ct || (P.ct = {}); if (!ct[cid]) ct[cid] = [st0 === "新規" ? "new" : st0 === "学習中" || st0 === "再学習" ? "rel" : "rev", 0]; ct[cid][1] = Math.round((ct[cid][1] + Math.max(0, Math.min(sec, 3600))) * 10) / 10; }
+function rpCleared(c){ const today = A2.today(); if (!c || c.susp || buriedNow(c)) return false; if (isLearn(c) && c.dueMs != null) return A2.dayOf(c.dueMs) > today; if (c.st === "新規") return false; return c.dueDay == null || c.dueDay > today; }
+function rpWin(P){ return Math.min(300, Math.max(60, (P.te0 || P.te) / 3)); }
+function rpLimit(r, s){ const P = s.P, now = Date.now(); if (r.pcLim && now - r.pcLim.at < 1000 && r.pcLim.D === s.D) return r.pcLim.v; let v = null;
+  const win = rpWin(P), cw = P.cw || [];
+  if (s.W >= win && s.D >= 3) {
+    let best = 0; for (let i = 0, j = 0; i < cw.length; i++) { if (j < i) j = i; while (j < cw.length && cw[j] - cw[i] <= win) j++; best = Math.max(best, j - i); }
+    const by = { new: [], rev: [], rel: [] }; Object.entries(P.ct || {}).forEach(([cid, x]) => { const c = A2.S.cards.get(cid); if (rpCleared(c) && by[x[0]]) by[x[0]].push(x[1]); });
+    const avg = a => { if (!a.length) return null; const m = a.slice().sort((x, y) => x - y)[Math.floor(a.length / 2)] || 0, cap = Math.max(3 * m, 1); return a.reduce((t, y) => t + Math.min(y, cap), 0) / a.length; };
+    const all = avg([].concat(by.new, by.rev, by.rel)), focus = all && best ? Math.max(1, all / (win / best)) : 1;   // 集中の度合い = ふだんの1枚の時間 ÷ 一番速かった5分間の1枚の時間(手が止まっていた時間で大きくならないように、1枚ごとの時間で比べる)
+    if (all) { const av = { new: avg(by.new) || all, rev: avg(by.rev) || all, rel: avg(by.rel) || all }, k = (r.pcC && r.pcC.k) || rvCounts(r), rel = Math.max(0, k.rest - k.n - k.r - k.s);
+      let need = k.n * av.new + (k.r + k.s) * av.rev + rel * av.rel; if (k.rest > 0 && s.rest !== k.rest) need *= s.rest / k.rest; need /= focus;
+      v = { need, per: s.rest > 0 ? need / s.rest : 0, focus, av, has: { new: by.new.length, rev: by.rev.length, rel: by.rel.length } }; } }
+  r.pcLim = { at: now, D: s.D, v }; return v; }
 function rpState(r){ const P = r.pc; if (P.done) return { P, W: P.done.w, D: P.done.d, tot: P.done.d, e: P.done.d, v: P.done.v, left: P.te - P.done.w, rest: 0, done: true };
   const W = P.wall ? rpWall(P) : r.pcW0 + rpAct(r) - r.pcAct0, c = rpCnt(r), D = r.pcD0 + c.fin, tot = P.what === "n" ? Math.min(P.n, D + c.rest) : D + c.rest;
   const g = Math.max(0, Math.min(1, (W - P.ta) / Math.max(1, P.te - P.ta))), e = P.ea + g * (tot - P.ea), v = D - Math.floor(e + 1e-9);
@@ -2626,8 +2647,9 @@ function rpInner(r){ const s = rpState(r);
   /* r7.07 限界の線:自分で決めた「限界の速さ(1枚○秒)」で残りを全部こなしても締め切りに間に合わなくなる線。
      線 = (全体 − 残り時間 ÷ 限界の秒数) − 今終わっているべき枚数(0 より上にはしない)。締め切りに向かって 0 まで上がってくる。
      割ったら(残りの枚数 × 限界の秒数 > 残り時間)「間に合わない」 */
-  const lim = s.P.lim > 0 ? s.P.lim : 0, dead = lim && s.rest > 0 && s.rest * lim > Math.max(0, s.left);
+  const LM = s.rest > 0 ? rpLimit(r, s) : null, lim = LM && LM.per > 0 ? LM.per : 0, dead = lim && s.rest > 0 && LM.need > Math.max(0, s.left);
   let col2 = "";
+  if (!LM && s.rest > 0) { const wl = rpWin(s.P) - s.W; col2 += `<small>限界は${wl > 0 ? rpMin(wl) + "後" : "あと少し"}</small>`; }
   if (lim) { const L = Math.min(0, Math.ceil((s.tot - Math.max(0, s.left) / lim) - s.e - 1e-9)), gap = s.v - L, warn = Math.max(3, Math.round(s.tot / 20)); const lc = dead ? "var(--wave)" : gap <= warn ? "#B07A12" : "var(--ink)";
     col2 += `<small>限界 <b style="color:${lc}">${L === 0 ? "0" : "−" + Math.abs(L)}</b></small>`; }
   if (s.v < 0 && s.rest > 0 && s.left > 0) { const nd = s.left / s.rest, f = rpFc(s), k = f ? Math.max(0, Math.min(1, (f.per / nd - 1))) : 0;
@@ -2635,7 +2657,7 @@ function rpInner(r){ const s = rpState(r);
   const need = col2 ? `<span class="pcneed">${col2}</span>` : "", late2 = dead ? "間に合わない" : late;
   return `<span class="pcn" style="color:${rpCol(s.v, s.tot)}">${rpSign(s.v)}</span>${need}<span class="pcd"><i style="width:${frz ? 100 : ((1 - (s.e - Math.floor(s.e + 1e-9))) * 100).toFixed(1)}%"></i></span><span class="pct"><b${s.left < 0 ? ' class="neg"' : ""}>${rpMin(s.left)}</b><small>→${rpClock(s.left)}</small>${late2 ? `<em${dead ? ' class="dead"' : ""}>${late2}</em>` : ""}</span>`; }
 function rpPaint(quiet){ const r = V.rv; if (!r || !r.pc) return; const el = $("rvtime"); const P = r.pc, s = rpState(r);
-  if (!s.done) { if (r.pcLastD != null && s.D > r.pcLastD) { (P.clr = P.clr || []).push([s.W, s.D]); if (P.clr.length > 7) P.clr.shift(); } 
+  if (!s.done) { if (r.pcLastD != null && s.D > r.pcLastD) { (P.clr = P.clr || []).push([s.W, s.D]); if (P.clr.length > 7) P.clr.shift(); const cw = P.cw || (P.cw = []); for (let i = r.pcLastD; i < s.D; i++) cw.push(Math.round(s.W)); if (cw.length > 2000) cw.splice(0, cw.length - 2000); } 
     const h = P.hist || (P.hist = [[0, 0]]), last = h[h.length - 1]; if (last[1] !== s.v || s.W - last[0] >= 30) { h.push([Math.round(s.W), s.v]); if (h.length > 400) h.splice(1, 1); }
     P.w = s.W; P.d = s.D; P.v = s.v; P.tot = s.tot;
     if (s.rest <= 0 && s.tot > 0) { P.done = { w: s.W, d: s.D, v: s.v }; h.push([Math.round(s.W), s.v]); rpSet(P, true); if (P.what === "n") { const d = P.te - s.W; toast(`${s.D}枚 終わり。${d >= 0 ? mmss(d) + " 早い" : mmss(-d) + " こえた"}`); if (!quiet) render(); return; } }
@@ -2658,7 +2680,6 @@ function rpSetHtml(sh){ const r = V.rv; if (!r) return ""; const k = rvCounts(r)
     <div class="pcg">${[-1, -5].map(m => `<button data-pcs="${m}">−${-m}秒</button>`).join("")}<button data-pcs="0">0秒</button></div>`
     : `<div class="pcg g4" style="margin-top:0">${[5, 15, 30, 60].map(m => `<button data-pcm2="${m}">＋${m === 60 ? "1時間" : m + "分"}</button>`).join("")}</div>
     <div class="pcg">${[-5, -15].map(m => `<button data-pcm2="${m}">−${-m}分</button>`).join("")}<button data-pcm2="0">0分</button></div>`}
-    ${rpLimBtns(sh.lim || Math.max(1, Math.round((per || 30) / 2)), "pclim")}
     ${rpModeBtns(sh.wall)}
     <button class="pcbig" data-pcstart${n && secs ? "" : " disabled"} style="margin-top:.7rem">はじめる</button>`; }
 const rpLimBtns = (lim, key) => `<div class="pclim"><span>限界の速さ</span><button data-${key}="-5">−5</button><button data-${key}="-1">−1</button><b>1枚${lim}秒</b><button data-${key}="1">＋1</button><button data-${key}="5">＋5</button></div>`;
@@ -2666,7 +2687,8 @@ const rpModeBtns = wall => `<div class="pcg g2"><button data-pcwall="" aria-pres
 function rpChgHtml(){ const r = V.rv; if (!r || !r.pc) return ""; const s = rpState(r);
   return `<h3>目標を変える</h3><div class="pcsum"><b style="color:${rpCol(s.v, s.tot)}">${rpSign(s.v)}</b><div><b class="${s.left < 0 ? "neg" : ""}">${rpMin(s.left)}</b><small>→${rpClock(s.left)}</small></div><div><b>${Math.max(0, s.rest)}</b><small>枚</small></div></div>
     ${(() => { const f = rpFc(s); return `<div class="pcfc"><span>今のペース</span>${f ? `<b>${rpClock(f.fin - s.W)}</b><small>1枚 ${Math.round(f.per)}秒</small>` : `<small>3枚終えると出る</small>`}<button data-pcfit${f ? "" : " disabled"}>これに合わせる</button></div>`; })()}
-    <div class="pcg g5">${[-10, -5, 5, 15, 30].map(m => `<button data-pcr="${m}">${m < 0 ? "−" : "＋"}${Math.abs(m)}分</button>`).join("")}</div>${rpLimBtns(s.P.lim || Math.max(1, Math.round((s.P.te - s.P.ta) / Math.max(1, s.tot - s.P.ea) / 2)), "pclim2")}${rpModeBtns(s.P.wall)}<button class="pcbig end" data-pcend>やめる</button>`; }
+    <div class="pcg g5">${[-10, -5, 5, 15, 30].map(m => `<button data-pcr="${m}">${m < 0 ? "−" : "＋"}${Math.abs(m)}分</button>`).join("")}</div>${(() => { const LM = rpLimit(r, s); if (!LM) return `<div class="pclimx">限界の線は、始めて${rpMin(rpWin(s.P))}たつと出る(このペースの記録から出す)</div>`; const a = LM.av, h = LM.has, t = x => Math.round(x) + "秒";
+      return `<div class="pclimx">限界まで <b>${rpMin(LM.need)}</b> 要る(残り時間 ${rpMin(Math.max(0, s.left))})<br>${["集中 ×" + LM.focus.toFixed(2)].concat(h.new ? ["新規 " + t(a.new)] : [], h.rev ? ["復習 " + t(a.rev)] : [], h.rel ? ["戻り " + t(a.rel)] : []).join("・")}</div>`; })()}${rpModeBtns(s.P.wall)}<button class="pcbig end" data-pcend>やめる</button>`; }
 function rvDone(){ if (V.rv && V.rv.pc && !V.rv.pc.done) { try { rpPaint(true); } catch (e) {} } const r = V.rv, sec = Math.round((Date.now() - r.t0) / 1000); return `<div class="result" style="margin-top:1rem"><b>おつかれさま。「${esc(r.title)}」の今の分は終わり</b><div class="note">${r.done}枚・もう一度 ${r.again}・${Math.floor(sec / 60)}分${sec % 60}秒・1枚 ${r.done ? (Math.round(sec / r.done * 10) / 10) : 0}秒</div></div>${r.pc ? rpResult(r.pc) : ""}<div class="row"><button class="btn" data-rvend>デッキへ戻る</button>${r.hist.length ? '<button class="btn ghost" data-rvundo>元に戻す</button>' : ""}</div>` + fixEndHtml(r) + rwSum() + gmSum(); }
 function fixEndHtml(r){ const all = fixOpen(); if (!all.length) return ""; const now = all.filter(m => m.t >= r.t0).length;
   return `<div class="fxend"><div><b>⚑ 直す箱 ${all.length}枚</b><small>${now ? "この復習で入れた " + now + "枚。" : ""}覚えているうちに直すと早い</small></div><button class="btn sm" data-fxbox>今直す</button></div>`; }
@@ -3433,7 +3455,7 @@ async function answer(k){ const r = V.rv, c = rvCur(); if (!c) return;
   const rl = { id: "r" + now, cid: c.id, t: now, g: k, ivl: o.st === "復習" ? o.ivl : -Math.round(o.wait * 60), last, ms: Math.round(sec * 1000), kind: snap.c.st === "新規" || snap.c.st === "学習中" ? 0 : snap.c.st === "再学習" ? 2 : 1 };
   rl.src = "a2"; if (r.px) rl.x = Object.assign({}, r.px); if (r.pSec) { rl.x = Object.assign(rl.x || {}, { shownSec: Math.round(sec) }); rl.ms = Math.round(r.pSec * 1000); } snap.px = r.px; snap.pSec = r.pSec; snap.sug = r.sug; r.px = null; r.pSec = null; r.sug = null;
   Object.values(nt.auto || {}).forEach(r0 => { const [rr, arg] = String(r0 || "").split("|"); if (rr === "pagelog") { const v = pageValue(arg).replace(/^[\s,、]+/, ""); if (v) rl.x = Object.assign(rl.x || {}, { page: v }); } });
-  rwMark(rw0, c, k, rl); snap.rl = rl.id; r.hist.push(snap);
+  rwMark(rw0, c, k, rl); snap.rl = rl.id; r.hist.push(snap); if (r.pc) rpNote(r, c.id, snap.c.st, (rl.ms || 0) / 1000);
   const saving = Promise.all([A2.save("cards", [c].concat(snap.sibs.map(x => A2.S.cards.get(x.id)))), A2.save("notes", [note]), A2.save("revlog", [rl])]);
   rwAdd([rl]); const fx = rwAfter(rw0, c, k), gx = gmPlay(gm0, k);   // ごほうび:音と知らせを決めるだけ。待たずに次のカードを出し、演出は裏で進む
   r.answered.add(c.id); if (r.curMain) r.mi++; r.cur = null; r.done++; r.back = false; if (gx) gmSound(gx); else if (!fx.snd) se("g" + k); rvEnsure(); if (!r.cur && !r.wait) rwEnd() || se("done"); render(); rwShow(fx); gmShow(gx);
@@ -5596,7 +5618,7 @@ if (document.readyState === "complete") boot1(); else { document.addEventListene
 /* ── exercise.js ── */
 /* Anki2 演習 — 材料(問題集・ばらの問題)・解法の地図・結果・画面いっぱいの演習。データは分野ごとに A2.S.exsub */
 "use strict";
-window.APP_VER_EX = "r7.07";
+window.APP_VER_EX = "r7.08";
 const EXK = [ ["常に", "常に意識", "読んでいるあいだ、ずっと意識すること"], ["もし", "もし〜なら", "何かに出会ったら、こうする"], ["型", "問題の型", "この型の問題が出たら、こう解く"], ["手順", "手順", "この順番で進める"] ];
 let EXV = { fview: "flow", fopen: [], flink: null, fsx: {}, sub: null, tab: "材料", area: null, kind: "常に", mat: null, run: null, mopen: {}, mstep: {}, adding: false };
 /* r5.17 お試し:EXV.trial = { sid, doc(写し), subj?, ent? } のあいだは、その分野の記録を写しに向ける。写しは保存しない */
@@ -7619,7 +7641,7 @@ document.addEventListener("input", e => { const t = e.target; if (!V.sheet) retu
    ・変わった分のファイルがたまったら、どれかの端末が全体のファイル(sync/notes/… など)にまとめ直し、古いものを片づける
    ・記録は1件ずつ見比べて、新しいほうを残す。消した印も伝える。復習の記録は足すだけ */
 "use strict";
-window.APP_VER_SYNC = "r7.07";
+window.APP_VER_SYNC = "r7.08";
 const SYNC = { busy: false, err: "", last: 0, timer: null, note: "", again: false, p: null };
 const STORES_SYNC = ["notetypes", "decks", "subjects", "stages", "notes", "cards", "revlog", "exsub", "memos", "wh", "cfg"];   // 先に入れ物(ノートタイプ・デッキ)、次にノート、それからカードと記録
 const conn = () => A2.S.meta.conn || null;
