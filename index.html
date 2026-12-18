@@ -439,6 +439,15 @@ button.tb2{font:inherit;color:inherit;cursor:pointer;border-style:dashed;border-
 .pcstp{display:flex;align-items:center;justify-content:center;gap:.6rem;margin-top:.45rem}.pcstp button{font:inherit;width:2.4rem;padding:.3rem 0;border:1px solid var(--rule);border-radius:8px;background:var(--white);color:var(--ink);cursor:pointer}.pcstp b{min-width:3ch;text-align:center;font-size:1.1rem;font-variant-numeric:tabular-nums}
 .pcsum{display:flex;justify-content:space-around;align-items:baseline;gap:.5rem;background:var(--white);border:1px solid var(--rule);border-radius:8px;padding:.55rem .6rem;margin:.7rem 0;font-variant-numeric:tabular-nums}.pcsum b{font-size:1.25rem}.pcsum small{color:var(--sub);font-size:.8rem;margin-left:.25rem}.pcsum .neg{color:var(--wave)}
 .pcfc{display:flex;align-items:baseline;gap:.5rem;margin:-.2rem 0 .6rem;padding:0 .2rem;font-variant-numeric:tabular-nums}.pcfc span{color:var(--sub);font-size:.8rem}.pcfc b{font-size:1.15rem}.pcfc small{color:var(--sub);font-size:.8rem}.pcfc button{margin-left:auto;align-self:center;font:inherit;font-size:.85rem;font-weight:700;padding:.35rem .7rem;border:1px solid var(--ink);border-radius:8px;background:var(--white);color:var(--ink);cursor:pointer}.pcfc button:disabled{opacity:.35;cursor:default}
+.simg{background:#fff;border:1px solid var(--rule);border-radius:12px;margin:.55rem 0;padding:.5rem .5rem .45rem}
+.simh{display:flex;align-items:center;gap:.45rem;margin:0 .15rem .35rem;font-size:.78rem;color:var(--sub)}.simlv{font-size:.7rem;font-weight:800;border-radius:999px;padding:.05rem .55rem;white-space:nowrap}.simlv.same{background:#F6E1DC;color:var(--shu)}.simlv.worse{background:#F3E8D2;color:#8A5A12}.simlv.near{background:#E6EBF5;color:#2f4f8a}
+.simr{display:flex;gap:.5rem;align-items:flex-start;padding:.35rem;border-radius:8px;border:1.5px solid transparent}.simr.keep{border-color:var(--ink);background:#FBFAF6}.simr.del .simt b{text-decoration:line-through;opacity:.5}.simr.del .simt span{opacity:.5}
+.simk{flex:0 0 auto;width:2.6rem;font:inherit;font-size:.72rem;font-weight:800;border-radius:6px;padding:.2rem 0;cursor:pointer;border:1px solid var(--ink);background:var(--ink);color:var(--paper)}.simr.del .simk{background:#F6E1DC;color:var(--shu);border-color:#F6E1DC}
+.simt{flex:1;min-width:0;font:inherit;text-align:left;background:none;border:0;padding:0;cursor:pointer;color:var(--ink)}.simt b{display:block;font-size:.88rem}.simt span{display:block;font-size:.74rem;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.simst{flex:0 0 auto;font-size:.7rem;color:var(--sub);text-align:right}.simst b{color:var(--ok)}
+.simx{margin:.1rem 0 .3rem 3.1rem;font-size:.78rem;line-height:1.5;white-space:pre-wrap;word-break:break-word;border-left:2px solid var(--rule);padding-left:.5rem}.simx i{font-style:normal;color:var(--sub);font-size:.7rem;display:block;margin-top:.25rem}
+.simgo{display:flex;gap:.35rem;margin-top:.35rem}.simgo button{flex:1;font:inherit;font-size:.78rem;font-weight:700;padding:.4rem .2rem;border:1px solid var(--rule);border-radius:8px;background:#fff;color:var(--ink);cursor:pointer}.simgo .go{background:var(--ink);color:var(--paper);border-color:var(--ink)}.simgo .mg{border-color:#2f4f8a;color:#2f4f8a}
+.simsec{display:flex;align-items:center;gap:.5rem;margin:.9rem 0 .2rem;font-weight:800}.simsec span{color:var(--sub);font-weight:400;font-size:.8rem}.simsec button{margin-left:auto}
 .pcsum.pcby{padding:.3rem;gap:.3rem}.pcby button{flex:1;font:inherit;color:var(--ink);background:transparent;border:1px solid transparent;border-radius:7px;padding:.3rem .2rem;cursor:pointer;font-variant-numeric:tabular-nums}.pcby button[aria-pressed="true"]{border:2px solid var(--ink);padding:calc(.3rem - 1px) calc(.2rem - 1px)}
 .pcbig{width:100%;font:inherit;font-weight:800;font-size:1.05rem;padding:.7rem;border:1px solid var(--ink);border-radius:10px;background:var(--ink);color:var(--paper);cursor:pointer}.pcbig.end{background:transparent;color:var(--shu);border-color:var(--shu);margin-top:.7rem}
 .pcres{background:var(--white);border:1px solid var(--rule);border-radius:10px;padding:.6rem .8rem .3rem;margin-top:.7rem}.pcres .h{display:flex;align-items:baseline;gap:.6rem;font-variant-numeric:tabular-nums}.pcres .h b{font-size:1.6rem}.pcres .h span{color:var(--sub);font-size:.85rem}.pcres svg{display:block;width:100%;height:80px}
@@ -1800,7 +1809,7 @@ A2.fixFromRecord = async items => { const fix = []; items.forEach(({ c, r }) => 
     fix.push(x); }); if (fix.length) await A2.save("cards", fix); return fix.length; };
 /* 記録が正:カードの状態が復習の記録と食い違っていたら、記録どおりに直す(全部の端末で自動に) */
 A2.healFromRecords = async () => { const au = A2.audit(); if (!au.bad.length) return 0; return await A2.fixFromRecord(au.bad); };
-A2.VER = "r7.03";
+A2.VER = "r7.04";
 window.A2 = A2;
 
 </script>
@@ -1808,7 +1817,7 @@ window.A2 = A2;
 /* ── app.js ── */
 /* Anki2 r1 — 画面。データは core.js の A2.S にある */
 "use strict";
-const APP_VERSION = "r7.03"; window.APP_VER_APP = APP_VERSION;
+const APP_VERSION = "r7.04"; window.APP_VER_APP = APP_VERSION;
 const $ = id => document.getElementById(id), esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const CATS0 = [ { id: "study", name: "学習系" }, { id: "regime", name: "体制系" }, { id: "culture", name: "教養系" } ];
 // r6.66 分類は自由に足す・名前を変える・並べ替える・消せる(cfg "cats" に入れて同期する)
@@ -4112,6 +4121,62 @@ async function thApply(text){ const sh = V.sheet; if (!sh || sh.k !== "think") r
     V.th.judge = J; V.th.only = Object.values(J).some(j => j !== "×") ? "good" : ""; V.sheet = null; V.bmax = 200; render(); return; }
   const ws = thParse(text, "#anki2-find-words"); if (!Array.isArray(ws) || !ws.length) { sh.err = "返事が読めなかった。#anki2-find-words から始まるところまでコピーして、もう一度押す"; render(); return; }
   const q = sh.q || ""; V.th = { q, res: thSearch(ws.map(String)), judge: {}, only: "" }; V.bq = ""; V.bsel = {}; V.bmax = 200; V.bkind = "card"; V.sheet = null; render(); }
+/* ───── 似ているものを探す(r7.04) ─────
+   ブラウザで出ているカード(選んでいればそのカード)のノートを AI に見せ、似ているものを組にしてもらう。
+   ・ほぼ同じ(same)・劣化(worse):残す1枚以外を「消す」にしておく。「まとめて消す」で一気に
+   ・少し似ている(near):全部「残す」にしておく。中身を見て、消す・1枚にまとめる・別物を決める
+   どの組も、印(残す/消す)を押して変えられる。「別物」にした組は、次から出さない(端末どうしで同期する)
+   頼む文はコピーして、いつものチャット(決めてあれば)を開くだけ。新しいチャットは開かない */
+let SIM = null; try { SIM = JSON.parse(localStorage.getItem("a2sim") || "null"); } catch (e) {}
+function simSave(){ try { SIM ? localStorage.setItem("a2sim", JSON.stringify(SIM)) : localStorage.removeItem("a2sim"); } catch (e) {} }
+const simLeft = () => SIM && SIM.groups ? SIM.groups.filter(g => !g.done && g.items.filter(id => A2.S.notes.has(id)).length > 1).length : 0;
+const simPlain = t => String(t || "").replace(/<br\s*\/?>/gi, "\n").replace(/<img[^>]*>/gi, "[画像]").replace(/<[^>]+>/g, "").replace(/&nbsp;/g, " ").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&").trim();
+const simReps = nid => { let r = 0, st = "新規"; for (const c of A2.S.cards.values()) if (c.nid === nid) { r += c.reps || 0; if (c.st !== "新規") st = "復習"; } return { reps: r, st }; };
+function simFields(n, max, cut){ const nt = A2.S.notetypes.get(n.nt), out = []; for (const k of (nt ? nt.fields : Object.keys(n.f))) { const v = simPlain(n.f[k]).replace(/\s*\n\s*/g, " / "); if (!v || v === "[画像]") continue; out.push([k, cut && v.length > cut ? v.slice(0, cut) + "…" : v]); if (out.length >= max) break; } return out; }
+function simPrompt(ids){ const lines = ids.map((nid, i) => { const n = A2.S.notes.get(nid), r = simReps(nid); return "#" + (i + 1) + " [" + (r.st === "新規" ? "新規" : "復習" + r.reps + "回") + "] " + simFields(n, 4, 90).map(([k, v]) => k + ": " + v).join(" ｜ "); });
+  return "#anki2-similar\n次のカードの中から、似ているものを探して組にしてください。\n" +
+    "・same(ほぼ同じ):言っていること・問われていることが実質同じ。\n・worse(劣化):片方がもう片方の下位互換(情報が少ない・不正確・わかりにくい)。\n・near(少し似ている):考え方は同じだが、例・場面・問われる点が違う。どうするかは人が決める。\n" +
+    "似ていないカードは書かない。1枚はなるべく1つの組だけに入れる。\n各組で、残すのにいちばんよい1枚(keep)を選ぶ。同じくらいなら復習中のもの(記録が残る)を選ぶ。why は20字以内で、何が同じで何が違うか。\n" +
+    "返事は次の JSON だけ(コードブロックに入れる):\n{\"groups\":[{\"level\":\"same\",\"keep\":3,\"items\":[3,17],\"why\":\"…\"}]}\n\nカード(" + ids.length + "枚):\n" + lines.join("\n"); }
+function simSkipSet(){ const c = A2.S.cfg.get("simskip"); return new Set((c && c.v) || []); }
+const simPairs = ids => { const s = [...ids].sort(), o = []; for (let i = 0; i < s.length; i++) for (let j = i + 1; j < s.length; j++) o.push(s[i] + "|" + s[j]); return o; };
+function simApplyReply(text){ const J = thParse(text, "#anki2-similar"), ids = SIM && SIM.ids; if (!J || !Array.isArray(J.groups) || !ids) return "読めなかった。返事全体(JSON の部分)をコピーして、もう一度押す";
+  const skip = simSkipSet(), lvOk = { same: 1, worse: 1, near: 1 }, used = new Set(), gs = [];
+  J.groups.forEach(g => { const items = [...new Set((g.items || []).map(k => ids[(+String(k).replace(/\D/g, "")) - 1]).filter(id => id && A2.S.notes.has(id) && !used.has(id)))]; if (items.length < 2) return; if (simPairs(items).every(k => skip.has(k))) return;
+    const lv = lvOk[g.level] ? g.level : "near", kk = ids[(+String(g.keep).replace(/\D/g, "")) - 1], best = items.slice().sort((a, b) => simReps(b).reps - simReps(a).reps)[0], keep = items.includes(kk) ? kk : best;
+    items.forEach(id => used.add(id)); const mark = {}; items.forEach(id => mark[id] = lv === "near" || id === keep ? "keep" : "del"); gs.push({ lv, items, keep, why: String(g.why || "").slice(0, 60), mark }); });
+  const ord = { same: 0, worse: 1, near: 2 }; gs.sort((a, b) => ord[a.lv] - ord[b.lv]); SIM.groups = gs; simSave(); V.sheet = { k: "sim", id: "res" }; render(); return ""; }
+async function simDelete(nids, why){ nids = nids.filter(id => A2.S.notes.has(id)); if (!nids.length) return; const cids = [...A2.S.cards.values()].filter(c => nids.includes(c.nid)).map(c => c.id);
+  await A2.remove("cards", cids, { why }); await A2.remove("notes", nids, { why }); const keys = new Set(cids.map(id => "cards:" + id).concat(nids.map(id => "notes:" + id)));
+  const old = document.querySelector(".undobar"); if (old) old.remove(); const ub = document.createElement("div"); ub.className = "undobar"; ub.innerHTML = `<span><b>${nids.length}ノート消した</b>(ごみ箱に30日)</span><button type="button">元に戻す</button>`; document.body.appendChild(ub);
+  const tm = setTimeout(() => ub.remove(), 8000); ub.querySelector("button").onclick = async () => { clearTimeout(tm); ub.remove(); const items = (await A2.all("trash")).filter(t => keys.has(t.id)); if (!items.length) { toast("戻せなかった(ごみ箱から戻して)"); return; } await A2.untrash(items); (SIM && SIM.groups || []).forEach(g => { if (g.items.some(id => nids.includes(id))) g.done = false; }); simSave(); toast("元に戻した"); render(); }; }
+function simRow(g, gi, nid){ const n = A2.S.notes.get(nid); if (!n) return ""; const r = simReps(nid), f = simFields(n, 3, 70), open = SIM.open === nid, k = g.mark[nid] !== "del";
+  return `<div class="simr ${k ? "keep" : "del"}"><button class="simk" data-sim="k" data-g="${gi}" data-n="${nid}">${k ? "残す" : "消す"}</button><button class="simt" data-sim="x" data-n="${nid}"><b>${esc(f[0] ? f[0][1] : "(空)")}</b>${f.slice(1).map(([, v]) => `<span>${esc(v)}</span>`).join("")}</button><span class="simst">${r.st === "復習" ? `<b>復習 ${r.reps}回</b>` : "新規"}</span></div>${open ? `<div class="simx">${simFields(n, 20, 0).map(([k2, v]) => `<i>${esc(k2)}</i>${esc(v.replace(/ \/ /g, "\n"))}`).join("")}</div>` : ""}`; }
+function simSheet(sh){ if (!SIM) return "<h3>似たもの</h3><p class='note'>まだ探していない。</p>";
+  if (sh.id === "ask" || !SIM.groups) return `<h3>似たものを探す</h3><p class="note">${SIM.ids.length}ノート(${esc(SIM.label || "")})を AI に見せる頼む文をコピーした。${whAiChat() ? "開いたいつものチャット" : "いつものチャット"}に貼って、返事をコピーしてから押す。</p>
+    <div class="row" style="gap:.5rem;flex-wrap:wrap"><button class="btn" data-sim="paste">返事を貼る</button><button class="btn ghost sm" data-sim="copy">コピーし直す</button><button class="linkx" data-aichat>${whAiChat() ? "開くチャットを変える" : "開くチャットを決める"}</button></div>${SIM.ids.length > 400 ? `<p class="note">多い(${SIM.ids.length}ノート)。見落としが増えるので、デッキや新規などで範囲をしぼると正確になる。</p>` : ""}
+    <details class="aipaste" style="margin-top:.5rem"><summary class="note">うまく貼れないとき</summary><textarea id="sim-paste" rows="4" placeholder="#anki2-similar の返事をここに貼る"></textarea><button class="btn sm" data-sim="use" style="margin-top:.3rem">これを使う</button></details>${sh.err ? `<div class="aierr">${esc(sh.err)}</div>` : ""}`;
+  if (sh.id === "merge") { const g = SIM.groups[sh.g]; return `<h3>1枚にまとめる</h3><p class="note">${g ? g.items.length : 0}枚の中身を入れた頼む文をコピーした。返事をコピーしてから押すと、「残す」のカード(${g ? esc((simFields(A2.S.notes.get(g.items.find(id => g.mark[id] !== "del") || g.keep) || { f: {}, nt: "" }, 1, 30)[0] || ["", ""])[1]) : ""})がその中身になり、ほかは消える。</p>
+    <div class="row" style="gap:.5rem;flex-wrap:wrap"><button class="btn" data-sim="mpaste">返事を貼る</button><button class="btn ghost sm" data-sim="mcopy">コピーし直す</button><button class="linkx" data-sim="show">戻る</button></div>
+    <details class="aipaste" style="margin-top:.5rem"><summary class="note">うまく貼れないとき</summary><textarea id="sim-mpaste" rows="4" placeholder="#anki2-merge の返事をここに貼る"></textarea><button class="btn sm" data-sim="muse" style="margin-top:.3rem">これを使う</button></details>${sh.err ? `<div class="aierr">${esc(sh.err)}</div>` : ""}`; }
+  const live = g => !g.done && g.items.filter(id => A2.S.notes.has(id)).length > 1, gs = SIM.groups.map((g, i) => [g, i]).filter(([g]) => live(g)), hard = gs.filter(([g]) => g.lv !== "near"), soft = gs.filter(([g]) => g.lv === "near");
+  const delN = hard.reduce((a, [g]) => a + g.items.filter(id => g.mark[id] === "del" && A2.S.notes.has(id)).length, 0), LV = { same: "ほぼ同じ", worse: "劣化", near: "少し似ている" };
+  const card = ([g, gi]) => `<div class="simg"><div class="simh"><span class="simlv ${g.lv}">${LV[g.lv]}</span><span>${esc(g.why)}</span></div>${g.items.map(id => simRow(g, gi, id)).join("")}
+    <div class="simgo"><button class="go" data-sim="go" data-g="${gi}">この形で決める</button><button class="mg" data-sim="merge" data-g="${gi}">1枚にまとめる</button><button data-sim="skip" data-g="${gi}">別物</button></div></div>`;
+  return `<h3>似たもの<small style="margin-left:.5rem">${esc(SIM.label || "")}・${gs.length}組</small></h3>${gs.length ? "" : '<p class="note">ぜんぶ決めた。</p>'}
+    ${hard.length ? `<div class="simsec">ほぼ同じ・劣化<span>${hard.length}組</span>${delN ? `<button class="btn sm" data-sim="bulk" style="background:var(--shu);border-color:var(--shu)">まとめて消す(${delN}ノート)</button>` : ""}</div>${hard.map(card).join("")}` : ""}
+    ${soft.length ? `<div class="simsec">少し似ている<span>${soft.length}組・中身を見て決める</span></div>${soft.map(card).join("")}` : ""}
+    <div class="row" style="margin-top:.8rem"><button class="linkx" data-sim="end">この結果を捨てる</button></div>`; }
+function simMergePrompt(g){ const n0 = A2.S.notes.get(g.items.find(id => g.mark[id] !== "del") || g.keep), nt = A2.S.notetypes.get(n0.nt);
+  return "#anki2-merge\n次の " + g.items.length + " 枚は同じ考え方のカード。1枚にまとめて書き直してください。\n" +
+    "・ノートタイプ「" + (nt ? nt.name : "") + "」の欄:" + (nt ? nt.fields.join("、") : Object.keys(n0.f).join("、")) + "\n" +
+    "・例や場面が違うだけなら、違いがわかる例を2〜3個まで残して1枚に入れる。いちばん詳しく正確な書き方を土台にする。\n・欄の書き方(記号・<br>・\\( \\) などの数式・【】など)は元のカードにそろえる。空の欄は空のまま。\n" +
+    "返事は次の JSON だけ(コードブロックに入れる):{\"fields\":{\"欄名\":\"中身\"}}\n\n" +
+    g.items.filter(id => A2.S.notes.has(id)).map((id, i) => { const n = A2.S.notes.get(id), r = simReps(id); return "カード" + (i + 1) + (n === n0 ? "(残す)" : "") + "[" + (r.st === "新規" ? "新規" : "復習" + r.reps + "回") + "]:" + JSON.stringify(n.f); }).join("\n"); }
+async function simMergeApply(text){ const sh = V.sheet, g = SIM && SIM.groups[sh.g]; if (!g) return "組が見つからない"; const J = thParse(text, "#anki2-merge"), F = J && (J.fields || J); if (!F || typeof F !== "object") return "読めなかった。返事全体(JSON の部分)をコピーして、もう一度押す";
+  const keep = A2.S.notes.get(g.items.find(id => g.mark[id] !== "del" && A2.S.notes.has(id)) || g.keep); if (!keep) return "残すカードが見つからない"; const nt = A2.S.notetypes.get(keep.nt), names = nt ? nt.fields : Object.keys(keep.f); let n = 0;
+  names.forEach(k => { if (typeof F[k] === "string") { keep.f[k] = F[k]; n++; } }); if (!n) return "欄の名前が合わなかった(" + names.slice(0, 4).join("・") + "…)"; keep.mod = Date.now(); await A2.save("notes", [keep]);
+  const others = g.items.filter(id => id !== keep.id); g.done = true; simSave(); await simDelete(others, "似たものを1枚にまとめた"); V.sheet = { k: "sim", id: "res" }; toast("1枚にまとめた"); render(); return ""; }
 async function thCopy(txt){ let ok = true; try { await navigator.clipboard.writeText(txt); } catch (e) { ok = false; } const url = whAiChat(); if (url && ok) window.open(url, "_blank", "noopener"); return ok; }
 function browser(){ if (V.bkind === "ex") return bkTabs() + exBrowser(); if (V.bkind === "wh") return bkTabs() + whBrowser(); const TH = V.th && V.th.res ? V.th : null;
   let xs = TH ? [...A2.S.cards.values()].filter(c => TH.res.sc[c.nid] && bfMatch(c) && (TH.only !== "good" || /[◎○]/.test(TH.judge[c.nid] || ""))) : [...A2.S.cards.values()].filter(c => bfMatch(c) && match(c, V.bq)); const today = A2.today();
@@ -4122,7 +4187,7 @@ function browser(){ if (V.bkind === "ex") return bkTabs() + exBrowser(); if (V.b
   const quick = [["is:dupexact", "全く同じカードが別にある"], ["is:dupold", "復習中と同じ語も"], ["added:today", "今日足した"], ["added:yesterday", "昨日足した"], ["is:empty", "表が空"], ["added:today is:empty", "今日足した・表が空"]].map(([q, l]) => `<button class="qchip${V.bq === q ? " on" : ""}" data-bquick="${esc(q)}">${l}</button>`).join("");
   return `${bkTabs()}${backBar}<div class="bsearch thsearch"><input id="bq" placeholder="言葉で探す(表・裏・欄の中身)" value="${esc(V.bq)}"${TH ? " disabled" : ""}><button class="btn ghost sm" data-th="open" title="思っている内容を書くと、AI が探す言葉を考えて、当てはまりそうなカードを集める">思うものを探す</button></div>${TH ? thBar(TH, xs) : `<div class="qchips">${quick}</div>`}${bar}
     <details class="syn"><summary>くわしい書き方(使わなくてよい)</summary>書き方:<code>deck:英語*</code> <code>tag:単語帳</code> <code>is:due</code> <code>is:new</code> <code>is:suspended</code> <code>flag:1</code> <code>prop:ivl&gt;20</code> <code>rated:1</code> <code>-tag:xx</code>(除く)</details>
-    <div class="bsort">並べ方 <select id="bsort">${[["due", "次の復習"], ["ivl", "間隔の長い順"], ["lapses", "忘れた回数"], ["deck", "デッキ"], ["front", "表の文字"], ["kind", "名札(欄「種類」)"], ["theme", "テーマ(欄「テーマ」)"]].map(([k, t]) => `<option value="${k}"${V.bsort === k ? " selected" : ""}>${t}</option>`).join("")}</select><span style="margin-left:auto">${xs.length}枚${sel.length ? "・" + sel.length + "枚を選んでいる" : ""}</span>${xs.length ? (sel.length === xs.length ? '<button class="linkx" data-bact="none" style="margin-left:.6rem">選ぶのをやめる</button>' : `<button class="linkx" data-ball style="margin-left:.6rem">全部選ぶ(${xs.length}枚)</button>`) : ""}</div>
+    <div class="bsort">並べ方 <select id="bsort">${[["due", "次の復習"], ["ivl", "間隔の長い順"], ["lapses", "忘れた回数"], ["deck", "デッキ"], ["front", "表の文字"], ["kind", "名札(欄「種類」)"], ["theme", "テーマ(欄「テーマ」)"]].map(([k, t]) => `<option value="${k}"${V.bsort === k ? " selected" : ""}>${t}</option>`).join("")}</select><span style="margin-left:auto">${xs.length}枚${sel.length ? "・" + sel.length + "枚を選んでいる" : ""}</span>${xs.length > 1 ? `<button class="linkx" data-sim="open" style="margin-left:.6rem" title="${sel.length ? "選んだカード" : "いま出ているカード全部"}の中から、似ているものを AI に探してもらう">似たものを探す</button>` : ""}${simLeft() ? `<button class="linkx" data-sim="show" style="margin-left:.6rem">似たもの 続き(${simLeft()}組)</button>` : ""}${xs.length ? (sel.length === xs.length ? '<button class="linkx" data-bact="none" style="margin-left:.6rem">選ぶのをやめる</button>' : `<button class="linkx" data-ball style="margin-left:.6rem">全部選ぶ(${xs.length}枚)</button>`) : ""}</div>
     ${sel.length ? `<div class="bact"><button class="btn sm" data-bact="deck">デッキを変える</button><button class="btn ghost sm" data-bact="tag">タグを足す</button><button class="btn ghost sm" data-bact="susp">一時停止の切り替え</button><button class="btn ghost sm" data-bact="flag">旗</button><button class="btn ghost sm" data-bact="aifix">AIで直す</button><button class="btn ghost sm" data-bact="split" title="1つのノートから何枚もできているカードを、1枚ずつ別のノートにする(兄弟でなくなる)">兄弟を分ける</button><button class="btn ghost sm" data-bact="reset">新規に戻す</button><button class="btn ghost sm" data-bact="wh" title="ノートを倉庫に入れ直す(カードはデッキから消え、取り出すと新規カードになる)">倉庫に戻す</button>${sel.some(id => (A2.S.cards.get(id) || {}).sgo) ? '<button class="btn ghost sm" data-bact="sgreset">段階を既定に戻す</button>' : ""}<button class="btn ghost sm" data-bact="del" style="color:var(--shu)">消す</button><button class="linkx" data-bact="none">選ぶのをやめる</button></div>` : ""}
     <div class="btable">${shown.map(c => { const d = A2.S.decks.get(c.deck), n = A2.S.notes.get(c.nid), nt = A2.S.notetypes.get(n.nt), wt = !c.susp && A2.waitOf(c), st = c.susp ? "一時停止" : wt ? "待ち(" + wt + ")" : c.st;
       return `<div class="brow"><input type="checkbox" data-bsel="${c.id}"${V.bsel[c.id] ? " checked" : ""} aria-label="選ぶ"><button data-card="${c.id}" style="border:0;background:none;text-align:left;padding:0"><b>${TH && TH.judge[c.nid] ? `<i class="thj thj-${TH.judge[c.nid] === "◎" ? "a" : TH.judge[c.nid] === "○" ? "b" : "c"}">${TH.judge[c.nid]}</i>` : ""}${esc(cardFront(c)) || "(表が空)"}</b><span class="stt s-${st === "復習" ? "習熟" : st === "新規" ? "新規" : "復習中"}">${st}</span>${TH ? `<div class="thhit">${(TH.res.hit[c.nid] || []).slice(0, 5).map(esc).join("・")}</div>` : ""}${/(^|\s)is:dup(old|exact)(\s|$)/.test(V.bq) && (dupTwin(n) || dupOld(n)) ? dupHint(dupTwin(n) || dupOld(n)) : ""}${c.flag ? ` <span class="fl" style="background:${FL[c.flag]}"></span>` : ""}<div class="meta">${esc(d.name)}・${esc(nt ? nt.name : "")}</div><div class="bstg${A2.stageTypeOf(c) ? " on" : ""}${c.sgo === "none" ? " none" : ""}" data-cstg="${c.id}" title="押すと、このカードの段階を見る・変える">${esc(stageLabel(c) + (c.sgo === "none" ? "(このカードだけ)" : ""))} ›</div></button><span class="due">${c.st === "新規" ? "まだ" : c.dueDay != null ? (c.dueDay - today <= 0 ? "今日" : (c.dueDay - today) + "日後") : "今日"}<br>間隔 ${c.ivl || 0}日</span></div>`; }).join("") || '<p class="note" style="padding:.5rem .7rem;margin:0">見つからない。</p>'}</div>
@@ -4660,6 +4725,7 @@ function sheetHtml(){ const sh = V.sheet; if (!sh) return "";
   if (sh.k === "fix") return fixSheet(sh);
   if (sh.k === "fxai") return fxAiSheet(sh);
   if (sh.k === "think") return thSheet(sh);
+  if (sh.k === "sim") return simSheet(sh);
   if (sh.k === "fixbox") return fixBoxSheet(sh);
   if (sh.k === "cstage") return cstageSheet(sh);
   if (sh.k === "ntnew") return ntNewSheet(sh);
@@ -4904,7 +4970,7 @@ if (MEMO.page) memoPost({ t: "hello" });
 function afterRender(y){ if (typeof memoAfter === "function") setTimeout(memoAfter, 0); if (!V.rv && WB.on) { WB.on = false; WB.pass = false; } if (typeof wbTB === "function") wbTB(); const old = $("sheetwrap");
   if (V.sheet) { const keep = old && old.dataset.k === sheetKey() && (V.sheet.k === "card" || V.sheet.k === "whcard");
     const html0 = sheetHtml(); if (!V.sheet) { if (old) old.remove(); } else
-    if (!keep) { if (old) old.remove(); const w = document.createElement("div"); w.id = "sheetwrap"; w.dataset.k = sheetKey(); w.innerHTML = `<div class="sheetbg" data-x></div><div class="sheet${V.sheet.k === "card" || V.sheet.k === "whcard" ? " wide" : ""}"><button class="close" data-x>閉じる</button>${html0}</div>`; document.body.appendChild(w);
+    if (!keep) { const same = old && old.dataset.k === sheetKey(), sy = same ? (old.querySelector(".sheet") || {}).scrollTop || 0 : 0; if (old) old.remove(); const w = document.createElement("div"); w.id = "sheetwrap"; w.dataset.k = sheetKey(); if (same) w.classList.add("again"); w.innerHTML = `<div class="sheetbg" data-x></div><div class="sheet${V.sheet.k === "card" || V.sheet.k === "whcard" ? " wide" : ""}"><button class="close" data-x>閉じる</button>${html0}</div>`; document.body.appendChild(w); if (sy) w.querySelector(".sheet").scrollTop = sy;
       if (V.sheet.k === "card") { const c = A2.S.cards.get(V.sheet.id); showInFrame($("pv-frame"), stagePvCard(c, V.sheet.pv), !!V.sheet.back, V.sheet.draft); }
       if (V.sheet.k === "whcard") { const w = A2.S.wh.get(V.sheet.id); if (w) whShow($("wh-frame"), w, V.sheet.ti || 0, !!V.sheet.back, V.sheet.draft); } } }
   else if (old) old.remove();
@@ -4985,6 +5051,23 @@ document.addEventListener("click", async e => { if (e.target.closest(".lka")) re
   if (b.hasAttribute("data-pcgo")) { const P = rpLoad(); if (!P) return; if (P.hasF && !PACEf) { rpSet(null); toast("このペースは続けられない(絞り込みの復習だった)"); render(); return; } startStudy(P.prefix, P.hasF ? PACEf : undefined, P.title); return; }
   if (V.rv && V.rv.upz && b.closest("#rv-ctl")) { rvUserPause(false); return; }   // 止めている間は、下のどのボタンもまず再開
   if (b.hasAttribute("data-whdup")) { V.whf = V.whf || {}; V.whf.dup = V.whf.dup === b.dataset.whdup ? "" : b.dataset.whdup; V.whbsel = {}; render(); return; }
+  if (d.sim) { const sh = V.sheet && V.sheet.k === "sim" ? V.sheet : null;
+    if (d.sim === "open") { const sel = Object.keys(V.bsel).filter(k => V.bsel[k]), cids = sel.length ? sel : (V.blist || []), ids = [...new Set(cids.map(id => (A2.S.cards.get(id) || {}).nid).filter(id => id && A2.S.notes.has(id)))];
+      if (ids.length < 2) { toast("2ノート以上を出してから"); return; } if (SIM && simLeft() && !confirm("前に探した結果(まだ " + simLeft() + "組)を捨てて、探し直す?")) return;
+      SIM = { ids, label: (sel.length ? "選んだ" : (V.bq || "ぜんぶ")) + "・" + ids.length + "ノート", groups: null }; simSave(); const ok = await thCopy(simPrompt(ids)); V.sheet = { k: "sim", id: "ask", err: ok ? "" : "コピーできなかった。「コピーし直す」を押す" }; render(); return; }
+    if (d.sim === "show") { V.sheet = { k: "sim", id: SIM && SIM.groups ? "res" : "ask" }; render(); return; }
+    if (d.sim === "copy" && SIM) { const ok = await thCopy(simPrompt(SIM.ids)); toast(ok ? "コピーした" : "コピーできなかった"); return; }
+    if ((d.sim === "paste" || d.sim === "use") && sh) { let t = ""; if (d.sim === "use") t = ($("sim-paste") || {}).value || ""; else { try { t = await navigator.clipboard.readText(); } catch (e) { sh.err = "貼り付けを許してもらえなかった。下の「うまく貼れないとき」に貼る"; render(); return; } } const err = simApplyReply(t); if (err) { sh.err = err; render(); } return; }
+    if (d.sim === "k" && SIM) { const g = SIM.groups[+d.g]; if (g) { g.mark[d.n] = g.mark[d.n] === "del" ? "keep" : "del"; simSave(); render(); } return; }
+    if (d.sim === "x" && SIM) { SIM.open = SIM.open === d.n ? null : d.n; render(); return; }
+    if (d.sim === "go" && SIM) { const g = SIM.groups[+d.g]; if (!g) return; const del = g.items.filter(id => g.mark[id] === "del"); if (del.length === g.items.length) { toast("1枚は「残す」にして"); return; } g.done = true; simSave(); await simDelete(del, "似たものを整理した"); render(); return; }
+    if (d.sim === "bulk" && SIM) { const del = []; SIM.groups.forEach(g => { if (g.done || g.lv === "near") return; const dl = g.items.filter(id => g.mark[id] === "del" && A2.S.notes.has(id)); if (dl.length && dl.length < g.items.length) { del.push(...dl); g.done = true; } }); if (!del.length) return; if (!confirm("ほぼ同じ・劣化の組で「消す」になっている " + del.length + "ノートを消す?(ごみ箱に30日残る)")) return; simSave(); await simDelete(del, "似たものをまとめて消した"); render(); return; }
+    if (d.sim === "skip" && SIM) { const g = SIM.groups[+d.g]; if (!g) return; const c = A2.S.cfg.get("simskip"), v = new Set((c && c.v) || []); simPairs(g.items).forEach(k => v.add(k)); await A2.save("cfg", [{ id: "simskip", v: [...v].slice(-5000) }]); g.done = true; simSave(); toast("別物にした(次から出さない)"); render(); return; }
+    if (d.sim === "merge" && SIM) { const g = SIM.groups[+d.g]; if (!g) return; const ok = await thCopy(simMergePrompt(g)); V.sheet = { k: "sim", id: "merge", g: +d.g, err: ok ? "" : "コピーできなかった。「コピーし直す」を押す" }; render(); return; }
+    if (d.sim === "mcopy" && sh && SIM) { const ok = await thCopy(simMergePrompt(SIM.groups[sh.g])); toast(ok ? "コピーした" : "コピーできなかった"); return; }
+    if ((d.sim === "mpaste" || d.sim === "muse") && sh) { let t = ""; if (d.sim === "muse") t = ($("sim-mpaste") || {}).value || ""; else { try { t = await navigator.clipboard.readText(); } catch (e) { sh.err = "貼り付けを許してもらえなかった。下の「うまく貼れないとき」に貼る"; render(); return; } } const err = await simMergeApply(t); if (err) { sh.err = err; render(); } return; }
+    if (d.sim === "end") { if (!confirm("この結果を捨てる?(カードはそのまま)")) return; SIM = null; simSave(); V.sheet = null; render(); return; }
+    return; }
   if (d.th) { const T = V.th, sh = V.sheet && V.sheet.k === "think" ? V.sheet : null;
     if (d.th === "open" || d.th === "words") { V.sheet = { k: "think", q: T ? T.q : "" }; render(); setTimeout(() => { const el = $("th-q"); if (el) el.focus(); }, 60); return; }
     if (d.th === "ask") { const el = $("th-q"), q = (el ? el.value : (sh && sh.q) || "").trim(); if (!q) { toast("探したいものを書いて"); return; } const ok = await thCopy(thPromptWords(q)); V.sheet = { k: "think", q, asked: true, err: ok ? "" : "コピーできなかった。もう一度押す" }; render(); return; }
@@ -5487,7 +5570,7 @@ if (document.readyState === "complete") boot1(); else { document.addEventListene
 /* ── exercise.js ── */
 /* Anki2 演習 — 材料(問題集・ばらの問題)・解法の地図・結果・画面いっぱいの演習。データは分野ごとに A2.S.exsub */
 "use strict";
-window.APP_VER_EX = "r7.03";
+window.APP_VER_EX = "r7.04";
 const EXK = [ ["常に", "常に意識", "読んでいるあいだ、ずっと意識すること"], ["もし", "もし〜なら", "何かに出会ったら、こうする"], ["型", "問題の型", "この型の問題が出たら、こう解く"], ["手順", "手順", "この順番で進める"] ];
 let EXV = { fview: "flow", fopen: [], flink: null, fsx: {}, sub: null, tab: "材料", area: null, kind: "常に", mat: null, run: null, mopen: {}, mstep: {}, adding: false };
 /* r5.17 お試し:EXV.trial = { sid, doc(写し), subj?, ent? } のあいだは、その分野の記録を写しに向ける。写しは保存しない */
@@ -7510,7 +7593,7 @@ document.addEventListener("input", e => { const t = e.target; if (!V.sheet) retu
    ・変わった分のファイルがたまったら、どれかの端末が全体のファイル(sync/notes/… など)にまとめ直し、古いものを片づける
    ・記録は1件ずつ見比べて、新しいほうを残す。消した印も伝える。復習の記録は足すだけ */
 "use strict";
-window.APP_VER_SYNC = "r7.03";
+window.APP_VER_SYNC = "r7.04";
 const SYNC = { busy: false, err: "", last: 0, timer: null, note: "", again: false, p: null };
 const STORES_SYNC = ["notetypes", "decks", "subjects", "stages", "notes", "cards", "revlog", "exsub", "memos", "wh", "cfg"];   // 先に入れ物(ノートタイプ・デッキ)、次にノート、それからカードと記録
 const conn = () => A2.S.meta.conn || null;
