@@ -445,6 +445,7 @@ button.tb2{font:inherit;color:inherit;cursor:pointer;border-style:dashed;border-
 .simk{flex:0 0 auto;width:2.6rem;font:inherit;font-size:.72rem;font-weight:800;border-radius:6px;padding:.2rem 0;cursor:pointer;border:1px solid var(--ink);background:var(--ink);color:var(--paper)}.simr.del .simk{background:#F6E1DC;color:var(--shu);border-color:#F6E1DC}
 .simt{flex:1;min-width:0;font:inherit;text-align:left;background:none;border:0;padding:0;cursor:pointer;color:var(--ink)}.simt b{display:block;font-size:.88rem}.simt span{display:block;font-size:.74rem;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .simst{flex:0 0 auto;font-size:.7rem;color:var(--sub);text-align:right}.simst b{color:var(--ok)}
+.cardbox.simcb{margin:.15rem 0 .45rem 3.1rem;min-height:0;padding:.4rem;flex:none}.simcb .rvframe{width:100%;border:0;display:block;min-height:4rem !important}
 .simx{margin:.1rem 0 .3rem 3.1rem;font-size:.78rem;line-height:1.5;white-space:pre-wrap;word-break:break-word;border-left:2px solid var(--rule);padding-left:.5rem}.simx i{font-style:normal;color:var(--sub);font-size:.7rem;display:block;margin-top:.25rem}
 .simgo{display:flex;gap:.35rem;margin-top:.35rem}.simgo button{flex:1;font:inherit;font-size:.78rem;font-weight:700;padding:.4rem .2rem;border:1px solid var(--rule);border-radius:8px;background:#fff;color:var(--ink);cursor:pointer}.simgo .go{background:var(--ink);color:var(--paper);border-color:var(--ink)}.simgo .mg{border-color:#2f4f8a;color:#2f4f8a}
 .simsec{display:flex;align-items:center;gap:.5rem;margin:.9rem 0 .2rem;font-weight:800}.simsec span{color:var(--sub);font-weight:400;font-size:.8rem}.simsec button{margin-left:auto}
@@ -1809,7 +1810,7 @@ A2.fixFromRecord = async items => { const fix = []; items.forEach(({ c, r }) => 
     fix.push(x); }); if (fix.length) await A2.save("cards", fix); return fix.length; };
 /* 記録が正:カードの状態が復習の記録と食い違っていたら、記録どおりに直す(全部の端末で自動に) */
 A2.healFromRecords = async () => { const au = A2.audit(); if (!au.bad.length) return 0; return await A2.fixFromRecord(au.bad); };
-A2.VER = "r7.04";
+A2.VER = "r7.05";
 window.A2 = A2;
 
 </script>
@@ -1817,7 +1818,7 @@ window.A2 = A2;
 /* ── app.js ── */
 /* Anki2 r1 — 画面。データは core.js の A2.S にある */
 "use strict";
-const APP_VERSION = "r7.04"; window.APP_VER_APP = APP_VERSION;
+const APP_VERSION = "r7.05"; window.APP_VER_APP = APP_VERSION;
 const $ = id => document.getElementById(id), esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const CATS0 = [ { id: "study", name: "学習系" }, { id: "regime", name: "体制系" }, { id: "culture", name: "教養系" } ];
 // r6.66 分類は自由に足す・名前を変える・並べ替える・消せる(cfg "cats" に入れて同期する)
@@ -4150,8 +4151,12 @@ async function simDelete(nids, why){ nids = nids.filter(id => A2.S.notes.has(id)
   await A2.remove("cards", cids, { why }); await A2.remove("notes", nids, { why }); const keys = new Set(cids.map(id => "cards:" + id).concat(nids.map(id => "notes:" + id)));
   const old = document.querySelector(".undobar"); if (old) old.remove(); const ub = document.createElement("div"); ub.className = "undobar"; ub.innerHTML = `<span><b>${nids.length}ノート消した</b>(ごみ箱に30日)</span><button type="button">元に戻す</button>`; document.body.appendChild(ub);
   const tm = setTimeout(() => ub.remove(), 8000); ub.querySelector("button").onclick = async () => { clearTimeout(tm); ub.remove(); const items = (await A2.all("trash")).filter(t => keys.has(t.id)); if (!items.length) { toast("戻せなかった(ごみ箱から戻して)"); return; } await A2.untrash(items); (SIM && SIM.groups || []).forEach(g => { if (g.items.some(id => nids.includes(id))) g.done = false; }); simSave(); toast("元に戻した"); render(); }; }
-function simRow(g, gi, nid){ const n = A2.S.notes.get(nid); if (!n) return ""; const r = simReps(nid), f = simFields(n, 3, 70), open = SIM.open === nid, k = g.mark[nid] !== "del";
-  return `<div class="simr ${k ? "keep" : "del"}"><button class="simk" data-sim="k" data-g="${gi}" data-n="${nid}">${k ? "残す" : "消す"}</button><button class="simt" data-sim="x" data-n="${nid}"><b>${esc(f[0] ? f[0][1] : "(空)")}</b>${f.slice(1).map(([, v]) => `<span>${esc(v)}</span>`).join("")}</button><span class="simst">${r.st === "復習" ? `<b>復習 ${r.reps}回</b>` : "新規"}</span></div>${open ? `<div class="simx">${simFields(n, 20, 0).map(([k2, v]) => `<i>${esc(k2)}</i>${esc(v.replace(/ \/ /g, "\n"))}`).join("")}</div>` : ""}`; }
+/* r7.05 開くと、ブラウザのプレビューと同じ見た目(答えの面)で出す。組の中は同じ番号のカードで比べる */
+function simCard(nid, ord){ const cs = [...A2.S.cards.values()].filter(c => c.nid === nid).sort((a, b) => a.ord - b.ord); return cs.find(c => c.ord === ord) || cs[0]; }
+const simIsOpen = nid => !!(SIM.opens && SIM.opens[nid]);
+function simFrames(){ document.querySelectorAll("#sheetwrap [data-simfr]").forEach(fr => { const c = A2.S.cards.get(fr.dataset.simfr); if (c) showInFrame(fr, c, true); }); }
+function simRow(g, gi, nid){ const n = A2.S.notes.get(nid); if (!n) return ""; const r = simReps(nid), f = simFields(n, 3, 70), open = simIsOpen(nid), k = g.mark[nid] !== "del";
+  return `<div class="simr ${k ? "keep" : "del"}"><button class="simk" data-sim="k" data-g="${gi}" data-n="${nid}">${k ? "残す" : "消す"}</button><button class="simt" data-sim="x" data-n="${nid}"><b>${esc(f[0] ? f[0][1] : "(空)")}</b>${f.slice(1).map(([, v]) => `<span>${esc(v)}</span>`).join("")}</button><span class="simst">${r.st === "復習" ? `<b>復習 ${r.reps}回</b>` : "新規"}</span></div>${open ? (() => { const c0 = simCard(g.items.find(id => A2.S.notes.has(id)), 0), c = simCard(nid, c0 ? c0.ord : 0); return c ? `<div class="cardbox rvf simcb"><iframe class="rvframe" data-simfr="${c.id}" title="カード" srcdoc="${esc(FRAME_DOC())}" style="min-height:6rem"></iframe></div>` : ""; })() : ""}`; }
 function simSheet(sh){ if (!SIM) return "<h3>似たもの</h3><p class='note'>まだ探していない。</p>";
   if (sh.id === "ask" || !SIM.groups) return `<h3>似たものを探す</h3><p class="note">${SIM.ids.length}ノート(${esc(SIM.label || "")})を AI に見せる頼む文をコピーした。${whAiChat() ? "開いたいつものチャット" : "いつものチャット"}に貼って、返事をコピーしてから押す。</p>
     <div class="row" style="gap:.5rem;flex-wrap:wrap"><button class="btn" data-sim="paste">返事を貼る</button><button class="btn ghost sm" data-sim="copy">コピーし直す</button><button class="linkx" data-aichat>${whAiChat() ? "開くチャットを変える" : "開くチャットを決める"}</button></div>${SIM.ids.length > 400 ? `<p class="note">多い(${SIM.ids.length}ノート)。見落としが増えるので、デッキや新規などで範囲をしぼると正確になる。</p>` : ""}
@@ -4161,7 +4166,7 @@ function simSheet(sh){ if (!SIM) return "<h3>似たもの</h3><p class='note'>�
     <details class="aipaste" style="margin-top:.5rem"><summary class="note">うまく貼れないとき</summary><textarea id="sim-mpaste" rows="4" placeholder="#anki2-merge の返事をここに貼る"></textarea><button class="btn sm" data-sim="muse" style="margin-top:.3rem">これを使う</button></details>${sh.err ? `<div class="aierr">${esc(sh.err)}</div>` : ""}`; }
   const live = g => !g.done && g.items.filter(id => A2.S.notes.has(id)).length > 1, gs = SIM.groups.map((g, i) => [g, i]).filter(([g]) => live(g)), hard = gs.filter(([g]) => g.lv !== "near"), soft = gs.filter(([g]) => g.lv === "near");
   const delN = hard.reduce((a, [g]) => a + g.items.filter(id => g.mark[id] === "del" && A2.S.notes.has(id)).length, 0), LV = { same: "ほぼ同じ", worse: "劣化", near: "少し似ている" };
-  const card = ([g, gi]) => `<div class="simg"><div class="simh"><span class="simlv ${g.lv}">${LV[g.lv]}</span><span>${esc(g.why)}</span></div>${g.items.map(id => simRow(g, gi, id)).join("")}
+  const card = ([g, gi]) => `<div class="simg"><div class="simh"><span class="simlv ${g.lv}">${LV[g.lv]}</span><span>${esc(g.why)}</span><button class="linkx" data-sim="all" data-g="${gi}" style="margin-left:auto;white-space:nowrap">${g.items.every(id => simIsOpen(id)) ? "閉じる" : "並べて見る"}</button></div>${g.items.map(id => simRow(g, gi, id)).join("")}
     <div class="simgo"><button class="go" data-sim="go" data-g="${gi}">この形で決める</button><button class="mg" data-sim="merge" data-g="${gi}">1枚にまとめる</button><button data-sim="skip" data-g="${gi}">別物</button></div></div>`;
   return `<h3>似たもの<small style="margin-left:.5rem">${esc(SIM.label || "")}・${gs.length}組</small></h3>${gs.length ? "" : '<p class="note">ぜんぶ決めた。</p>'}
     ${hard.length ? `<div class="simsec">ほぼ同じ・劣化<span>${hard.length}組</span>${delN ? `<button class="btn sm" data-sim="bulk" style="background:var(--shu);border-color:var(--shu)">まとめて消す(${delN}ノート)</button>` : ""}</div>${hard.map(card).join("")}` : ""}
@@ -4972,7 +4977,8 @@ function afterRender(y){ if (typeof memoAfter === "function") setTimeout(memoAft
     const html0 = sheetHtml(); if (!V.sheet) { if (old) old.remove(); } else
     if (!keep) { const same = old && old.dataset.k === sheetKey(), sy = same ? (old.querySelector(".sheet") || {}).scrollTop || 0 : 0; if (old) old.remove(); const w = document.createElement("div"); w.id = "sheetwrap"; w.dataset.k = sheetKey(); if (same) w.classList.add("again"); w.innerHTML = `<div class="sheetbg" data-x></div><div class="sheet${V.sheet.k === "card" || V.sheet.k === "whcard" ? " wide" : ""}"><button class="close" data-x>閉じる</button>${html0}</div>`; document.body.appendChild(w); if (sy) w.querySelector(".sheet").scrollTop = sy;
       if (V.sheet.k === "card") { const c = A2.S.cards.get(V.sheet.id); showInFrame($("pv-frame"), stagePvCard(c, V.sheet.pv), !!V.sheet.back, V.sheet.draft); }
-      if (V.sheet.k === "whcard") { const w = A2.S.wh.get(V.sheet.id); if (w) whShow($("wh-frame"), w, V.sheet.ti || 0, !!V.sheet.back, V.sheet.draft); } } }
+      if (V.sheet.k === "whcard") { const w = A2.S.wh.get(V.sheet.id); if (w) whShow($("wh-frame"), w, V.sheet.ti || 0, !!V.sheet.back, V.sheet.draft); }
+      if (V.sheet.k === "sim") simFrames(); } }
   else if (old) old.remove();
   if (V.toast) { const t = document.createElement("div"); t.className = "toast"; t.textContent = V.toast; document.body.appendChild(t); setTimeout(() => t.remove(), 2000); V.toast = ""; }
   if (V.top) { window.scrollTo(0, 0); V.top = false; } else window.scrollTo(0, y);
@@ -5059,7 +5065,8 @@ document.addEventListener("click", async e => { if (e.target.closest(".lka")) re
     if (d.sim === "copy" && SIM) { const ok = await thCopy(simPrompt(SIM.ids)); toast(ok ? "コピーした" : "コピーできなかった"); return; }
     if ((d.sim === "paste" || d.sim === "use") && sh) { let t = ""; if (d.sim === "use") t = ($("sim-paste") || {}).value || ""; else { try { t = await navigator.clipboard.readText(); } catch (e) { sh.err = "貼り付けを許してもらえなかった。下の「うまく貼れないとき」に貼る"; render(); return; } } const err = simApplyReply(t); if (err) { sh.err = err; render(); } return; }
     if (d.sim === "k" && SIM) { const g = SIM.groups[+d.g]; if (g) { g.mark[d.n] = g.mark[d.n] === "del" ? "keep" : "del"; simSave(); render(); } return; }
-    if (d.sim === "x" && SIM) { SIM.open = SIM.open === d.n ? null : d.n; render(); return; }
+    if (d.sim === "x" && SIM) { SIM.opens = SIM.opens || {}; SIM.opens[d.n] = !SIM.opens[d.n]; render(); return; }
+    if (d.sim === "all" && SIM) { const g = SIM.groups[+d.g]; if (!g) return; SIM.opens = SIM.opens || {}; const on = !g.items.every(id => SIM.opens[id]); g.items.forEach(id => SIM.opens[id] = on); render(); return; }
     if (d.sim === "go" && SIM) { const g = SIM.groups[+d.g]; if (!g) return; const del = g.items.filter(id => g.mark[id] === "del"); if (del.length === g.items.length) { toast("1枚は「残す」にして"); return; } g.done = true; simSave(); await simDelete(del, "似たものを整理した"); render(); return; }
     if (d.sim === "bulk" && SIM) { const del = []; SIM.groups.forEach(g => { if (g.done || g.lv === "near") return; const dl = g.items.filter(id => g.mark[id] === "del" && A2.S.notes.has(id)); if (dl.length && dl.length < g.items.length) { del.push(...dl); g.done = true; } }); if (!del.length) return; if (!confirm("ほぼ同じ・劣化の組で「消す」になっている " + del.length + "ノートを消す?(ごみ箱に30日残る)")) return; simSave(); await simDelete(del, "似たものをまとめて消した"); render(); return; }
     if (d.sim === "skip" && SIM) { const g = SIM.groups[+d.g]; if (!g) return; const c = A2.S.cfg.get("simskip"), v = new Set((c && c.v) || []); simPairs(g.items).forEach(k => v.add(k)); await A2.save("cfg", [{ id: "simskip", v: [...v].slice(-5000) }]); g.done = true; simSave(); toast("別物にした(次から出さない)"); render(); return; }
@@ -5570,7 +5577,7 @@ if (document.readyState === "complete") boot1(); else { document.addEventListene
 /* ── exercise.js ── */
 /* Anki2 演習 — 材料(問題集・ばらの問題)・解法の地図・結果・画面いっぱいの演習。データは分野ごとに A2.S.exsub */
 "use strict";
-window.APP_VER_EX = "r7.04";
+window.APP_VER_EX = "r7.05";
 const EXK = [ ["常に", "常に意識", "読んでいるあいだ、ずっと意識すること"], ["もし", "もし〜なら", "何かに出会ったら、こうする"], ["型", "問題の型", "この型の問題が出たら、こう解く"], ["手順", "手順", "この順番で進める"] ];
 let EXV = { fview: "flow", fopen: [], flink: null, fsx: {}, sub: null, tab: "材料", area: null, kind: "常に", mat: null, run: null, mopen: {}, mstep: {}, adding: false };
 /* r5.17 お試し:EXV.trial = { sid, doc(写し), subj?, ent? } のあいだは、その分野の記録を写しに向ける。写しは保存しない */
@@ -7593,7 +7600,7 @@ document.addEventListener("input", e => { const t = e.target; if (!V.sheet) retu
    ・変わった分のファイルがたまったら、どれかの端末が全体のファイル(sync/notes/… など)にまとめ直し、古いものを片づける
    ・記録は1件ずつ見比べて、新しいほうを残す。消した印も伝える。復習の記録は足すだけ */
 "use strict";
-window.APP_VER_SYNC = "r7.04";
+window.APP_VER_SYNC = "r7.05";
 const SYNC = { busy: false, err: "", last: 0, timer: null, note: "", again: false, p: null };
 const STORES_SYNC = ["notetypes", "decks", "subjects", "stages", "notes", "cards", "revlog", "exsub", "memos", "wh", "cfg"];   // 先に入れ物(ノートタイプ・デッキ)、次にノート、それからカードと記録
 const conn = () => A2.S.meta.conn || null;
