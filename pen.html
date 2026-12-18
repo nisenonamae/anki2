@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
-<title>書き板(試し15)</title>
+<title>書き板(試し16)</title>
 <script defer src="https://cdn.jsdelivr.net/npm/mathlive@0.111.4/mathlive.min.js"></script>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/mathlive@0.111.4/mathlive-fonts.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/mathlive@0.111.4/mathlive-static.css">
@@ -829,9 +829,9 @@ const keyLabel = k => !k ? "なし" : k.replace("Escape", "Esc").replace("ArrowR
 
 /* ── 記号(略語を打つと記号になる) ──  [略語, 中身, 名前]  #? は空欄 */
 const GROUPS = [
-  ["くらべる", [["<=", "\\leqq", "小なりイコール"], [">=", "\\geqq", "大なりイコール"], ["!=", "\\ne", "等しくない"], ["=~", "\\fallingdotseq", "ほぼ等しい ≒"], ["~~", "\\approx", "近似"], ["<<", "\\ll", "非常に小さい"], [">>", "\\gg", "非常に大きい"], ["hirei", "\\propto", "比例"], ["leq", "\\le", "小なりイコール(≤)"], ["geq", "\\ge", "大なりイコール(≥)"], ["~=", "\\simeq", "≃"]]],
+  ["くらべる", [["<=", "\\leqq", "小なりイコール"], [">=", "\\geqq", "大なりイコール"], ["!=", "\\ne", "等しくない"], ["=~", "\\fallingdotseq", "ほぼ等しい ≒"], ["~~", "\\approx", "近似"], ["<<", "\\ll", "非常に小さい"], [">>", "\\gg", "非常に大きい"], ["hirei", "\\propto", "比例"], ["leq", "\\le", "小なりイコール(≤)"], ["geq", "\\ge", "大なりイコール(≥)"], ["~=", "\\simeq", "≃"], ["><", "\\gtrless", "大小(≷)"], ["<>", "\\lessgtr", "小大(≶)"]]],
   ["論理", [["=>", "\\Rightarrow", "ならば"], ["<==", "\\Leftarrow", "逆向き"], ["<=>", "\\Leftrightarrow", "同値"], [":.", "\\therefore", "ゆえに"], [".:", "\\because", "なぜなら"], ["not", "\\neg", "否定"], ["AA", "\\forall", "すべての"], ["EE", "\\exists", "存在する"], ["lra", "\\leftrightarrow", "↔"], ["Lra", "\\Longrightarrow", "⟹(長い)"], ["mid", "\\mid", "|(割り切る・条件)"]]],
-  ["ことば", [["katu", "\\text{かつ}", "かつ"], ["or", "\\text{または}", "または"], ["yori", "\\text{より}", "より"], ["yotte", "\\text{よって}", "よって"], ["tooku", "\\text{とおく}", "とおく"], ["notoki", "\\text{のとき}", "のとき"], ["tadasi", "\\text{ただし}", "ただし"], ["gyaku", "\\text{逆に}", "逆に"]]],
+  ["ことば", [["katu", "\\text{かつ}", "かつ"], ["Or", "\\text{または}", "または"], ["yori", "\\text{より}", "より"], ["yotte", "\\text{よって}", "よって"], ["tooku", "\\text{とおく}", "とおく"], ["notoki", "\\text{のとき}", "のとき"], ["tadasi", "\\text{ただし}", "ただし"], ["gyaku", "\\text{逆に}", "逆に"]]],
   ["計算", [["+-", "\\pm", "プラスマイナス"], ["-+", "\\mp", "マイナスプラス"], ["xx", "\\times", "かける"], ["div", "\\div", "わる"], ["*", "\\cdot", "中点・内積"], ["...", "\\cdots", "…(中央)"], ["frac", "\\frac{#?}{#?}", "分数"], ["sqrt", "\\sqrt{#?}", "ルート"], ["cbrt", "\\sqrt[3]{#?}", "3乗根"], ["root", "\\sqrt[#?]{#?}", "n乗根"], ["abs", "\\left|#?\\right|", "絶対値"], ["gauss", "\\left[#?\\right]", "ガウス記号"], ["inv", "^{-1}", "逆数・逆関数"], ["oo", "\\infty", "無限大"], ["ldots", "\\ldots", "…(下)"], ["vdots", "\\vdots", "⋮(縦)"], ["ddots", "\\ddots", "⋱(斜め)"], ["floor", "\\left\\lfloor#?\\right\\rfloor", "切り捨て ⌊x⌋"], ["ceil", "\\left\\lceil#?\\right\\rceil", "切り上げ ⌈x⌉"], ["binom", "\\binom{#?}{#?}", "二項係数"], ["fact", "!", "階乗 !"], ["rdot", "\\dot{#?}", "循環小数の点"], ["bar", "\\bar{#?}", "バー(短い)"], ["hat", "\\hat{#?}", "ハット"], ["pct", "\\%", "パーセント %"]]],
   ["関数", [["sin", "\\sin", "サイン"], ["cos", "\\cos", "コサイン"], ["tan", "\\tan", "タンジェント"], ["log", "\\log_{#?}", "対数"], ["ln", "\\ln", "自然対数"], ["epow", "e^{#?}", "eの累乗"], ["@", "\\circ", "合成"], ["fx", "f\\left(x\\right)", "f(x)"], ["exp", "\\exp", "exp"], ["max", "\\max", "最大"], ["min", "\\min", "最小"]]],
   ["微分・積分", [["lim", "\\lim_{#?\\to#?}", "極限"], ["nlim", "\\lim_{n\\to\\infty}", "n→∞の極限"], ["hlim", "\\lim_{h\\to0}", "h→0の極限"], ["int", "\\int_{#?}^{#?}", "定積分"], ["Int", "\\int", "不定積分"], ["dx", "\\,dx", "dx"], ["ddx", "\\frac{d}{dx}", "d/dx"], ["dydx", "\\frac{dy}{dx}", "dy/dx"], ["brk", "\\left[#?\\right]_{#?}^{#?}", "[F(x)] 上端下端"], ["up", "\\nearrow", "増加 ↗"], ["dn", "\\searrow", "減少 ↘"], ["->", "\\to", "→"], ["d2", "\\frac{d^2y}{dx^2}", "2階微分"], ["pd", "\\partial", "∂(偏微分)"], ["dt", "\\,dt", "dt"], ["dth", "\\,d\\theta", "dθ"]]],
@@ -868,6 +868,19 @@ function makeEd(){
   ED.classList.add("hid"); ED.style.left = "-99999px"; ED.style.top = "0px"; world.appendChild(ED);
   /* スマホのキーボードが「...」を「…」の1文字にしたとき・日本語入力で「・・・」と打ったときも、「...」の記号(⋯)にする */
   const dotsL = () => { const d = SYMS.find(x => x.a0 === "..."), c = d && symOf(d); return c && !c.off ? c.l : null; };
+  /* 添字を楽に:文字のすぐ後の数字は自動で添字(a1 → a₁、x12 → x₁₂。数字以外を打つと添字から出る)。
+     文字のすぐ後の「.」は添字の入口(p.k → p_k。1文字入れたら自動で出る)。長い添字(n+1 など)は今までどおり「_」で */
+  const tailLetters = () => { let v = ""; try { v = ED.getValue(0, ED.position, "latex"); } catch (e) { return ""; } const m = /(?:^|[^\\a-zA-Z])([a-zA-Z]+)$/.exec(v); return m ? m[1] : ""; };
+  const inSub = () => { try { const v = ED.getValue(0, ED.position, "latex"); let d = 0; for (let i = v.lastIndexOf("_{"); i >= 0 && i < v.length; i++) { if (v[i] === "{") d++; else if (v[i] === "}") d--; } return v.lastIndexOf("_{") >= 0 && d > 0; } catch (e) { return false; } };
+  const scPrefix = (letters, ch) => { const keys = Object.keys(ED.inlineShortcuts || {}); for (let i = 0; i < letters.length; i++) { const t = letters.slice(i) + ch; if (keys.some(k => k.startsWith(t))) return true; } return false; };
+  ED.addEventListener("beforeinput", e => { if (e.inputType !== "insertText" || typeof e.data !== "string" || e.data.length !== 1 || ED.mode === "text") return; const ch = e.data;
+    const lb = ED._lastBI; if (lb && lb.ch === ch && e.timeStamp - lb.t < 60) { if (lb.pd) e.preventDefault(); return; }   // パソコンのキーでは同じ1文字に2回来るので、2回めは1回めと同じにする
+    ED._lastBI = { ch, t: e.timeStamp, pd: false }; const pd = () => { e.preventDefault(); ED._lastBI.pd = true; };
+    if (ED._sub) { const m = ED._sub; if (m === "d" && /[0-9]/.test(ch)) return; if (m === "l" && !ED._subN) { ED._subN = 1; return; } ED._sub = null; ED._subN = 0; ED.executeCommand("moveAfterParent"); if (ch === " ") pd(); return; }
+    if (inSub()) return; const L = tailLetters(); if (!L) return;
+    if (/[0-9]/.test(ch) && !scPrefix(L, ch)) { ED.executeCommand("moveToSubscript"); ED._sub = "d"; return; }
+    if (ch === "." && !scPrefix(L, ".")) { pd(); ED.insert("_{#?}", { selectionMode: "placeholder", focus: true }); ED._sub = "l"; ED._subN = 0; } }, true);
+  ED.addEventListener("keydown", e => { if (ED._sub && /^(Arrow|Backspace|Delete|Escape|Enter|Tab)/.test(e.key)) { ED._sub = null; ED._subN = 0; } }, true);
   ED.addEventListener("beforeinput", e => { const dl = dotsL(); if (dl && (e.data === "…" || e.data === "⋯")) { e.preventDefault(); ED.insert(dl, { focus: true, scrollIntoView: true }); } });
   ED.addEventListener("input", () => { const dl = dotsL(); if (!dl) return; let v = ""; try { v = ED.getValue(0, ED.position, "latex"); } catch (e) { return; }
     if (/(・・・|．．．)$/.test(v)) { for (let i = 0; i < 3; i++) ED.executeCommand("deleteBackward"); ED.insert(dl, { focus: true }); } else if (/\\ldots$/.test(v) && ED._lastKey === "…") { ED.executeCommand("deleteBackward"); ED.insert(dl, { focus: true }); } });
