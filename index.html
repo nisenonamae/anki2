@@ -1813,7 +1813,7 @@ A2.fixFromRecord = async items => { const fix = []; items.forEach(({ c, r }) => 
     fix.push(x); }); if (fix.length) await A2.save("cards", fix); return fix.length; };
 /* 記録が正:カードの状態が復習の記録と食い違っていたら、記録どおりに直す(全部の端末で自動に) */
 A2.healFromRecords = async () => { const au = A2.audit(); if (!au.bad.length) return 0; return await A2.fixFromRecord(au.bad); };
-A2.VER = "r7.09";
+A2.VER = "r7.10";
 window.A2 = A2;
 
 </script>
@@ -1821,7 +1821,7 @@ window.A2 = A2;
 /* ── app.js ── */
 /* Anki2 r1 — 画面。データは core.js の A2.S にある */
 "use strict";
-const APP_VERSION = "r7.09"; window.APP_VER_APP = APP_VERSION;
+const APP_VERSION = "r7.10"; window.APP_VER_APP = APP_VERSION;
 const $ = id => document.getElementById(id), esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const CATS0 = [ { id: "study", name: "学習系" }, { id: "regime", name: "体制系" }, { id: "culture", name: "教養系" } ];
 // r6.66 分類は自由に足す・名前を変える・並べ替える・消せる(cfg "cats" に入れて同期する)
@@ -4174,7 +4174,7 @@ const simReps = nid => { let r = 0, st = "新規"; for (const c of A2.S.cards.va
 function simFields(n, max, cut){ const nt = A2.S.notetypes.get(n.nt), out = []; for (const k of (nt ? nt.fields : Object.keys(n.f))) { const v = simPlain(n.f[k]).replace(/\s*\n\s*/g, " / "); if (!v || v === "[画像]") continue; out.push([k, cut && v.length > cut ? v.slice(0, cut) + "…" : v]); if (out.length >= max) break; } return out; }
 function simPrompt(ids){ const lines = ids.map((nid, i) => { const n = A2.S.notes.get(nid), r = simReps(nid); return "#" + (i + 1) + " [" + (r.st === "新規" ? "新規" : "復習" + r.reps + "回") + "] " + simFields(n, 4, 90).map(([k, v]) => k + ": " + v).join(" ｜ "); });
   return "#anki2-similar\n次のカードの中から、似ているものを探して組にしてください。\n" +
-    "・same(ほぼ同じ):言っていること・問われていることが実質同じ。\n・worse(劣化):片方がもう片方の下位互換(情報が少ない・不正確・わかりにくい)。\n・near(少し似ている):考え方は同じだが、例・場面・問われる点が違う。どうするかは人が決める。\n" +
+    "見た目(言い回し・書き方・記号・数式の形・例の数字・欄の埋め方)ではなく、覚える中身で判断する。\n・same(ほぼ同じ):覚える中身・思い出す答え・手順が実質同じ。言い回しや書き方、例の数字や式の形が違うだけのものは必ず same。\n・worse(劣化):覚える中身は同じで、片方がもう片方の下位互換(情報が少ない・不正確・わかりにくい)。\n・near(少し似ている):考え方は似ているが、使う場面・条件・答えが違っていて、両方を覚える意味があるものだけ。迷ったら same にする。\n" +
     "似ていないカードは書かない。1枚はなるべく1つの組だけに入れる。\n各組で、残すのにいちばんよい1枚(keep)を選ぶ。同じくらいなら復習中のもの(記録が残る)を選ぶ。why は20字以内で、何が同じで何が違うか。\n" +
     "返事は次の JSON だけ(コードブロックに入れる):\n{\"groups\":[{\"level\":\"same\",\"keep\":3,\"items\":[3,17],\"why\":\"…\"}]}\n\nカード(" + ids.length + "枚):\n" + lines.join("\n"); }
 function simSkipSet(){ const c = A2.S.cfg.get("simskip"); return new Set((c && c.v) || []); }
@@ -4205,7 +4205,7 @@ function simSheet(sh){ if (!SIM) return "<h3>似たもの</h3><p class='note'>�
   const live = g => !g.done && g.items.filter(id => A2.S.notes.has(id)).length > 1, gs = SIM.groups.map((g, i) => [g, i]).filter(([g]) => live(g)), hard = gs.filter(([g]) => g.lv !== "near"), soft = gs.filter(([g]) => g.lv === "near");
   const delN = hard.reduce((a, [g]) => a + g.items.filter(id => g.mark[id] === "del" && A2.S.notes.has(id)).length, 0), LV = { same: "ほぼ同じ", worse: "劣化", near: "少し似ている" };
   const card = ([g, gi]) => `<div class="simg"><div class="simh"><span class="simlv ${g.lv}">${LV[g.lv]}</span><span>${esc(g.why)}</span><button class="linkx" data-sim="all" data-g="${gi}" style="margin-left:auto;white-space:nowrap">${g.items.every(id => simIsOpen(id)) ? "閉じる" : "並べて見る"}</button></div>${g.items.map(id => simRow(g, gi, id)).join("")}
-    <div class="simgo"><button class="go" data-sim="go" data-g="${gi}">この形で決める</button><button class="mg" data-sim="merge" data-g="${gi}">1枚にまとめる</button><button data-sim="skip" data-g="${gi}">別物</button></div></div>`;
+    <div class="simgo"><button class="go" data-sim="go" data-g="${gi}">この形で決める</button><button class="mg" data-sim="merge" data-g="${gi}">1枚にまとめる</button><button data-sim="skip" data-g="${gi}">別物</button></div>${g.lv === "near" ? `<button class="linkx" data-sim="tosame" data-g="${gi}" style="margin-top:.3rem">ほぼ同じに移す(1枚だけ残して、まとめて消す方へ)</button>` : ""}</div>`;
   return `<h3>似たもの<small style="margin-left:.5rem">${esc(SIM.label || "")}・${gs.length}組</small></h3>${gs.length ? "" : '<p class="note">ぜんぶ決めた。</p>'}
     ${hard.length ? `<div class="simsec">ほぼ同じ・劣化<span>${hard.length}組</span>${delN ? `<button class="btn sm" data-sim="bulk" style="background:var(--shu);border-color:var(--shu)">まとめて消す(${delN}ノート)</button>` : ""}</div>${hard.map(card).join("")}` : ""}
     ${soft.length ? `<div class="simsec">少し似ている<span>${soft.length}組・中身を見て決める</span></div>${soft.map(card).join("")}` : ""}
@@ -5106,6 +5106,7 @@ document.addEventListener("click", async e => { if (e.target.closest(".lka")) re
     if (d.sim === "copy" && SIM) { const ok = await thCopy(simPrompt(SIM.ids)); toast(ok ? "コピーした" : "コピーできなかった"); return; }
     if ((d.sim === "paste" || d.sim === "use") && sh) { let t = ""; if (d.sim === "use") t = ($("sim-paste") || {}).value || ""; else { try { t = await navigator.clipboard.readText(); } catch (e) { sh.err = "貼り付けを許してもらえなかった。下の「うまく貼れないとき」に貼る"; render(); return; } } const err = simApplyReply(t); if (err) { sh.err = err; render(); } return; }
     if (d.sim === "k" && SIM) { const g = SIM.groups[+d.g]; if (g) { g.mark[d.n] = g.mark[d.n] === "del" ? "keep" : "del"; simSave(); render(); } return; }
+    if (d.sim === "tosame" && SIM) { const g = SIM.groups[+d.g]; if (!g) return; g.lv = "same"; const keep = g.items.filter(id => A2.S.notes.has(id)).sort((a, b) => simReps(b).reps - simReps(a).reps)[0]; g.items.forEach(id => g.mark[id] = id === keep ? "keep" : "del"); simSave(); toast("ほぼ同じに移した(残すのは1枚。印は変えられる)"); render(); return; }
     if (d.sim === "x" && SIM) { SIM.opens = SIM.opens || {}; SIM.opens[d.n] = !SIM.opens[d.n]; render(); return; }
     if (d.sim === "all" && SIM) { const g = SIM.groups[+d.g]; if (!g) return; SIM.opens = SIM.opens || {}; const on = !g.items.every(id => SIM.opens[id]); g.items.forEach(id => SIM.opens[id] = on); render(); return; }
     if (d.sim === "go" && SIM) { const g = SIM.groups[+d.g]; if (!g) return; const del = g.items.filter(id => g.mark[id] === "del"); if (del.length === g.items.length) { toast("1枚は「残す」にして"); return; } g.done = true; simSave(); await simDelete(del, "似たものを整理した"); render(); return; }
@@ -5618,7 +5619,7 @@ if (document.readyState === "complete") boot1(); else { document.addEventListene
 /* ── exercise.js ── */
 /* Anki2 演習 — 材料(問題集・ばらの問題)・解法の地図・結果・画面いっぱいの演習。データは分野ごとに A2.S.exsub */
 "use strict";
-window.APP_VER_EX = "r7.09";
+window.APP_VER_EX = "r7.10";
 const EXK = [ ["常に", "常に意識", "読んでいるあいだ、ずっと意識すること"], ["もし", "もし〜なら", "何かに出会ったら、こうする"], ["型", "問題の型", "この型の問題が出たら、こう解く"], ["手順", "手順", "この順番で進める"] ];
 let EXV = { fview: "flow", fopen: [], flink: null, fsx: {}, sub: null, tab: "材料", area: null, kind: "常に", mat: null, run: null, mopen: {}, mstep: {}, adding: false };
 /* r5.17 お試し:EXV.trial = { sid, doc(写し), subj?, ent? } のあいだは、その分野の記録を写しに向ける。写しは保存しない */
@@ -7641,7 +7642,7 @@ document.addEventListener("input", e => { const t = e.target; if (!V.sheet) retu
    ・変わった分のファイルがたまったら、どれかの端末が全体のファイル(sync/notes/… など)にまとめ直し、古いものを片づける
    ・記録は1件ずつ見比べて、新しいほうを残す。消した印も伝える。復習の記録は足すだけ */
 "use strict";
-window.APP_VER_SYNC = "r7.09";
+window.APP_VER_SYNC = "r7.10";
 const SYNC = { busy: false, err: "", last: 0, timer: null, note: "", again: false, p: null };
 const STORES_SYNC = ["notetypes", "decks", "subjects", "stages", "notes", "cards", "revlog", "exsub", "memos", "wh", "cfg"];   // 先に入れ物(ノートタイプ・デッキ)、次にノート、それからカードと記録
 const conn = () => A2.S.meta.conn || null;
