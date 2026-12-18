@@ -1813,7 +1813,7 @@ A2.fixFromRecord = async items => { const fix = []; items.forEach(({ c, r }) => 
     fix.push(x); }); if (fix.length) await A2.save("cards", fix); return fix.length; };
 /* 記録が正:カードの状態が復習の記録と食い違っていたら、記録どおりに直す(全部の端末で自動に) */
 A2.healFromRecords = async () => { const au = A2.audit(); if (!au.bad.length) return 0; return await A2.fixFromRecord(au.bad); };
-A2.VER = "r7.11";
+A2.VER = "r7.12";
 window.A2 = A2;
 
 </script>
@@ -1821,7 +1821,7 @@ window.A2 = A2;
 /* ── app.js ── */
 /* Anki2 r1 — 画面。データは core.js の A2.S にある */
 "use strict";
-const APP_VERSION = "r7.11"; window.APP_VER_APP = APP_VERSION;
+const APP_VERSION = "r7.12"; window.APP_VER_APP = APP_VERSION;
 const $ = id => document.getElementById(id), esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const CATS0 = [ { id: "study", name: "学習系" }, { id: "regime", name: "体制系" }, { id: "culture", name: "教養系" } ];
 // r6.66 分類は自由に足す・名前を変える・並べ替える・消せる(cfg "cats" に入れて同期する)
@@ -2609,7 +2609,12 @@ function rpCol(v, tot){ if (!v) return "var(--ink)"; const k = Math.min(1, Math.
 const rpWall = P => (Date.now() - P.t0w) / 1000;
 function rpMode(r, wall){ const P = r.pc, W = rpState(r).W; P.wall = !!wall; if (wall) P.t0w = Date.now() - W * 1000; else { r.pcW0 = W; r.pcAct0 = rpAct(r); } P.w = W; try { localStorage.setItem("a2pacewall", wall ? "1" : ""); } catch (e) {} }
 const rpSign = v => (v > 0 ? "+" : "") + v;
-function rpAttach(r, P){ r.pc = P; r.pcW0 = P.w || 0; r.pcAct0 = rpAct(r); r.pcD0 = (P.d || 0) - rvFinished(r); r.pcC = null; r.pcLastD = null; if (P.what === "rev") rvDropNew(r); }
+function rpAttach(r, P){ r.pc = P; r.pcW0 = P.w || 0; r.pcAct0 = rpAct(r); r.pcD0 = (P.d || 0) - rvFinished(r); r.pcC = null; r.pcLastD = null; if (P.what === "rev") rvDropNew(r); else if (P.revFirst) rvOrder(r, true); }
+/* r7.12 並べ方:「復習を先に」なら、まだ出していないカードのうち復習を前に、新規を後ろにする(まぜるなら、今までどおり新規を均等にまぜる) */
+function rvOrder(r, revFirst){ const head = r.main.slice(0, r.mi), tail = r.main.slice(r.mi), isNew = id => (A2.S.cards.get(id) || {}).st === "新規", R = tail.filter(id => !isNew(id)), N = tail.filter(isNew);
+  let out; if (revFirst || !N.length || !R.length) out = revFirst ? R.concat(N) : tail; else { out = []; const step = (R.length + N.length) / N.length; let ni = 0, ri = 0; for (let i = 0; i < R.length + N.length; i++) { if (ni < N.length && (i + 1) >= Math.round((ni + 1) * step)) out.push(N[ni++]); else if (ri < R.length) out.push(R[ri++]); else out.push(N[ni++]); } }
+  r.main = head.concat(out); }
+const rpOrderBtns = rf => `<div class="pcg g2"><button data-pcord="" aria-pressed="${!rf}">まぜる<small>新規を均等にまぜる</small></button><button data-pcord="1" aria-pressed="${!!rf}">復習を先に<small>新規はあとでまとめて</small></button></div>`;
 function rvDropNew(r){ r.main = r.main.slice(0, r.mi).concat(r.main.slice(r.mi).filter(id => { const c = A2.S.cards.get(id); return !(c && c.st === "新規") || id === r.cur; })); }
 function rpCnt(r){ const fin = rvFinished(r), now = Date.now(); let c = r.pcC; if (!c || c.fin !== fin || now - c.at > 1000) { const k = rvCounts(r); c = r.pcC = { fin, rest: k.rest, k, at: now }; } return c; }
 /* r7.08 限界の線(このペースの記録だけから出す。自分で決める値・過去の記録は使わない)
@@ -2685,6 +2690,7 @@ function rpSetHtml(sh){ const r = V.rv; if (!r) return ""; const k = rvCounts(r)
     <div class="pcg">${[-1, -5].map(m => `<button data-pcs="${m}">−${-m}秒</button>`).join("")}<button data-pcs="0">0秒</button></div>`
     : `<div class="pcg g4" style="margin-top:0">${[5, 15, 30, 60].map(m => `<button data-pcm2="${m}">＋${m === 60 ? "1時間" : m + "分"}</button>`).join("")}</div>
     <div class="pcg">${[-5, -15].map(m => `<button data-pcm2="${m}">−${-m}分</button>`).join("")}<button data-pcm2="0">0分</button></div>`}
+    ${sh.what === "all" ? rpOrderBtns(sh.revFirst) : ""}
     ${rpModeBtns(sh.wall)}
     <button class="pcbig" data-pcstart${n && secs ? "" : " disabled"} style="margin-top:.7rem">はじめる</button>`; }
 const rpLimBtns = (lim, key) => `<div class="pclim"><span>限界の速さ</span><button data-${key}="-5">−5</button><button data-${key}="-1">−1</button><b>1枚${lim}秒</b><button data-${key}="1">＋1</button><button data-${key}="5">＋5</button></div>`;
@@ -2693,7 +2699,7 @@ function rpChgHtml(){ const r = V.rv; if (!r || !r.pc) return ""; const s = rpSt
   return `<h3>目標を変える</h3><div class="pcsum"><b style="color:${rpCol(s.v, s.tot)}">${rpSign(s.v)}</b><div><b class="${s.left < 0 ? "neg" : ""}">${rpMin(s.left)}</b><small>→${rpClock(s.left)}</small></div><div><b>${Math.max(0, s.rest)}</b><small>枚</small></div></div>
     ${(() => { const f = rpFc(s); return `<div class="pcfc"><span>今のペース</span>${f ? `<b>${rpClock(f.fin - s.W)}</b><small>1枚 ${Math.round(f.per)}秒</small>` : `<small>3枚終えると出る</small>`}<button data-pcfit${f ? "" : " disabled"}>これに合わせる</button></div>`; })()}
     <div class="pcg g5">${[-10, -5, 5, 15, 30].map(m => `<button data-pcr="${m}">${m < 0 ? "−" : "＋"}${Math.abs(m)}分</button>`).join("")}</div>${(() => { const LM = rpLimit(r, s); if (!LM) return `<div class="pclimx">限界の線は、始めて${rpMin(rpWin(s.P))}たつと出る(このペースの記録から出す)</div>`; const a = LM.av, h = LM.has, t = x => Math.round(x) + "秒";
-      return `<div class="pclimx">限界まで <b>${rpMin(LM.need)}</b> 要る(残り時間 ${rpMin(Math.max(0, s.left))})<br>${["集中 ×" + LM.focus.toFixed(2)].concat(h.new ? ["新規 " + t(a.new)] : [], h.rev ? ["復習 " + t(a.rev)] : [], h.rel ? ["戻り " + t(a.rel)] : []).join("・")}</div>`; })()}${rpModeBtns(s.P.wall)}<button class="pcbig end" data-pcend>やめる</button>`; }
+      return `<div class="pclimx">限界まで <b>${rpMin(LM.need)}</b> 要る(残り時間 ${rpMin(Math.max(0, s.left))})<br>${["集中 ×" + LM.focus.toFixed(2)].concat(h.new ? ["新規 " + t(a.new)] : [], h.rev ? ["復習 " + t(a.rev)] : [], h.rel ? ["戻り " + t(a.rel)] : []).join("・")}</div>`; })()}${s.P.what === "all" ? rpOrderBtns(s.P.revFirst) : ""}${rpModeBtns(s.P.wall)}<button class="pcbig end" data-pcend>やめる</button>`; }
 function rvDone(){ if (V.rv && V.rv.pc && !V.rv.pc.done) { try { rpPaint(true); } catch (e) {} } const r = V.rv, sec = Math.round((Date.now() - r.t0) / 1000); return `<div class="result" style="margin-top:1rem"><b>おつかれさま。「${esc(r.title)}」の今の分は終わり</b><div class="note">${r.done}枚・もう一度 ${r.again}・${Math.floor(sec / 60)}分${sec % 60}秒・1枚 ${r.done ? (Math.round(sec / r.done * 10) / 10) : 0}秒</div></div>${r.pc ? rpResult(r.pc) : ""}<div class="row"><button class="btn" data-rvend>デッキへ戻る</button>${r.hist.length ? '<button class="btn ghost" data-rvundo>元に戻す</button>' : ""}</div>` + fixEndHtml(r) + rwSum() + gmSum(); }
 function fixEndHtml(r){ const all = fixOpen(); if (!all.length) return ""; const now = all.filter(m => m.t >= r.t0).length;
   return `<div class="fxend"><div><b>⚑ 直す箱 ${all.length}枚</b><small>${now ? "この復習で入れた " + now + "枚。" : ""}覚えているうちに直すと早い</small></div><button class="btn sm" data-fxbox>今直す</button></div>`; }
@@ -5087,15 +5093,18 @@ async function doRestore(file){ try { const d = JSON.parse(await file.text()); i
 /* ───── 押したとき ───── */
 document.addEventListener("click", async e => { if (e.target.closest(".lka")) return; const x = e.target.closest("[data-x]"); if (x) { if (V.sheet && V.sheet.k === "trim") trimClose(); if (V.sheet && V.sheet.k === "whcard") await whFlush(); V.sheet = null; render(); return; } const b = e.target.closest("button"); if (!b || b.disabled) return; const d = b.dataset; if (d.fxai) { await fxAiStart(d.fxai); return; }
   if (b.hasAttribute("data-rvpz")) { rvUserPause(); return; }
-  if (b.hasAttribute("data-pcset")) { const r = V.rv; if (!r) return; if (r.pc) { V.sheet = r.pc.done ? null : { k: "pcchg" }; if (r.pc.done) { r.pc = null; rpSet(null, true); } render(); return; } let m = 30, wall = false, per = 30, by = "time"; try { m = +localStorage.getItem("a2pacem") || 30; wall = !!localStorage.getItem("a2pacewall"); per = +localStorage.getItem("a2paceper") || 30; by = localStorage.getItem("a2paceby") === "per" ? "per" : "time"; } catch (e) {} let lim = 0; try { lim = +localStorage.getItem("a2pacelim") || 0; } catch (e) {} const k = rvCounts(r); V.sheet = { k: "pcset", what: "all", n: Math.max(5, Math.min(20, k.rest)), mins: m, wall, per, by, lim }; render(); return; }
+  if (b.hasAttribute("data-pcset")) { const r = V.rv; if (!r) return; if (r.pc) { V.sheet = r.pc.done ? null : { k: "pcchg" }; if (r.pc.done) { r.pc = null; rpSet(null, true); } render(); return; } let m = 30, wall = false, per = 30, by = "time"; try { m = +localStorage.getItem("a2pacem") || 30; wall = !!localStorage.getItem("a2pacewall"); per = +localStorage.getItem("a2paceper") || 30; by = localStorage.getItem("a2paceby") === "per" ? "per" : "time"; } catch (e) {} let lim = 0, revFirst = false; try { lim = +localStorage.getItem("a2pacelim") || 0; revFirst = !!localStorage.getItem("a2pacerf"); } catch (e) {} const k = rvCounts(r); V.sheet = { k: "pcset", what: "all", n: Math.max(5, Math.min(20, k.rest)), mins: m, wall, per, by, lim, revFirst }; render(); return; }
   if (b.hasAttribute("data-pcchg")) { const r = V.rv; if (!r || !r.pc) return; if (r.pc.done) { r.pc = null; rpSet(null, true); render(); return; } if (r.upz) { rvUserPause(false); return; } V.sheet = { k: "pcchg" }; render(); return; }
   if (V.sheet && V.sheet.k === "pcset" && d.pclim) { const sh = V.sheet, r = V.rv, k = r ? rvCounts(r) : { rest: 0, n: 0 }, n = sh.what === "n" ? sh.n : sh.what === "rev" ? Math.max(0, k.rest - k.n) : k.rest, per = n ? rpSecs(sh, n) / n : 30; sh.lim = Math.max(1, (sh.lim || Math.max(1, Math.round(per / 2))) + +d.pclim); render(); return; }
+  if (V.sheet && V.sheet.k === "pcset" && d.pcord != null) { V.sheet.revFirst = !!d.pcord; render(); return; }
+  if (V.sheet && V.sheet.k === "pcchg" && d.pcord != null) { const r = V.rv; if (r && r.pc) { r.pc.revFirst = !!d.pcord; rvOrder(r, r.pc.revFirst); r.pcC = null; try { localStorage.setItem("a2pacerf", r.pc.revFirst ? "1" : ""); } catch (e) {} rpSet(r.pc, true); } render(); return; }
   if (V.sheet && V.sheet.k === "pcchg" && d.pclim2) { const r = V.rv; if (r && r.pc) { const s = rpState(r), P = r.pc; P.lim = Math.max(1, (P.lim || Math.max(1, Math.round((P.te - P.ta) / Math.max(1, s.tot - P.ea) / 2))) + +d.pclim2); try { localStorage.setItem("a2pacelim", String(P.lim)); } catch (e) {} rpSet(P, true); } render(); return; }
   if (V.sheet && V.sheet.k === "pcset" && (d.pcw || d.pcn || d.pcm2 != null || d.pcwall != null || d.pcby || d.pcs != null)) { const sh = V.sheet; if (d.pcby) sh.by = d.pcby; if (d.pcs != null) sh.per = +d.pcs === 0 ? 0 : Math.max(0, sh.per + +d.pcs); if (d.pcw) sh.what = d.pcw; if (d.pcn) sh.n = Math.max(1, Math.min(9999, sh.n + +d.pcn)); if (d.pcm2 != null) sh.mins = +d.pcm2 === 0 ? 0 : Math.max(0, sh.mins + +d.pcm2); if (d.pcwall != null) sh.wall = !!d.pcwall; render(); return; }
   if (V.sheet && V.sheet.k === "pcchg" && d.pcwall != null) { const r = V.rv; if (r && r.pc) { rpMode(r, !!d.pcwall); rpSet(r.pc, true); } render(); return; }
   if (b.hasAttribute("data-pcstart")) { const r = V.rv, sh = V.sheet; if (!r || !sh) return; const k0 = rvCounts(r), n0 = sh.what === "n" ? sh.n : sh.what === "rev" ? Math.max(0, k0.rest - k0.n) : k0.rest, secs = Math.round(rpSecs(sh, n0)); if (!secs) return; try { localStorage.setItem("a2pacem", String(sh.mins)); localStorage.setItem("a2pacewall", sh.wall ? "1" : ""); localStorage.setItem("a2paceper", String(sh.per)); localStorage.setItem("a2paceby", sh.by); } catch (e) {}
     const lim = sh.lim || Math.max(1, Math.round(secs / Math.max(1, n0) / 2)); try { localStorage.setItem("a2pacelim", String(lim)); } catch (e) {}
-    const P = { lim, te0: secs, wall: !!sh.wall, t0w: Date.now(), day: A2.today(), prefix: r.prefix || "", title: r.title, hasF: !!r.filter, what: sh.what, n: sh.n, ta: 0, te: secs, ea: 0, w: 0, d: 0, v: 0, hist: [[0, 0]], clr: [[0, 0]], done: null };
+    try { localStorage.setItem("a2pacerf", sh.revFirst ? "1" : ""); } catch (e) {}
+    const P = { revFirst: sh.what === "all" && !!sh.revFirst, lim, te0: secs, wall: !!sh.wall, t0w: Date.now(), day: A2.today(), prefix: r.prefix || "", title: r.title, hasF: !!r.filter, what: sh.what, n: sh.n, ta: 0, te: secs, ea: 0, w: 0, d: 0, v: 0, hist: [[0, 0]], clr: [[0, 0]], done: null };
     PACEf = r.filter || null; rpAttach(r, P); rpSet(P, true); V.sheet = null; render(); return; }
   if (d.pcr) { const r = V.rv; if (!r || !r.pc) return; const s = rpState(r), P = r.pc; P.ea = Math.min(s.e, s.D); P.ta = s.W; P.te = Math.max(s.W + 60, P.te + +d.pcr * 60); rpSet(P, true); render(); return; }
   if (b.hasAttribute("data-pcfit")) { const r = V.rv; if (!r || !r.pc) return; const s = rpState(r), f = rpFc(s), P = r.pc; if (!f) return; P.ea = Math.min(s.e, s.D); P.ta = s.W; P.te = Math.max(s.W + 60, Math.round(f.fin)); rpSet(P, true); render(); return; }
@@ -5624,7 +5633,7 @@ if (document.readyState === "complete") boot1(); else { document.addEventListene
 /* ── exercise.js ── */
 /* Anki2 演習 — 材料(問題集・ばらの問題)・解法の地図・結果・画面いっぱいの演習。データは分野ごとに A2.S.exsub */
 "use strict";
-window.APP_VER_EX = "r7.11";
+window.APP_VER_EX = "r7.12";
 const EXK = [ ["常に", "常に意識", "読んでいるあいだ、ずっと意識すること"], ["もし", "もし〜なら", "何かに出会ったら、こうする"], ["型", "問題の型", "この型の問題が出たら、こう解く"], ["手順", "手順", "この順番で進める"] ];
 let EXV = { fview: "flow", fopen: [], flink: null, fsx: {}, sub: null, tab: "材料", area: null, kind: "常に", mat: null, run: null, mopen: {}, mstep: {}, adding: false };
 /* r5.17 お試し:EXV.trial = { sid, doc(写し), subj?, ent? } のあいだは、その分野の記録を写しに向ける。写しは保存しない */
@@ -7647,7 +7656,7 @@ document.addEventListener("input", e => { const t = e.target; if (!V.sheet) retu
    ・変わった分のファイルがたまったら、どれかの端末が全体のファイル(sync/notes/… など)にまとめ直し、古いものを片づける
    ・記録は1件ずつ見比べて、新しいほうを残す。消した印も伝える。復習の記録は足すだけ */
 "use strict";
-window.APP_VER_SYNC = "r7.11";
+window.APP_VER_SYNC = "r7.12";
 const SYNC = { busy: false, err: "", last: 0, timer: null, note: "", again: false, p: null };
 const STORES_SYNC = ["notetypes", "decks", "subjects", "stages", "notes", "cards", "revlog", "exsub", "memos", "wh", "cfg"];   // 先に入れ物(ノートタイプ・デッキ)、次にノート、それからカードと記録
 const conn = () => A2.S.meta.conn || null;
