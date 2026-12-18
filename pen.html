@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
-<title>書き板(試し14)</title>
+<title>書き板(試し15)</title>
 <script defer src="https://cdn.jsdelivr.net/npm/mathlive@0.111.4/mathlive.min.js"></script>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/mathlive@0.111.4/mathlive-fonts.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/mathlive@0.111.4/mathlive-static.css">
@@ -829,20 +829,20 @@ const keyLabel = k => !k ? "なし" : k.replace("Escape", "Esc").replace("ArrowR
 
 /* ── 記号(略語を打つと記号になる) ──  [略語, 中身, 名前]  #? は空欄 */
 const GROUPS = [
-  ["くらべる", [["<=", "\\leqq", "小なりイコール"], [">=", "\\geqq", "大なりイコール"], ["!=", "\\ne", "等しくない"], ["=~", "\\fallingdotseq", "ほぼ等しい ≒"], ["~~", "\\approx", "近似"], ["<<", "\\ll", "非常に小さい"], [">>", "\\gg", "非常に大きい"], ["prop", "\\propto", "比例"]]],
-  ["論理", [["=>", "\\Rightarrow", "ならば"], ["<==", "\\Leftarrow", "逆向き"], ["<=>", "\\Leftrightarrow", "同値"], [":.", "\\therefore", "ゆえに"], [".:", "\\because", "なぜなら"], ["not", "\\neg", "否定"], ["AA", "\\forall", "すべての"], ["EE", "\\exists", "存在する"]]],
-  ["ことば", [["katu", "\\text{かつ}", "かつ"], ["mata", "\\text{または}", "または"], ["yori", "\\text{より}", "より"], ["yotte", "\\text{よって}", "よって"], ["tooku", "\\text{とおく}", "とおく"], ["notoki", "\\text{のとき}", "のとき"], ["tadasi", "\\text{ただし}", "ただし"], ["gyaku", "\\text{逆に}", "逆に"]]],
-  ["計算", [["+-", "\\pm", "プラスマイナス"], ["-+", "\\mp", "マイナスプラス"], ["xx", "\\times", "かける"], ["div", "\\div", "わる"], ["*", "\\cdot", "中点・内積"], ["...", "\\cdots", "…(中央)"], ["frac", "\\frac{#?}{#?}", "分数"], ["sqrt", "\\sqrt{#?}", "ルート"], ["cbrt", "\\sqrt[3]{#?}", "3乗根"], ["root", "\\sqrt[#?]{#?}", "n乗根"], ["abs", "\\left|#?\\right|", "絶対値"], ["gauss", "\\left[#?\\right]", "ガウス記号"], ["inv", "^{-1}", "逆数・逆関数"], ["oo", "\\infty", "無限大"]]],
-  ["関数", [["sin", "\\sin", "サイン"], ["cos", "\\cos", "コサイン"], ["tan", "\\tan", "タンジェント"], ["log", "\\log_{#?}", "対数"], ["ln", "\\ln", "自然対数"], ["epow", "e^{#?}", "eの累乗"], ["@", "\\circ", "合成"], ["fx", "f\\left(x\\right)", "f(x)"]]],
-  ["微分・積分", [["lim", "\\lim_{#?\\to#?}", "極限"], ["limn", "\\lim_{n\\to\\infty}", "n→∞の極限"], ["limh", "\\lim_{h\\to0}", "h→0の極限"], ["int", "\\int_{#?}^{#?}", "定積分"], ["inte", "\\int", "不定積分"], ["dx", "\\,dx", "dx"], ["ddx", "\\frac{d}{dx}", "d/dx"], ["dydx", "\\frac{dy}{dx}", "dy/dx"], ["brk", "\\left[#?\\right]_{#?}^{#?}", "[F(x)] 上端下端"], ["up", "\\nearrow", "増加 ↗"], ["dn", "\\searrow", "減少 ↘"], ["->", "\\to", "→"]]],
-  ["数列", [["sum", "\\sum_{#?}^{#?}", "シグマ"], ["sumk", "\\sum_{k=1}^{n}", "k=1からnのシグマ"], ["prod", "\\prod_{#?}^{#?}", "総乗"], ["an1", "a_{n+1}", "a(n+1)"]]],
-  ["図形", [["ang", "\\angle", "角"], ["tri", "\\triangle", "三角形"], ["sq", "\\square", "四角形"], ["cir", "\\bigcirc", "円"], ["perp", "\\perp", "垂直"], ["para", "\\parallel", "平行"], ["sim", "\\backsim", "相似"], ["-=", "\\equiv", "合同・合同式"], ["deg", "^{\\circ}", "度"], ["arc", "\\overset{\\frown}{#?}", "弧"], ["seg", "\\overline{#?}", "線分・共役・補集合"], ["<-", "\\leftarrow", "←"]]],
-  ["ベクトル", [["vec", "\\overrightarrow{#?}", "ベクトル(長い矢印)"], ["veca", "\\vec{#?}", "ベクトル(短い矢印)"], ["vec0", "\\vec{0}", "零ベクトル"], ["col", "\\begin{pmatrix}#?\\\\#?\\end{pmatrix}", "成分(縦)"]]],
-  ["集合", [["in", "\\in", "属する"], ["ni", "\\ni", "含む(要素)"], ["notin", "\\notin", "属さない"], ["sub", "\\subset", "部分集合"], ["sube", "\\subseteq", "部分集合(=つき)"], ["uu", "\\cup", "和集合"], ["nn", "\\cap", "共通部分"], ["empty", "\\emptyset", "空集合"], ["set", "\\left\\{#?\\middle|#?\\right\\}", "{x | 条件}"], ["RR", "\\mathbb{R}", "実数全体"], ["ZZ", "\\mathbb{Z}", "整数全体"], ["NN", "\\mathbb{N}", "自然数全体"]]],
-  ["場合の数・確率", [["comb", "{}_{#?}\\mathrm{C}_{#?}", "組合せ nCr"], ["perm", "{}_{#?}\\mathrm{P}_{#?}", "順列 nPr"], ["homo", "{}_{#?}\\mathrm{H}_{#?}", "重複組合せ nHr"], ["pr", "P\\left(#?\\right)", "確率 P(A)"], ["prc", "P_{#?}\\left(#?\\right)", "条件つき確率"], ["avg", "E\\left(#?\\right)", "期待値 E(X)"], ["var", "V\\left(#?\\right)", "分散 V(X)"], ["sd", "\\sigma\\left(#?\\right)", "標準偏差"]]],
-  ["整数", [["pmod", "\\pmod{#?}", "mod"], ["ndiv", "\\nmid", "割り切れない"], ["gcd", "\\gcd", "最大公約数"], ["lcm", "\\operatorname{lcm}", "最小公倍数"]]],
-  ["行列・連立", [["cases", "\\begin{cases}#?\\\\#?\\end{cases}", "連立(2つ)"], ["cases3", "\\begin{cases}#?\\\\#?\\\\#?\\end{cases}", "連立(3つ)"], ["mat", "\\begin{pmatrix}#?&#?\\\\#?&#?\\end{pmatrix}", "2×2行列"], ["vmat", "\\begin{vmatrix}#?&#?\\\\#?&#?\\end{vmatrix}", "行列式"]]],
-  ["ギリシャ文字", [["alpha", "\\alpha", "アルファ"], ["beta", "\\beta", "ベータ"], ["gamma", "\\gamma", "ガンマ"], ["delta", "\\delta", "デルタ"], ["epsilon", "\\varepsilon", "イプシロン"], ["theta", "\\theta", "シータ"], ["lambda", "\\lambda", "ラムダ"], ["mu", "\\mu", "ミュー"], ["pi", "\\pi", "パイ"], ["rho", "\\rho", "ロー"], ["sigma", "\\sigma", "シグマ(小)"], ["tau", "\\tau", "タウ"], ["phi", "\\varphi", "ファイ"], ["omega", "\\omega", "オメガ"], ["Delta", "\\Delta", "デルタ(大)"], ["Omega", "\\Omega", "オメガ(大)"]]],
+  ["くらべる", [["<=", "\\leqq", "小なりイコール"], [">=", "\\geqq", "大なりイコール"], ["!=", "\\ne", "等しくない"], ["=~", "\\fallingdotseq", "ほぼ等しい ≒"], ["~~", "\\approx", "近似"], ["<<", "\\ll", "非常に小さい"], [">>", "\\gg", "非常に大きい"], ["hirei", "\\propto", "比例"], ["leq", "\\le", "小なりイコール(≤)"], ["geq", "\\ge", "大なりイコール(≥)"], ["~=", "\\simeq", "≃"]]],
+  ["論理", [["=>", "\\Rightarrow", "ならば"], ["<==", "\\Leftarrow", "逆向き"], ["<=>", "\\Leftrightarrow", "同値"], [":.", "\\therefore", "ゆえに"], [".:", "\\because", "なぜなら"], ["not", "\\neg", "否定"], ["AA", "\\forall", "すべての"], ["EE", "\\exists", "存在する"], ["lra", "\\leftrightarrow", "↔"], ["Lra", "\\Longrightarrow", "⟹(長い)"], ["mid", "\\mid", "|(割り切る・条件)"]]],
+  ["ことば", [["katu", "\\text{かつ}", "かつ"], ["or", "\\text{または}", "または"], ["yori", "\\text{より}", "より"], ["yotte", "\\text{よって}", "よって"], ["tooku", "\\text{とおく}", "とおく"], ["notoki", "\\text{のとき}", "のとき"], ["tadasi", "\\text{ただし}", "ただし"], ["gyaku", "\\text{逆に}", "逆に"]]],
+  ["計算", [["+-", "\\pm", "プラスマイナス"], ["-+", "\\mp", "マイナスプラス"], ["xx", "\\times", "かける"], ["div", "\\div", "わる"], ["*", "\\cdot", "中点・内積"], ["...", "\\cdots", "…(中央)"], ["frac", "\\frac{#?}{#?}", "分数"], ["sqrt", "\\sqrt{#?}", "ルート"], ["cbrt", "\\sqrt[3]{#?}", "3乗根"], ["root", "\\sqrt[#?]{#?}", "n乗根"], ["abs", "\\left|#?\\right|", "絶対値"], ["gauss", "\\left[#?\\right]", "ガウス記号"], ["inv", "^{-1}", "逆数・逆関数"], ["oo", "\\infty", "無限大"], ["ldots", "\\ldots", "…(下)"], ["vdots", "\\vdots", "⋮(縦)"], ["ddots", "\\ddots", "⋱(斜め)"], ["floor", "\\left\\lfloor#?\\right\\rfloor", "切り捨て ⌊x⌋"], ["ceil", "\\left\\lceil#?\\right\\rceil", "切り上げ ⌈x⌉"], ["binom", "\\binom{#?}{#?}", "二項係数"], ["fact", "!", "階乗 !"], ["rdot", "\\dot{#?}", "循環小数の点"], ["bar", "\\bar{#?}", "バー(短い)"], ["hat", "\\hat{#?}", "ハット"], ["pct", "\\%", "パーセント %"]]],
+  ["関数", [["sin", "\\sin", "サイン"], ["cos", "\\cos", "コサイン"], ["tan", "\\tan", "タンジェント"], ["log", "\\log_{#?}", "対数"], ["ln", "\\ln", "自然対数"], ["epow", "e^{#?}", "eの累乗"], ["@", "\\circ", "合成"], ["fx", "f\\left(x\\right)", "f(x)"], ["exp", "\\exp", "exp"], ["max", "\\max", "最大"], ["min", "\\min", "最小"]]],
+  ["微分・積分", [["lim", "\\lim_{#?\\to#?}", "極限"], ["nlim", "\\lim_{n\\to\\infty}", "n→∞の極限"], ["hlim", "\\lim_{h\\to0}", "h→0の極限"], ["int", "\\int_{#?}^{#?}", "定積分"], ["Int", "\\int", "不定積分"], ["dx", "\\,dx", "dx"], ["ddx", "\\frac{d}{dx}", "d/dx"], ["dydx", "\\frac{dy}{dx}", "dy/dx"], ["brk", "\\left[#?\\right]_{#?}^{#?}", "[F(x)] 上端下端"], ["up", "\\nearrow", "増加 ↗"], ["dn", "\\searrow", "減少 ↘"], ["->", "\\to", "→"], ["d2", "\\frac{d^2y}{dx^2}", "2階微分"], ["pd", "\\partial", "∂(偏微分)"], ["dt", "\\,dt", "dt"], ["dth", "\\,d\\theta", "dθ"]]],
+  ["数列", [["sum", "\\sum_{#?}^{#?}", "シグマ"], ["ksum", "\\sum_{k=1}^{n}", "k=1からnのシグマ"], ["Prod", "\\prod_{#?}^{#?}", "総乗"], ["an1", "a_{n+1}", "a(n+1)"], ["Sn", "S_{n}", "S(n)"], ["an2", "a_{n+2}", "a(n+2)"]]],
+  ["図形", [["ang", "\\angle", "角"], ["tri", "\\triangle", "三角形"], ["sq", "\\square", "四角形"], ["cir", "\\bigcirc", "円"], ["perp", "\\perp", "垂直"], ["para", "\\parallel", "平行"], ["sim", "\\backsim", "相似"], ["-=", "\\equiv", "合同・合同式"], ["deg", "^{\\circ}", "度"], ["arc", "\\overset{\\frown}{#?}", "弧"], ["seg", "\\overline{#?}", "線分・共役・補集合"], ["<-", "\\leftarrow", "←"], ["cong", "\\cong", "≅"], ["star", "\\star", "☆"], ["dia", "\\diamond", "◇"]]],
+  ["ベクトル", [["vec", "\\overrightarrow{#?}", "ベクトル(長い矢印)"], ["svec", "\\vec{#?}", "ベクトル(短い矢印)"], ["zvec", "\\vec{0}", "零ベクトル"], ["col", "\\begin{pmatrix}#?\\\\#?\\end{pmatrix}", "成分(縦)"]]],
+  ["集合", [["in", "\\in", "属する"], ["ni", "\\ni", "含む(要素)"], ["notin", "\\notin", "属さない"], ["sub", "\\subset", "部分集合"], ["sube", "\\subseteq", "部分集合(=つき)"], ["uu", "\\cup", "和集合"], ["nn", "\\cap", "共通部分"], ["empty", "\\emptyset", "空集合"], ["set", "\\left\\{#?\\middle|#?\\right\\}", "{x | 条件}"], ["RR", "\\mathbb{R}", "実数全体"], ["ZZ", "\\mathbb{Z}", "整数全体"], ["NN", "\\mathbb{N}", "自然数全体"], ["sup", "\\supset", "含む(集合)⊃"], ["supe", "\\supseteq", "⊇"], ["QQ", "\\mathbb{Q}", "有理数全体"], ["CC", "\\mathbb{C}", "複素数全体"], ["smin", "\\setminus", "差集合 \\"]]],
+  ["場合の数・確率", [["comb", "{}_{#?}\\mathrm{C}_{#?}", "組合せ nCr"], ["perm", "{}_{#?}\\mathrm{P}_{#?}", "順列 nPr"], ["homo", "{}_{#?}\\mathrm{H}_{#?}", "重複組合せ nHr"], ["pr", "P\\left(#?\\right)", "確率 P(A)"], ["pcond", "P_{#?}\\left(#?\\right)", "条件つき確率"], ["avg", "E\\left(#?\\right)", "期待値 E(X)"], ["var", "V\\left(#?\\right)", "分散 V(X)"], ["sd", "\\sigma\\left(#?\\right)", "標準偏差"]]],
+  ["整数", [["pmod", "\\pmod{#?}", "mod"], ["ndiv", "\\nmid", "割り切れない"], ["gcd", "\\gcd", "最大公約数"], ["lcm", "\\operatorname{lcm}", "最小公倍数"], ["Re", "\\operatorname{Re}", "実部"], ["Im", "\\operatorname{Im}", "虚部"], ["arg", "\\arg", "偏角"]]],
+  ["行列・連立", [["cases", "\\begin{cases}#?\\\\#?\\end{cases}", "連立(2つ)"], ["3cases", "\\begin{cases}#?\\\\#?\\\\#?\\end{cases}", "連立(3つ)"], ["mat", "\\begin{pmatrix}#?&#?\\\\#?&#?\\end{pmatrix}", "2×2行列"], ["vmat", "\\begin{vmatrix}#?&#?\\\\#?&#?\\end{vmatrix}", "行列式"]]],
+  ["ギリシャ文字", [["alpha", "\\alpha", "アルファ"], ["beta", "\\beta", "ベータ"], ["gamma", "\\gamma", "ガンマ"], ["delta", "\\delta", "デルタ"], ["epsilon", "\\varepsilon", "イプシロン"], ["theta", "\\theta", "シータ"], ["lambda", "\\lambda", "ラムダ"], ["mu", "\\mu", "ミュー"], ["pi", "\\pi", "パイ"], ["rho", "\\rho", "ロー"], ["sigma", "\\sigma", "シグマ(小)"], ["tau", "\\tau", "タウ"], ["phi", "\\varphi", "ファイ"], ["omega", "\\omega", "オメガ"], ["Delta", "\\Delta", "デルタ(大)"], ["Omega", "\\Omega", "オメガ(大)"], ["zeta", "\\zeta", "ゼータ"], ["kappa", "\\kappa", "カッパ"], ["chi", "\\chi", "カイ"], ["psi", "\\psi", "プサイ"], ["Gamma", "\\Gamma", "ガンマ(大)"], ["Theta", "\\Theta", "シータ(大)"], ["Lambda", "\\Lambda", "ラムダ(大)"], ["Sigma", "\\Sigma", "シグマ(大)"], ["Pi", "\\Pi", "パイ(大)"], ["Phi", "\\Phi", "ファイ(大)"], ["Psi", "\\Psi", "プサイ(大)"]]],
 ];
 const SYMS = GROUPS.flatMap(([gn, l]) => l.map(([a, x, n]) => ({ id: x, a0: a, l0: x, n, gn })));
 const symOf = s => { const o = cfg.ov[s.id] || {}; return { a: "a" in o ? o.a : s.a0, l: o.l || s.l0, off: !!o.off, mod: !!(o.l || "a" in o || o.off) }; };
@@ -857,12 +857,21 @@ function buildShortcuts(){
     const d = DEF[c.a], dv = d && typeof d === "object" ? d.value : d;
     if (dv !== c.l) map[c.a] = c.l; });
   cfg.cu.forEach(c => { if (c.a) map[c.a] = c.l; });
+  /* スマホのキーボードは「...」を「…」の1文字に、日本語入力では「・・・」にしてしまう。どちらも「...」と同じ記号にする */
+  const dots = SYMS.find(s => s.a0 === "..."), dl = dots ? symOf(dots) : null;
+  if (dl && !dl.off) ["…", "・・・", "⋯", "．．．"].forEach(k => { if (!(k in map) || map[k] === (DEF[k] && (DEF[k].value || DEF[k]))) map[k] = dl.l; });
   ED.inlineShortcuts = map;
 }
 
 function makeEd(){
   ED = new MathfieldElement(); ED.mathVirtualKeyboardPolicy = "manual"; ED.smartFence = true; ED.smartSuperscript = false;   // 肩からは Space で出る(勝手に出ると、Space で分子へ飛んでしまう)
   ED.classList.add("hid"); ED.style.left = "-99999px"; ED.style.top = "0px"; world.appendChild(ED);
+  /* スマホのキーボードが「...」を「…」の1文字にしたとき・日本語入力で「・・・」と打ったときも、「...」の記号(⋯)にする */
+  const dotsL = () => { const d = SYMS.find(x => x.a0 === "..."), c = d && symOf(d); return c && !c.off ? c.l : null; };
+  ED.addEventListener("beforeinput", e => { const dl = dotsL(); if (dl && (e.data === "…" || e.data === "⋯")) { e.preventDefault(); ED.insert(dl, { focus: true, scrollIntoView: true }); } });
+  ED.addEventListener("input", () => { const dl = dotsL(); if (!dl) return; let v = ""; try { v = ED.getValue(0, ED.position, "latex"); } catch (e) { return; }
+    if (/(・・・|．．．)$/.test(v)) { for (let i = 0; i < 3; i++) ED.executeCommand("deleteBackward"); ED.insert(dl, { focus: true }); } else if (/\\ldots$/.test(v) && ED._lastKey === "…") { ED.executeCommand("deleteBackward"); ED.insert(dl, { focus: true }); } });
+  ED.addEventListener("keydown", e => { ED._lastKey = e.key; }, true);
   ED.addEventListener("keydown", e => {
     if (e.isComposing || rec) return;
     if (!edOn) return boardKey(e, true);
