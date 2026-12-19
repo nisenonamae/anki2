@@ -691,8 +691,65 @@
     return s;
   };
 
+  /* 微分（導関数・微分係数）：{t:"deriv", show:"secant|tangent|both", anim:true|false}
+     曲線 y = f(x) 上の点 P(x, f(x)) と Q(x+h, f(x+h))。横に h、縦に f(x+h)−f(x)、P と Q を結ぶ直線（傾きが平均変化率）。
+     tangent は P での接線、both は両方。anim なら h が 0 に近づき、Q が P に寄って直線が接線に重なるのを動かして見せる */
+  D.deriv = function (p) {
+    var show = p.show || 'both', anim = p.anim !== false && p.anim !== 'false';
+    function f(x) { return 0.28 * x * x + 0.25; } function df(x) { return 0.56 * x; }
+    var x0 = -0.35, x1 = 3.5, y0 = -0.45, y1 = 3.4, u = 74, pad = 22, right = 96, W = (x1 - x0) * u + pad + right, H = (y1 - y0) * u + pad * 2;
+    function X(x) { return pad + (x - x0) * u; } function Y(y) { return pad + (y1 - y) * u; }
+    var s = svgOf(W, H, '微分の図');
+    axes(s, X, Y, x0, x1, y0, y1);
+    var d = '', N = 120; for (var i = 0; i <= N; i++) { var x = 0 + 3.25 * i / N; d += (i ? ' L' : 'M') + n1(X(x)) + ' ' + n1(Y(f(x))); }
+    el('path', { d: d, 'class': 'curve' }, s);
+    T(s, X(3.25) - 4, Y(f(3.25)) - 12, 'y = f(x)', 'k2-t', 'end');
+    var a = 1;
+    L(s, X(a), Y(f(a)), X(a), Y(0), 'guide'); T(s, X(a), Y(0) + 15, 'x', 'tick var');
+    if (show !== 'secant') { var tx0 = a - 1.2, tx1 = a + 2.3; L(s, X(tx0), Y(f(a) + df(a) * (tx0 - a)), X(tx1), Y(f(a) + df(a) * (tx1 - a)), 'main'); T(s, X(tx1) + 4, Y(f(a) + df(a) * (tx1 - a)), '接線', 'k2-t sm', 'start'); }
+    var g = {};
+    if (show !== 'tangent') {
+      g.sec = L(s, 0, 0, 0, 0, 'key thin');
+      g.hz = L(s, 0, 0, 0, 0, 'guide'); g.vt = L(s, 0, 0, 0, 0, 'guide'); g.dq = L(s, 0, 0, 0, 0, 'guide');
+      g.hk = L(s, 0, 0, 0, 0, 'key thin'); g.vk = L(s, 0, 0, 0, 0, 'key thin');
+      g.ht = T(s, 0, 0, 'h', 'key-t'); g.vtt = T(s, 0, 0, 'f(x+h) − f(x)', 'key-t sm', 'start'); g.xt = T(s, 0, 0, 'x+h', 'tick', 'middle');
+      g.q = el('circle', { r: 4.5, 'class': 'dot key-dot' }, s); g.qt = T(s, 0, 0, 'Q', 'key-t');
+    }
+    el('circle', { cx: n1(X(a)), cy: n1(Y(f(a))), r: 4.5, 'class': 'dot' }, s); T(s, X(a) - 10, Y(f(a)) - 10, 'P', 'k2-t');
+    function put(h) {
+      if (!g.sec) return;
+      var b = a + h, fa = f(a), fb = f(b), m = (fb - fa) / h, sx0 = Math.max(a - 1.2, a + (y0 + 0.08 - fa) / m), sx1 = Math.min(a + 2.3, a + (y1 - 0.1 - fa) / m);
+      function set(e, x1_, y1_, x2_, y2_) { e.setAttribute('x1', n1(x1_)); e.setAttribute('y1', n1(y1_)); e.setAttribute('x2', n1(x2_)); e.setAttribute('y2', n1(y2_)); }
+      set(g.sec, X(sx0), Y(fa + m * (sx0 - a)), X(sx1), Y(fa + m * (sx1 - a)));
+      set(g.hz, X(a), Y(fa), X(b), Y(fa)); set(g.vt, X(b), Y(fa), X(b), Y(fb)); set(g.dq, X(b), Y(fa), X(b), Y(0));
+      set(g.hk, X(a), Y(fa) + 0, X(b), Y(fa)); set(g.vk, X(b), Y(fa), X(b), Y(fb));
+      var big = h > 0.32;
+      [g.hk, g.vk, g.ht, g.vtt, g.xt].forEach(function (e) { e.style.opacity = big ? 1 : 0; });
+      g.ht.setAttribute('x', n1(X(a + h / 2))); g.ht.setAttribute('y', n1(Y(fa) + 14));
+      g.vtt.setAttribute('x', n1(X(b) + 7)); g.vtt.setAttribute('y', n1(Y((fa + fb) / 2)));
+      g.xt.setAttribute('x', n1(X(b))); g.xt.setAttribute('y', n1(Y(0) + 15));
+      g.q.setAttribute('cx', n1(X(b))); g.q.setAttribute('cy', n1(Y(fb)));
+      g.qt.setAttribute('x', n1(X(b) + 10)); g.qt.setAttribute('y', n1(Y(fb) - 10)); g.qt.style.opacity = h > 0.12 ? 1 : 0;
+    }
+    var H0 = 1.6;
+    put(H0);
+    if (anim && g.sec) {
+      var t0 = null, T1 = 3200, HOLD = 1300;
+      var step = function (now) {
+        if (!s.isConnected && t0 !== null) return;
+        if (t0 === null) t0 = now;
+        var k = (now - t0) % (T1 + HOLD * 2), r = k < HOLD ? 0 : k < HOLD + T1 ? (k - HOLD) / T1 : 1;
+        var e = 1 - Math.pow(1 - r, 2);
+        put(H0 + (0.015 - H0) * e);
+        requestAnimationFrame(step);
+      };
+      requestAnimationFrame(step);
+    }
+    return s;
+  };
+
   /* 型の名前は日本語でもよい */
-  var ALIAS = { '指数・対数': 'explog', '加法定理': 'addthm', '合成': 'synth', '和積': 'sumprod', '積和': 'prodsum', '単位円': 'unit', '扇形': 'sector', '直線': 'line', '三角形': 'tri', 'ベクトル': 'vec', 'グラフ': 'wave', '数直線': 'num', triangle: 'tri', vector: 'vec', numline: 'num', circle: 'unit' };
+  var ALIAS = { '微分': 'deriv', '指数・対数': 'explog','加法定理': 'addthm', '合成': 'synth', '和積': 'sumprod', '積和': 'prodsum', '単位円': 'unit', '扇形': 'sector', '直線': 'line', '三角形': 'tri', 'ベクトル': 'vec', 'グラフ': 'wave', '数直線': 'num', triangle: 'tri', vector: 'vec', numline: 'num', circle: 'unit' };
   /* 図の欄は1つでも複数でもよい：{…} / [{…},{…}] / {…}{…}（改行や , で区切ってもよい） */
   function one(o) { if (!o || typeof o !== 'object' || Array.isArray(o)) return null; o.t = ALIAS[o.t] || o.t; return D[o.t] ? o : null; }
   function tryJson(t) { try { return JSON.parse(t); } catch (e) { try { return JSON.parse(t.replace(/'/g, '"')); } catch (e2) { return undefined; } } }
