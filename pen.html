@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
-<title>書き板(試し16)</title>
+<title>書き板(試し17)</title>
 <script defer src="https://cdn.jsdelivr.net/npm/mathlive@0.111.4/mathlive.min.js"></script>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/mathlive@0.111.4/mathlive-fonts.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/mathlive@0.111.4/mathlive-static.css">
@@ -870,14 +870,18 @@ function makeEd(){
   const dotsL = () => { const d = SYMS.find(x => x.a0 === "..."), c = d && symOf(d); return c && !c.off ? c.l : null; };
   /* 添字を楽に:文字のすぐ後の数字は自動で添字(a1 → a₁、x12 → x₁₂。数字以外を打つと添字から出る)。
      文字のすぐ後の「.」は添字の入口(p.k → p_k。1文字入れたら自動で出る)。長い添字(n+1 など)は今までどおり「_」で */
-  const tailLetters = () => { let v = ""; try { v = ED.getValue(0, ED.position, "latex"); } catch (e) { return ""; } const m = /(?:^|[^\\a-zA-Z])([a-zA-Z]+)$/.exec(v); return m ? m[1] : ""; };
+  /* 試し17 カーソルの場所は数式の木で見る(文字列だと x^{a} が「xa」になって、上付きの中でも添字になっていた) */
+  const curAtom = () => { try { return ED._mathfield.model.at(ED.position); } catch (e) { return null; } };
+  const inScript = () => { const a = curAtom(); return !!a && /^(superscript|subscript)$/.test(a.parentBranch || ""); };
+  const tailLetters = () => { const a0 = curAtom(); if (a0) { let a = a0, s = ""; try { while (a && a.type === "mord" && /^[a-zA-Z]$/.test(a.value || "")) { s = a.value + s; a = a.leftSibling; } } catch (e) {} return s; }
+    let v = ""; try { v = ED.getValue(0, ED.position, "latex"); } catch (e) { return ""; } const m = /(?:^|[^\\a-zA-Z])([a-zA-Z]+)$/.exec(v); return m ? m[1] : ""; };
   const inSub = () => { try { const v = ED.getValue(0, ED.position, "latex"); let d = 0; for (let i = v.lastIndexOf("_{"); i >= 0 && i < v.length; i++) { if (v[i] === "{") d++; else if (v[i] === "}") d--; } return v.lastIndexOf("_{") >= 0 && d > 0; } catch (e) { return false; } };
   const scPrefix = (letters, ch) => { const keys = Object.keys(ED.inlineShortcuts || {}); for (let i = 0; i < letters.length; i++) { const t = letters.slice(i) + ch; if (keys.some(k => k.startsWith(t))) return true; } return false; };
   ED.addEventListener("beforeinput", e => { if (e.inputType !== "insertText" || typeof e.data !== "string" || e.data.length !== 1 || ED.mode === "text") return; const ch = e.data;
     const lb = ED._lastBI; if (lb && lb.ch === ch && e.timeStamp - lb.t < 60) { if (lb.pd) e.preventDefault(); return; }   // パソコンのキーでは同じ1文字に2回来るので、2回めは1回めと同じにする
     ED._lastBI = { ch, t: e.timeStamp, pd: false }; const pd = () => { e.preventDefault(); ED._lastBI.pd = true; };
     if (ED._sub) { const m = ED._sub; if (m === "d" && /[0-9]/.test(ch)) return; if (m === "l" && !ED._subN) { ED._subN = 1; return; } ED._sub = null; ED._subN = 0; ED.executeCommand("moveAfterParent"); if (ch === " ") pd(); return; }
-    if (inSub()) return; const L = tailLetters(); if (!L) return;
+    if (inScript() || inSub()) return; const L = tailLetters(); if (!L) return;
     if (/[0-9]/.test(ch) && !scPrefix(L, ch)) { ED.executeCommand("moveToSubscript"); ED._sub = "d"; return; }
     if (ch === "." && !scPrefix(L, ".")) { pd(); ED.insert("_{#?}", { selectionMode: "placeholder", focus: true }); ED._sub = "l"; ED._subN = 0; } }, true);
   ED.addEventListener("keydown", e => { if (ED._sub && /^(Arrow|Backspace|Delete|Escape|Enter|Tab)/.test(e.key)) { ED._sub = null; ED._subN = 0; } }, true);
@@ -919,6 +923,11 @@ function fwd(e){   // 打つ欄の外で押されたキーを欄へ送る(ふつ
   else if (e.key === "Backspace") ED.executeCommand("deleteBackward");
   if (edOn) focusEd();
 }
+function nextSpot(){   // いちばん下の式のすぐ下(見えていなければ、見えている左上)
+  let best = null; for (const m of items()) { const y = parseFloat(m.style.top), x = parseFloat(m.style.left), bt = y + m.getBoundingClientRect().height / view.z; if (!best || bt > best[1]) best = [x, bt]; }
+  if (best) { const sx = best[0] * view.z + view.x, sy = (best[1] + 6) * view.z + view.y; if (sx >= 0 && sx < W - 60 && sy >= 0 && sy < H - 50) return [best[0], best[1] + 6]; }
+  return toW(36, 40);
+}
 function boardKey(e, inEd){
   const mod = e.ctrlKey || e.metaKey, k = e.key, lk = k.toLowerCase();
   const stop = () => { e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation(); };
@@ -951,6 +960,7 @@ function boardKey(e, inEd){
     const el = document.elementFromPoint(hover.x, hover.y);
     if (only && only.tagName) editItem(only);
     else if (!sel.size && onBoard(el)) { const [x, y] = toW(hover.x, hover.y); placeEd(x - 6, y - fs * 0.75); }
+    else if (!sel.size) { const [x, y] = nextSpot(); placeEd(x, y); }   // 試し17 マウスが板の外なら、いちばん下の行の次から
     else { if (inEd) stop(); return; }
     const c = comboOf(e);
     if (keyMap[c]) { stop(); DO[keyMap[c]](); }
