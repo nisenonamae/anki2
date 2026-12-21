@@ -1709,6 +1709,8 @@ A2.emptyCards = () => { const byNote = new Map(); for (const c of A2.S.cards.val
 A2.dupKeys = nt => (nt.dupKeys && nt.dupKeys.length ? nt.dupKeys : [nt.fields[0]]);
 A2.norm = v => String(v || "").replace(/<[^>]*>/g, "").replace(/&nbsp;/g, " ").replace(/\s+/g, " ").trim().toLowerCase();
 /* r5.08:重複を見る欄がぜんぶ空のノート(問題の欄が空の計算ドリルなど)は、全部の欄が同じときだけ「もうある」にする */
+/* r7.24 重複しているノートを返す(取り込みで「足す」ときに使う) */
+A2.dupNote = (nt, f) => { const ks = A2.dupKeys(nt); if (ks.every(k => !A2.norm(f[k]))) return null; for (const n of A2.S.notes.values()) if (n.nt === nt.id && ks.every(k => A2.norm(n.f[k]) === A2.norm(f[k]))) return n; return null; };
 A2.isDup = (nt, f, skip) => { const ks = A2.dupKeys(nt), cmp = ks.every(k => !A2.norm(f[k])) ? nt.fields : ks; for (const n of A2.S.notes.values()) if (n.nt === nt.id && n.id !== skip && cmp.every(k => A2.norm(n.f[k]) === A2.norm(f[k]))) return true; return false; };
 /* ───── データの点検:おかしなところを探して、安全に直す ───── */
 A2.check = async (fix) => { const S = A2.S, out = []; const decks = new Set(S.decks.keys()), notes = new Set(S.notes.keys()), nts = new Set(S.notetypes.keys());
@@ -1813,7 +1815,7 @@ A2.fixFromRecord = async items => { const fix = []; items.forEach(({ c, r }) => 
     fix.push(x); }); if (fix.length) await A2.save("cards", fix); return fix.length; };
 /* 記録が正:カードの状態が復習の記録と食い違っていたら、記録どおりに直す(全部の端末で自動に) */
 A2.healFromRecords = async () => { const au = A2.audit(); if (!au.bad.length) return 0; return await A2.fixFromRecord(au.bad); };
-A2.VER = "r7.23";
+A2.VER = "r7.24";
 window.A2 = A2;
 
 </script>
@@ -1821,7 +1823,7 @@ window.A2 = A2;
 /* ── app.js ── */
 /* Anki2 r1 — 画面。データは core.js の A2.S にある */
 "use strict";
-const APP_VERSION = "r7.23"; window.APP_VER_APP = APP_VERSION;
+const APP_VERSION = "r7.24"; window.APP_VER_APP = APP_VERSION;
 const $ = id => document.getElementById(id), esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const CATS0 = [ { id: "study", name: "学習系" }, { id: "regime", name: "体制系" }, { id: "culture", name: "教養系" } ];
 // r6.66 分類は自由に足す・名前を変える・並べ替える・消せる(cfg "cats" に入れて同期する)
@@ -4333,10 +4335,12 @@ async function lkMerge(){ const x = A2.S.cfg.get("links"); let list, added, ch =
 const lkHtml = l => `<div class="lk"><a class="lka" href="${esc(l.url)}" target="_blank" rel="noopener"><b>${esc(l.name)}</b><span>${esc(l.memo || l.url)}</span><i>開く ↗</i></a><button class="mmore" data-lkedit="${l.id}" aria-label="直す">⋯</button></div>`;
 const lkMake = (sub, txt) => { const l = lkFor(sub); return l ? `<a class="linkx" href="${esc(l.url)}" target="_blank" rel="noopener">${txt || "カードを作る ↗"}</a>` : ""; };
 let AI = { out: "", deck: null };
+A2.lines = v => String(v || "").split(/<br\s*\/?>|\n/i).map(x => x.trim()).filter(Boolean);
+async function mergeNote(mg){ const n = A2.S.notes.get(mg.id); if (!n) return 0; Object.keys(mg.add).forEach(k => { const cur = A2.lines(n.f[k]); n.f[k] = cur.concat(mg.add[k]).join("<br>"); }); n.mod = Date.now(); await A2.save("notes", [n]); return 1; }
 function parseImport(text){ const SEP = { pipe: "|", tab: "\t", comma: ",", semicolon: ";", space: " " }; const blocks = []; let cur = null;
   String(text || "").replace(/```[a-z]*/gi, "").split(/\r?\n/).forEach(l => { const line = l.replace(/\s+$/, ""); if (!line.trim()) return; const m = /^#([a-z ]+):(.*)$/i.exec(line);
     if (m) { if (!cur || cur.rows.length) { cur = { sep: null, nt: "", deck: "", cols: null, tagCol: 0, rows: [] }; blocks.push(cur); } const k = m[1].trim().toLowerCase(), v = m[2].trim();
-      if (k === "separator") cur.sep = SEP[v.toLowerCase()] || v; else if (k === "notetype") cur.nt = v; else if (k === "deck") cur.deck = v; else if (k === "columns") cur.cols = v.split(cur.sep || "|"); else if (k === "tags column") cur.tagCol = +v || 0; return; }
+      if (k === "separator") cur.sep = SEP[v.toLowerCase()] || v; else if (k === "notetype") cur.nt = v; else if (k === "deck") cur.deck = v; else if (k === "columns") cur.cols = v.split(cur.sep || "|"); else if (k === "tags column") cur.tagCol = +v || 0; else if (k === "merge") cur.merge = v.split(/[,、・]/).map(x => x.trim()).filter(Boolean); return; }
     if (!cur) { cur = { sep: null, nt: "", deck: "", cols: null, tagCol: 0, rows: [] }; blocks.push(cur); } cur.rows.push(line.split(cur.sep || (line.includes("\t") ? "\t" : "|"))); });
   return blocks.map(b => { const found = [...A2.S.notetypes.values()].find(x => x.name === b.nt), all = [...A2.S.decks.values()], exact = all.find(x => x.name === b.deck), picked = A2.S.decks.get(AI.deck);
     /* r6.19 国語・理科・社会のノートタイプがまだ入っていないときは、取り込むときに入れる(それまでは rishakoku.json の形で見せる) */
@@ -4348,7 +4352,10 @@ function parseImport(text){ const SEP = { pipe: "|", tab: "\t", comma: ",", semi
     const deck = exact || sameLeaf || picked || all[0], deckNew = !!(b.deck && !exact), why = deckNew ? (sameLeaf ? "same" : "picked") : "", mk = deckNew && (AI.mkDeck != null ? AI.mkDeck : hasTop && !sameLeaf);
     const fields = b.cols || nt.fields.concat(b.tagCol ? ["Tags"] : []), warn = [];
     const notes = b.rows.map((r, i) => { const f = {}; let tags = [], sgo; if (r.length !== fields.length) warn.push((i + 1) + "行目:欄が " + r.length + " 個(" + fields.length + " 個のはず)"); fields.forEach((c, j) => { const v = (r[j] || "").trim(); if ((b.tagCol && j === b.tagCol - 1) || c === "Tags") tags = v.split(/\s+/).filter(Boolean); else if (nt.fields.includes(c)) f[c] = v;
-        else if (c === "段階" || c === "段階の型") { if (!v) return; if (v === "なし") { sgo = "none"; return; } const ty = A2.stageTypes().find(x => x.name === v); if (ty) sgo = ty.id; else warn.push((i + 1) + "行目:段階の型「" + v + "」がない(ノートタイプの既定に従う)"); } }); nt.fields.forEach(x => { if (f[x] == null) f[x] = ""; }); return { f, tags, dup: A2.isDup(nt, f), sgo }; });
+        else if (c === "段階" || c === "段階の型") { if (!v) return; if (v === "なし") { sgo = "none"; return; } const ty = A2.stageTypes().find(x => x.name === v); if (ty) sgo = ty.id; else warn.push((i + 1) + "行目:段階の型「" + v + "」がない(ノートタイプの既定に従う)"); } }); nt.fields.forEach(x => { if (f[x] == null) f[x] = ""; }); const dup = A2.isDup(nt, f);
+        /* r7.24 #merge:欄 … 同じノートがもうあるとき、その欄の行のうち、まだない行だけを足す(消さない・書き換えない) */
+        let mg = null; if (dup && b.merge && b.merge.length) { const old = A2.dupNote(nt, f); if (old) { const add = {}; let k2 = 0; b.merge.forEach(k => { if (!nt.fields.includes(k)) return; const have = new Set(A2.lines(old.f[k]).map(A2.norm)), nw = A2.lines(f[k]).filter(l => !have.has(A2.norm(l))); if (nw.length) { add[k] = nw; k2 += nw.length; } }); if (k2) mg = { id: old.id, add, n: k2 }; } }
+        return { f, tags, dup, sgo, mg }; });
     /* r6.16 デッキが書いていないとき:ノートごとに、使うノートタイプ(と科目・名札)が合うデッキへ */
     /* r6.21 歴史の流れ:記法のまちがいを知らせる(カードは作る) */
     if (nt.gen === "flow" || b.nt === "歴史の流れ") notes.forEach((x, i) => { const P = A2.flowParse(x.f["流れ"]); if (P.err.length) warn.push((i + 1) + "行目の流れ:" + P.err.join("／")); });
@@ -4365,7 +4372,7 @@ function aiHtml(){ const ims = AI.out.trim() ? parseImport(AI.out) : [];
     ${ims.map((im, bi) => `<div class="aiim">${ntWarnHtml(im.nt, (im.notes[0] || {}).f)}<div class="note">${ims.length > 1 ? (bi + 1) + "つ目:" : ""}ノートタイプ <b>${esc(im.willInstall ? im.ntName : ntLabel(im.nt))}</b>${im.willInstall ? "(まだ入っていないので、取り込むときに入れる)" : im.ntName && im.ntName !== im.nt.name ? `(「${esc(im.ntName)}」がないので、これにする)` : ""}・デッキ ${im.deckNew && im.mk ? `<b>${esc(im.deckName)}</b>(新しく作る)<button class="linkx" data-aimkdeck="0">やめる(今あるデッキに入れる)</button>` : `<b>${esc(im.deck.name)}</b>${im.deckNew ? `(書いてある「${esc(im.deckName)}」はないので、${im.why === "same" ? "名前の最後が同じこのデッキ" : "上で選んだデッキ"}に入れる)<button class="linkx" data-aimkdeck="1">「${esc(im.deckName)}」を新しく作って入れる</button>` : ""}`}・${im.notes.length}枚${im.notes.filter(n => n.dup).length ? `・<b style="color:var(--shu)">もうあるもの ${im.notes.filter(n => n.dup).length}</b>` : ""}・重複は「${A2.dupKeys(im.nt).map(esc).join("と")}」が同じもの</div>
       ${im.warn.length ? `<div class="mkneed" style="margin:.3rem 0">${im.warn.slice(0, 4).map(esc).join("<br>")}</div>` : ""}
       ${im.notes.some(n => n.deckTo) ? `<div class="note">デッキは書いていないので、使うノートタイプから決めた:${[...new Set(im.notes.filter(n => n.deckTo).map(n => n.deckTo.name))].map(esc).join("・")}${im.notes.some(n => !n.deckTo) ? `(決まらない ${im.notes.filter(n => !n.deckTo).length}枚は ${esc(im.deck.name)})` : ""}</div>` : ""}<div class="aiil">${im.notes.slice(0, 40).map(n => `<div class="aiir${n.dup ? " dup" : ""}"><b>${esc(String(n.f[im.nt.fields[0]] || "").replace(/<[^>]*>/g, "").slice(0, 40))}</b><span>${esc(String(n.f[im.nt.fields[1]] || "").replace(/<[^>]*>/g, "").slice(0, 40))}</span>${n.dup ? "<em>もうある</em>" : ""}</div>`).join("")}</div></div>`).join("")}
-    ${ims.length ? `<div class="row" style="margin-top:.5rem"><button class="btn" data-aiimport>${AI.dest === "wh" ? ims.reduce((a, im) => a + im.notes.filter(n => !n.dup && !whDup(im.nt, n.f)).length, 0) + "件を倉庫に入れる" : ims.reduce((a, im) => a + im.notes.filter(n => !n.dup).length, 0) + "枚を取り込む"}</button>${ims.some(im => im.notes.some(n => n.dup)) ? '<label class="note"><input type="checkbox" id="ai-dup"> もうあるものも取り込む</label>' : ""}</div>` : ""}</div>`; }
+    ${ims.length ? `<div class="row" style="margin-top:.5rem"><button class="btn" data-aiimport>${AI.dest === "wh" ? ims.reduce((a, im) => a + im.notes.filter(n => !n.dup && !whDup(im.nt, n.f)).length, 0) + "件を倉庫に入れる" : ims.reduce((a, im) => a + im.notes.filter(n => !n.dup).length, 0) + "枚を取り込む" + ((m => m ? "・" + m + "枚に足す" : "")(ims.reduce((a, im) => a + im.notes.filter(n => n.mg).length, 0)))}</button>${ims.some(im => im.notes.some(n => n.dup && !n.mg)) ? '<label class="note"><input type="checkbox" id="ai-dup"> もうあるものも取り込む</label>' : ""}</div>` : ""}</div>`; }
 async function addNoteNow(ntId, deckId, f, tags, sgo){ const nt = A2.S.notetypes.get(ntId), now = Date.now(), note = { id: "n" + now + Math.floor(Math.random() * 1000), guid: A2.uid(), nt: ntId, f: Object.assign({}, f), tags, mod: now };
   const ords = A2.genOrds(note, nt); if (!ords.length) return 0; let pos = Math.max(0, ...[...A2.S.cards.values()].map(c => c.pos || 0)) + 1;
   const cards = ords.map(o => Object.assign({ id: "c" + now + "_" + o + Math.floor(Math.random() * 1000), nid: note.id, deck: deckId, ord: o, st: "新規", pos: pos++, ivl: 0, reps: 0, lapses: 0, flag: 0, mod: now }, sgo ? { sgo } : {}));
@@ -5469,7 +5476,7 @@ document.addEventListener("click", async e => { if (e.target.closest(".lka")) re
     if (d.whb === "deck") { const nm = prompt("移すデッキの名前(::で区切る)", ""); if (!nm || !nm.trim()) return; const dk = await ensureDeck(nm.trim()); items.forEach(w => w.deck = dk.id); await A2.save("wh", items); V.whbsel = {}; toast(items.length + "件を「" + dk.name + "」の倉庫に移した"); render(); return; }
     if (d.whb === "del") { if (!confirm(items.length + "件を倉庫から消す?")) return; await A2.remove("wh", items.map(w => w.id), { why: "倉庫から消した" }); V.whbsel = {}; toast(items.length + "件を消した"); render(); return; } }
   if (b.hasAttribute("data-whdel")) { const items = whOf(V.sheet.deck).filter(w => (V.whsel || {})[w.id]); if (!items.length || !confirm(items.length + "件を倉庫から消す?")) return; await A2.remove("wh", items.map(w => w.id), { why: "倉庫から消した" }); V.whsel = {}; toast(items.length + "件を消した"); render(); return; }
-  if (b.hasAttribute("data-aiimport")) { if (window.RSK && parseImport(AI.out).some(im => im.willInstall)) { try { await RSK.install(); } catch (x) { toast("ノートタイプを入れられなかった:" + x.message); return; } } const ims = parseImport(AI.out), all = ($("ai-dup") || {}).checked; let n = 0; for (const im of ims) { const deck = im.deckNew && im.mk ? await ensureDeck(im.deckName) : im.deck; for (const x of im.notes) { if (x.dup && !all) continue; n += await addNoteNow(im.nt.id, (x.deckTo || deck).id, x.f, x.tags, x.sgo); } } AI.out = ""; se("done"); toast(n + "枚を取り込んだ"); render(); return; }
+  if (b.hasAttribute("data-aiimport")) { if (window.RSK && parseImport(AI.out).some(im => im.willInstall)) { try { await RSK.install(); } catch (x) { toast("ノートタイプを入れられなかった:" + x.message); return; } } const ims = parseImport(AI.out), all = ($("ai-dup") || {}).checked; let n = 0, mN = 0; for (const im of ims) { const deck = im.deckNew && im.mk ? await ensureDeck(im.deckName) : im.deck; for (const x of im.notes) { if (x.mg) { mN += await mergeNote(x.mg); continue; } if (x.dup && !all) continue; n += await addNoteNow(im.nt.id, (x.deckTo || deck).id, x.f, x.tags, x.sgo); } } AI.out = ""; se("done"); toast(n + "枚を取り込んだ" + (mN ? "・" + mN + "枚に足した" : "")); render(); return; }
   if (b.dataset.rkcpy != null) { try { await navigator.clipboard.writeText(b.dataset.rkcpy); toast("コピーした:" + b.dataset.rkcpy); } catch (x) { toast("コピーできなかった"); } return; }
   if (b.dataset.flowsym && V.sheet && V.sheet.k === "nt") { const t = A2.S.notetypes.get(V.sheet.id); if (t) await A2.save("notetypes", [Object.assign({}, t, { flowSym: b.dataset.flowsym })]); render(); return; }
   if (b.hasAttribute("data-lknew")) { V.sheet = { k: "link", id: "L" + Date.now() }; render(); return; }
@@ -5633,7 +5640,7 @@ if (document.readyState === "complete") boot1(); else { document.addEventListene
 /* ── exercise.js ── */
 /* Anki2 演習 — 材料(問題集・ばらの問題)・解法の地図・結果・画面いっぱいの演習。データは分野ごとに A2.S.exsub */
 "use strict";
-window.APP_VER_EX = "r7.23";
+window.APP_VER_EX = "r7.24";
 const EXK = [ ["常に", "常に意識", "読んでいるあいだ、ずっと意識すること"], ["もし", "もし〜なら", "何かに出会ったら、こうする"], ["型", "問題の型", "この型の問題が出たら、こう解く"], ["手順", "手順", "この順番で進める"] ];
 let EXV = { fview: "flow", fopen: [], flink: null, fsx: {}, sub: null, tab: "材料", area: null, kind: "常に", mat: null, run: null, mopen: {}, mstep: {}, adding: false };
 /* r5.17 お試し:EXV.trial = { sid, doc(写し), subj?, ent? } のあいだは、その分野の記録を写しに向ける。写しは保存しない */
@@ -7656,7 +7663,7 @@ document.addEventListener("input", e => { const t = e.target; if (!V.sheet) retu
    ・変わった分のファイルがたまったら、どれかの端末が全体のファイル(sync/notes/… など)にまとめ直し、古いものを片づける
    ・記録は1件ずつ見比べて、新しいほうを残す。消した印も伝える。復習の記録は足すだけ */
 "use strict";
-window.APP_VER_SYNC = "r7.23";
+window.APP_VER_SYNC = "r7.24";
 const SYNC = { busy: false, err: "", last: 0, timer: null, note: "", again: false, p: null };
 const STORES_SYNC = ["notetypes", "decks", "subjects", "stages", "notes", "cards", "revlog", "exsub", "memos", "wh", "cfg"];   // 先に入れ物(ノートタイプ・デッキ)、次にノート、それからカードと記録
 const conn = () => A2.S.meta.conn || null;
