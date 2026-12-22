@@ -442,6 +442,20 @@ button.tb2{font:inherit;color:inherit;cursor:pointer;border-style:dashed;border-
 .pcstp{display:flex;align-items:center;justify-content:center;gap:.6rem;margin-top:.45rem}.pcstp button{font:inherit;width:2.4rem;padding:.3rem 0;border:1px solid var(--rule);border-radius:8px;background:var(--white);color:var(--ink);cursor:pointer}.pcstp b{min-width:3ch;text-align:center;font-size:1.1rem;font-variant-numeric:tabular-nums}
 .pcsum{display:flex;justify-content:space-around;align-items:baseline;gap:.5rem;background:var(--white);border:1px solid var(--rule);border-radius:8px;padding:.55rem .6rem;margin:.7rem 0;font-variant-numeric:tabular-nums}.pcsum b{font-size:1.25rem}.pcsum small{color:var(--sub);font-size:.8rem;margin-left:.25rem}.pcsum .neg{color:var(--wave)}
 .pcfc{display:flex;align-items:baseline;gap:.5rem;margin:-.2rem 0 .6rem;padding:0 .2rem;font-variant-numeric:tabular-nums}.pcfc span{color:var(--sub);font-size:.8rem}.pcfc b{font-size:1.15rem}.pcfc small{color:var(--sub);font-size:.8rem}.pcfc button{margin-left:auto;align-self:center;font:inherit;font-size:.85rem;font-weight:700;padding:.35rem .7rem;border:1px solid var(--ink);border-radius:8px;background:var(--white);color:var(--ink);cursor:pointer}.pcfc button:disabled{opacity:.35;cursor:default}
+.mxban{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem;background:var(--white);border:1.5px solid var(--ink);border-radius:12px;padding:.45rem .6rem;margin:.4rem 0 .5rem}.mxban>b{font-size:1.1rem}
+.mxchip{display:inline-flex;align-items:center;gap:.3rem;border:1.5px solid var(--g);border-radius:999px;padding:.05rem .55rem .05rem .1rem;font-size:.8rem;font-weight:700;max-width:12rem;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.mxchip i,.mxl{font-style:normal;display:inline-grid;place-items:center;width:1.35rem;height:1.35rem;border-radius:50%;background:var(--g);color:#fff;font-weight:800;font-size:.75rem;flex:0 0 auto}
+.mxpk{flex:0 0 auto;width:1.9rem;height:1.9rem;border-radius:50%;border:1.5px dashed var(--ink);background:var(--white);font-weight:800;font-size:1rem;line-height:1;cursor:pointer;color:var(--ink)}.mxpk.on{display:inline-grid;place-items:center;border:0;background:var(--g);color:#fff;font-size:.8rem}
+.mxlbl{font-size:.72rem;font-weight:800;color:var(--sub);margin:.55rem 0 .25rem}
+.mxseg{display:flex;flex-wrap:wrap;gap:.3rem}.mxseg button{flex:1 1 auto;min-width:3.2rem;font:inherit;font-size:.85rem;font-weight:800;padding:.42rem .6rem;border-radius:10px;border:1.5px solid var(--rule);background:var(--white);cursor:pointer;color:var(--ink)}.mxseg button[aria-pressed="true"]{background:var(--g,var(--ink));border-color:var(--g,var(--ink));color:#fff}
+.mxcs{display:grid;grid-template-columns:repeat(auto-fit,minmax(15rem,1fr));gap:.5rem;margin-top:.55rem}
+.mxc{border:1.5px solid var(--rule);border-left:5px solid var(--g);border-radius:12px;background:var(--white);padding:.4rem .45rem .45rem}.mxc.base{border-color:var(--g);box-shadow:0 0 0 2px color-mix(in srgb,var(--g) 25%,transparent)}
+.mxh{display:flex;align-items:center;gap:.4rem;margin-bottom:.3rem}.mxst{font-size:.72rem;color:var(--sub);font-weight:700}.mxbt,.mxkt{font-size:.68rem;font-weight:800;color:#fff;background:var(--g);border-radius:999px;padding:0 .45rem}.mxkt{background:var(--ink)}.mxx{margin-left:auto;border:0;background:none;font-size:1rem;color:var(--sub);cursor:pointer}
+.cardbox.mxcb{margin:0;min-height:0;padding:.3rem;flex:none}.mxcb .rvframe{height:8.5rem!important;min-height:0!important;max-height:8.5rem}
+.mxw{width:100%;margin-top:.35rem;padding:.4rem .5rem;border:1px solid var(--rule);border-radius:8px;background:var(--paper);font-size:.85rem}
+.mxnote{margin:.3rem 0 0;font-size:.76rem}
+.mxres{border:1.5px solid var(--ink);border-radius:12px;background:var(--white);padding:.2rem .6rem;margin:.2rem 0 .6rem}.mxrr{display:grid;grid-template-columns:5.5rem 1fr;gap:.5rem;padding:.4rem 0;border-bottom:1px solid var(--rule);font-size:.88rem}.mxrr:last-child{border-bottom:0}.mxrr span{font-size:.72rem;font-weight:800;color:var(--sub)}
+.mxgo{display:flex;align-items:center;gap:.6rem;flex-wrap:wrap}.mxgo .btn{margin-left:auto}
+.mxfx{font-weight:800}.bact .mxbtn{font-weight:800}
 .simg{background:#fff;border:1px solid var(--rule);border-radius:12px;margin:.55rem 0;padding:.5rem .5rem .45rem}
 .simh{display:flex;align-items:center;gap:.45rem;margin:0 .15rem .35rem;font-size:.78rem;color:var(--sub)}.simlv{font-size:.7rem;font-weight:800;border-radius:999px;padding:.05rem .55rem;white-space:nowrap}.simlv.same{background:#F6E1DC;color:var(--shu)}.simlv.worse{background:#F3E8D2;color:#8A5A12}.simlv.near{background:#E6EBF5;color:#2f4f8a}
 .simr{display:flex;gap:.5rem;align-items:flex-start;padding:.35rem;border-radius:8px;border:1.5px solid transparent}.simr.keep{border-color:var(--ink);background:#FBFAF6}.simr.del .simt b{text-decoration:line-through;opacity:.5}.simr.del .simt span{opacity:.5}
@@ -1815,7 +1829,7 @@ A2.fixFromRecord = async items => { const fix = []; items.forEach(({ c, r }) => 
     fix.push(x); }); if (fix.length) await A2.save("cards", fix); return fix.length; };
 /* 記録が正:カードの状態が復習の記録と食い違っていたら、記録どおりに直す(全部の端末で自動に) */
 A2.healFromRecords = async () => { const au = A2.audit(); if (!au.bad.length) return 0; return await A2.fixFromRecord(au.bad); };
-A2.VER = "r7.24";
+A2.VER = "r7.25";
 window.A2 = A2;
 
 </script>
@@ -1823,7 +1837,7 @@ window.A2 = A2;
 /* ── app.js ── */
 /* Anki2 r1 — 画面。データは core.js の A2.S にある */
 "use strict";
-const APP_VERSION = "r7.24"; window.APP_VER_APP = APP_VERSION;
+const APP_VERSION = "r7.25"; window.APP_VER_APP = APP_VERSION;
 const $ = id => document.getElementById(id), esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const CATS0 = [ { id: "study", name: "学習系" }, { id: "regime", name: "体制系" }, { id: "culture", name: "教養系" } ];
 // r6.66 分類は自由に足す・名前を変える・並べ替える・消せる(cfg "cats" に入れて同期する)
@@ -3603,7 +3617,7 @@ function fixSheet(sh){ const c = A2.S.cards.get(sh.id), n = c && A2.S.notes.get(
     <label class="note" style="display:block;margin:.3rem 0 0"><input type="checkbox" id="fx-std"${std ? " checked" : ""}> これからの作り方にも反映する(作ったサイトの決まりに足す。誤字など、このカードだけの直しは外す)</label>
     ${inRv ? `<div class="row" style="gap:.5rem;margin-top:.45rem;flex-wrap:wrap"><button class="btn" data-fxsave="skip">${m ? "メモを直して飛ばす" : "入れて飛ばす"}<small style="opacity:.7;margin-left:.3rem">Enter</small></button><button class="btn ghost" data-fxsave="ans">${m ? "メモを直して答える" : "入れて答える"}</button></div>
     <p class="note" style="margin:.3rem 0 0">飛ばす:評価せずに明日へ回す(あいまいなまま評価すると、次に出す日の計算がずれるので)。答える:見た目を直したいだけなど、評価に関係ないとき。</p>${fxAiBtns()}` : `<div class="row" style="gap:.5rem;margin-top:.45rem"><button class="btn" data-fxsave>${m ? "直す箱のメモを直す" : "直す箱に入れる"}</button></div>`}
-    ${inRv ? "" : fxAiBtns()}<div class="row" style="gap:.8rem;margin-top:.5rem;flex-wrap:wrap"><button class="linkx" data-fxnow>手で今すぐ直す</button>${m ? `<button class="linkx" data-fxdel="${m.id}" style="color:var(--shu)">直す箱から外す</button>` : ""}</div>
+    ${inRv ? "" : fxAiBtns()}<div class="row" style="gap:.8rem;margin-top:.5rem;flex-wrap:wrap"><button class="linkx mxfx" data-mixfix>⚗ 配合</button><button class="linkx" data-fxnow>手で今すぐ直す</button>${m ? `<button class="linkx" data-fxdel="${m.id}" style="color:var(--shu)">直す箱から外す</button>` : ""}</div>
     <p class="note">直す箱に入れたカードは、また出てきたとき・復習が終わったとき・ホームで知らせる。直して保存すると、箱から出る。たまったら「まとめてAIで直す」で一度に直せる。</p>`; }
 /* r6.85 今すぐAIで直す(1枚):その場で「このカードだけ」か「カード作りの決まりも」かを選ぶ。頼む文はコピーするだけ(いつものチャットに貼る。決めてあれば開く)。
    頼む文には、今の見え方(表・裏)・欄・学習のようす(何回忘れたか)・直したいことを入れ、「まずい所を先に言ってから直す」と頼む。
@@ -4233,6 +4247,75 @@ async function simMergeApply(text){ const sh = V.sheet, g = SIM && SIM.groups[sh
   const keep = A2.S.notes.get(g.items.find(id => g.mark[id] !== "del" && A2.S.notes.has(id)) || g.keep); if (!keep) return "残すカードが見つからない"; const nt = A2.S.notetypes.get(keep.nt), names = nt ? nt.fields : Object.keys(keep.f); let n = 0;
   names.forEach(k => { if (typeof F[k] === "string") { keep.f[k] = F[k]; n++; } }); if (!n) return "欄の名前が合わなかった(" + names.slice(0, 4).join("・") + "…)"; keep.mod = Date.now(); await A2.save("notes", [keep]);
   const others = g.items.filter(id => id !== keep.id); g.done = true; simSave(); await simDelete(others, "似たものを1枚にまとめた"); V.sheet = { k: "sim", id: "res" }; toast("1枚にまとめた"); render(); return ""; }
+/* ───── r7.25 配合:似たカードを2枚以上選び、土台と欲しいところを決めて、AI に1枚に作り直してもらう ─────
+   入り口:ブラウザで選んで「配合」/ 復習中の「あとで直す」→「配合」(ブラウザで相手を探して ＋)
+   あと:①新しいカードにして元は消す ②どれか1枚の復習(記録)を残して、その中身を書き換える。ほかは消す
+   頼む文はコピーして、いつものチャット(決めてあれば)を開くだけ。返事を貼ると、できあがりを見せてから配合する */
+let MIX = null; try { MIX = JSON.parse(localStorage.getItem("a2mix") || "null"); } catch (e) {}
+function mixSave(){ try { MIX ? localStorage.setItem("a2mix", JSON.stringify(MIX)) : localStorage.removeItem("a2mix"); } catch (e) {} }
+const MIX_COL = ["#2F5DA8", "#B5432F", "#3D7A55", "#8A5A9E"], MIX_L = ["A", "B", "C", "D"];
+const mixIds = () => MIX ? MIX.ids.filter(id => A2.S.notes.has(id)) : [];
+const mixL = nid => MIX_L[MIX.ids.indexOf(nid)] || "?", mixC = nid => MIX_COL[MIX.ids.indexOf(nid)] || "#888";
+function mixStart(nids, back){ nids = [...new Set(nids)].filter(id => A2.S.notes.has(id)).slice(0, 4); MIX = { ids: nids, base: "", want: {}, after: "new", keep: "", back: back || null }; mixSave(); }
+// 書き換える先のノート:復習を残すなら、そのノート。新しくするなら、土台(なければA)のノートタイプ
+function mixTarget(){ const ids = mixIds(), keep = MIX.after === "keep" && ids.includes(MIX.keep) ? MIX.keep : "", src = A2.S.notes.get(keep || (ids.includes(MIX.base) ? MIX.base : ids[0])); return { keep, src, nt: src && A2.S.notetypes.get(src.nt) }; }
+function mixPrompt(){ const ids = mixIds(), { nt } = mixTarget(), F = "```", base = ids.includes(MIX.base) ? MIX.base : "";
+  const lines = ids.map(id => { const n = A2.S.notes.get(id), t = A2.S.notetypes.get(n.nt), r = simReps(id), c = [...A2.S.cards.values()].find(x => x.nid === id); let fr = "", bk = ""; try { fr = plainOf(A2.cardHtml(c, false)); bk = plainOf(A2.cardHtml(c, true)); } catch (e) {}
+    const w = (MIX.want[id] || "").trim();
+    return ["## カード" + mixL(id) + (id === base ? "(土台)" : "") + " [" + (r.st === "新規" ? "新規" : "復習" + r.reps + "回") + "]" + (t && nt && t.id !== nt.id ? "(ノートタイプ「" + t.name + "」)" : ""),
+      "欲しいところ:" + (w || (id === base ? "(土台。形はこれ)" : "(書いていない。よいところを判断して取る)")), "【表】", fr || "(空)", "【裏】", bk || "(空)", "欄:" + JSON.stringify(n.f)].join("\n"); });
+  return ["#anki2-mix", "Anki2(自作の暗記アプリ)の似たカード " + ids.length + " 枚を、1枚に配合(統合)して書き直してほしい。", "",
+    "# 配合のしかた",
+    base ? "- 土台はカード" + mixL(base) + "。土台の形・言い回し・欄の使い方を生かし、ほかのカードの「欲しいところ」を足す" : "- 土台は決めていない。それぞれのよいところを取り、いちばんわかりやすい形を自分で決める",
+    "- 「欲しいところ」は必ず入れる。同じことが重なるところは1つにまとめる", "- 1枚で覚えることがはっきり1つになるように。入れすぎになるなら、そう一言だけ書いてから、それでも1枚にする",
+    "- 欄の書き方(記号・<br>・\\( \\) の数式・[sound:…]・<img>・【】など)は元のカードにそろえる。空でよい欄は空のまま", "",
+    "# 返す形", "「#anki2-mix-result」の行のあとに、" + F + "json で囲んで {\"fields\": {欄の名前: 中身, …}}。欄はノートタイプ「" + (nt ? nt.name : "") + "」の全部の欄(" + (nt ? nt.fields.join("、") : "") + ")。欄の名前は変えない", "",
+    ...lines, "", nt ? ntToText(nt) : ""].join("\n"); }
+function mixParse(text){ const J = thParse(text, "#anki2-mix-result") || thParse(text, "#anki2-mix"), F = J && (J.fields || J); if (!F || typeof F !== "object" || Array.isArray(F)) return null; const { nt } = mixTarget(); if (!nt) return null;
+  const out = {}; let n = 0; nt.fields.forEach(k => { if (typeof F[k] === "string") { out[k] = F[k]; n++; } else out[k] = ""; }); return n ? out : null; }
+function mixCardHtml(id){ const n = A2.S.notes.get(id); if (!n) return ""; const c = simCard(id, 0), on = MIX.base === id, r = simReps(id), k = MIX.after === "keep" && MIX.keep === id;
+  return `<div class="mxc${on ? " base" : ""}" style="--g:${mixC(id)}"><div class="mxh"><b class="mxl">${mixL(id)}</b><span class="mxst">${r.st === "復習" ? "復習 " + r.reps + "回" : "新規"}</span>${on ? '<span class="mxbt">土台</span>' : ""}${k ? '<span class="mxkt">記録を残す</span>' : ""}${MIX.ids.length > 2 ? `<button class="mxx" data-mix="rm" data-n="${id}" aria-label="外す">×</button>` : ""}</div>
+    ${c ? `<div class="cardbox rvf mxcb"><iframe class="rvframe" data-mixfr="${c.id}" title="カード" srcdoc="${esc(FRAME_DOC())}" style="min-height:5rem"></iframe></div>` : ""}
+    <input class="mxw" data-mixw="${id}" value="${esc(MIX.want[id] || "")}" placeholder="${on ? "土台" : "欲しいところ(例:例文)"}"></div>`; }
+function mixSheet(sh){ if (!MIX) return "<h3>配合</h3><p class='note'>カードがない。</p>"; const ids = mixIds();
+  if (ids.length < 2) return `<h3>⚗ 配合</h3><p class="note">相手のカードがまだない。ブラウザで探して ＋ を押す。</p><div class="row" style="gap:.5rem"><button class="btn" data-mix="pick">相手を探す</button><button class="linkx" data-mix="end">やめる</button></div>`;
+  const seg = (key, opts) => `<div class="mxseg">${opts.map(([v, l, col]) => `<button data-mix="${key}" data-v="${v}" aria-pressed="${(key === "base" ? MIX.base : key === "after" ? (MIX.after === "keep" ? "k:" + MIX.keep : "new") : "") === v}"${col ? ` style="--g:${col}"` : ""}>${l}</button>`).join("")}</div>`;
+  if (sh.step === "ask") return `<h3>⚗ 配合<small>${ids.map(mixL).join("+")}</small></h3><p class="note" style="margin:0 0 .5rem">${sh.ok === false ? "コピーできなかった。「コピーし直す」を押す。" : "頼む文をコピーした。"}${whAiChat() ? "開いたいつものチャット" : "いつものチャット"}に貼って、返事をコピーしてから押す。</p>
+    <div class="row" style="gap:.5rem;flex-wrap:wrap"><button class="btn" data-mix="paste">返事を貼る</button><button class="btn ghost sm" data-mix="copy">コピーし直す</button><button class="linkx" data-mix="back">戻る</button></div>
+    <details class="aipaste" style="margin-top:.5rem"><summary class="note">うまく貼れないとき</summary><textarea id="mix-paste" rows="4" placeholder="#anki2-mix-result の返事をここに貼る"></textarea><button class="btn sm" data-mix="use" style="margin-top:.3rem">これを使う</button></details>${sh.err ? `<div class="aierr">${esc(sh.err)}</div>` : ""}`;
+  if (sh.step === "check" && MIX.res) { const { nt, keep } = mixTarget(), rows = (nt ? nt.fields : Object.keys(MIX.res)).filter(k => !A2.emptyField(MIX.res[k]));
+    return `<h3>⚗ できあがり</h3><div class="mxres">${rows.map(k => `<div class="mxrr"><span>${esc(k)}</span><div>${esc(plainOf(MIX.res[k])).replace(/\n/g, "<br>")}</div></div>`).join("") || '<p class="note">中身が空。</p>'}</div>
+      <div class="mxgo"><span class="note">${keep ? `${mixL(keep)} の記録で残す・ほかは消す` : "新しいカードにする・元は消す"}</span><button class="btn" data-mix="apply">配合する</button></div>
+      <div class="row" style="gap:.8rem;margin-top:.4rem"><button class="linkx" data-mix="back">頼み直す</button></div>`; }
+  return `<h3>⚗ 配合<small>${ids.length}枚</small></h3>
+    <div class="mxlbl">土台</div>${seg("base", ids.map(id => [id, mixL(id), mixC(id)]).concat([["", "決めない"]]))}
+    <div class="mxcs">${ids.map(mixCardHtml).join("")}</div>
+    ${MIX.ids.length < 4 ? `<button class="linkx" data-mix="pick" style="margin:.1rem 0 .3rem">＋ もう1枚</button>` : ""}
+    <div class="mxlbl">配合したあと</div>${seg("after", [["new", "新しいカード"]].concat(ids.map(id => ["k:" + id, mixL(id) + " の記録で", mixC(id)])))}
+    <p class="note mxnote">${MIX.after === "keep" && ids.includes(MIX.keep) ? `${mixL(MIX.keep)} の復習を続ける。ほかは消える` : "新規から覚え直す。元のカードは消える"}</p>
+    <div class="row" style="gap:.5rem;margin-top:.5rem;flex-wrap:wrap"><button class="btn" data-mix="ask">AIに頼む</button><button class="linkx" data-aichat>${whAiChat() ? "開くチャットを変える" : "開くチャットを決める"}</button><button class="linkx" data-mix="end" style="margin-left:auto">やめる</button></div>`; }
+function mixFrames(){ document.querySelectorAll("#sheetwrap [data-mixfr]").forEach(fr => { const c = A2.S.cards.get(fr.dataset.mixfr); if (c) showInFrame(fr, c, true); }); }
+async function mixApply(){ const ids = mixIds(), { keep, src, nt } = mixTarget(), F = MIX.res; if (!nt || !F || ids.length < 2) return;
+  const now = Date.now(), tags = [...new Set(ids.flatMap(id => (A2.S.notes.get(id).tags || [])).filter(t => t !== "marked"))];
+  let made = null, before = null;
+  if (keep) { const n = A2.S.notes.get(keep); before = { id: n.id, f: JSON.parse(JSON.stringify(n.f)), tags: (n.tags || []).slice() }; n.f = Object.assign({}, F); n.tags = tags; n.mod = now; await A2.save("notes", [n]); made = n.id; }
+  else { const c0 = [...A2.S.cards.values()].find(x => x.nid === src.id), pre = new Set(A2.S.notes.keys()); await addNoteNow(nt.id, c0 ? c0.deck : [...A2.S.decks.keys()][0], F, tags); made = [...A2.S.notes.keys()].find(id => !pre.has(id)) || null; }
+  const del = ids.filter(id => id !== keep), cids = [...A2.S.cards.values()].filter(c => del.includes(c.nid)).map(c => c.id), keys = new Set(cids.map(id => "cards:" + id).concat(del.map(id => "notes:" + id)));
+  await A2.remove("cards", cids, { why: "配合した" }); await A2.remove("notes", del, { why: "配合した" });
+  try { if (keep) await fixDone([keep], "ai"); } catch (e) {}
+  const back = MIX.back; MIX = null; mixSave(); V.sheet = null; V.bsel = {}; render();
+  const old = document.querySelector(".undobar"); if (old) old.remove(); const ub = document.createElement("div"); ub.className = "undobar"; ub.innerHTML = `<span><b>⚗ 配合した</b>(${keep ? "記録を残した" : "新しいカード"}・${del.length}枚消した)</span><button type="button">元に戻す</button>`; document.body.appendChild(ub);
+  const tm = setTimeout(() => ub.remove(), 9000); ub.querySelector("button").onclick = async () => { clearTimeout(tm); ub.remove();
+    if (before) { const n = A2.S.notes.get(before.id); if (n) { n.f = before.f; n.tags = before.tags; n.mod = Date.now(); await A2.save("notes", [n]); } }
+    else if (made && A2.S.notes.has(made)) { const cs = [...A2.S.cards.values()].filter(c => c.nid === made).map(c => c.id); await A2.remove("cards", cs, { why: "配合を戻した" }); await A2.remove("notes", [made], { why: "配合を戻した" }); }
+    const items = (await A2.all("trash")).filter(t => keys.has(t.id)); if (items.length) await A2.untrash(items); toast("元に戻した"); render(); };
+  if (made && V.mode === "br" && !back) { V.bq = "nid:" + made; render(); } }
+// 復習中の「あとで直す」から:このカードを A にして、ブラウザで相手を探す(復習に戻るボタンも出る)
+function mixFromReview(){ const c = rvCur(), r = V.rv; if (!c || !r) return; const back = { prefix: r.prefix, filter: r.filter, title: r.title }; mixStart([c.nid], back); V.sheet = null; endStudy();
+  V.mode = "br"; V.bkind = "card"; V.bq = ""; V.bf = { chips: {} }; V.bsel = {}; V.bmax = 200; V.brBack = back; V.top = true; render(); setTimeout(() => { const q = $("bq"); if (q) q.focus(); }, 80); }
+const mixPicking = () => !!(MIX && V.mode === "br" && (V.bkind || "card") === "card" && !V.sheet);
+function mixBanner(){ if (!MIX || !MIX.ids.length) return ""; const ids = mixIds(); if (!ids.length) return "";
+  return `<div class="mxban"><b>⚗</b>${ids.map(id => `<span class="mxchip" style="--g:${mixC(id)}"><i>${mixL(id)}</i>${esc((simFields(A2.S.notes.get(id), 1, 18)[0] || ["", ""])[1])}</span>`).join("")}<span class="note">${ids.length < 2 ? "＋ で相手を選ぶ" : ""}</span>${ids.length >= 2 ? '<button class="btn sm" data-mix="show">配合へ</button>' : ""}<button class="linkx" data-mix="end">やめる</button></div>`; }
 async function thCopy(txt){ let ok = true; try { await navigator.clipboard.writeText(txt); } catch (e) { ok = false; } const url = whAiChat(); if (url && ok) window.open(url, "_blank", "noopener"); return ok; }
 function browser(){ if (V.bkind === "ex") return bkTabs() + exBrowser(); if (V.bkind === "wh") return bkTabs() + whBrowser(); const TH = V.th && V.th.res ? V.th : null;
   let xs = TH ? [...A2.S.cards.values()].filter(c => TH.res.sc[c.nid] && bfMatch(c) && (TH.only !== "good" || /[◎○]/.test(TH.judge[c.nid] || ""))) : [...A2.S.cards.values()].filter(c => bfMatch(c) && match(c, V.bq)); const today = A2.today();
@@ -4241,12 +4324,13 @@ function browser(){ if (V.bkind === "ex") return bkTabs() + exBrowser(); if (V.b
   const bar = bfBar();
   const backBar = V.brBack ? `<div class="brback"><span>復習していたカードだけを出している</span><button class="btn sm" data-brback>「${esc(String(V.brBack.title || "").split("::").pop())}」の復習に戻る</button><button class="linkx" data-brall>ほかのカードも見る</button></div>` : "";
   const quick = [["is:dupexact", "全く同じカードが別にある"], ["is:dupold", "復習中と同じ語も"], ["added:today", "今日足した"], ["added:yesterday", "昨日足した"], ["is:empty", "表が空"], ["added:today is:empty", "今日足した・表が空"]].map(([q, l]) => `<button class="qchip${V.bq === q ? " on" : ""}" data-bquick="${esc(q)}">${l}</button>`).join("");
-  return `${bkTabs()}${backBar}<div class="bsearch thsearch"><input id="bq" placeholder="言葉で探す(表・裏・欄の中身)" value="${esc(V.bq)}"${TH ? " disabled" : ""}><button class="btn ghost sm" data-th="open" title="思っている内容を書くと、AI が探す言葉を考えて、当てはまりそうなカードを集める">思うものを探す</button></div>${TH ? thBar(TH, xs) : `<div class="qchips">${quick}</div>`}${bar}
+  const mxOn = mixPicking(), mxHave = new Set(mxOn ? mixIds() : []);
+  return `${bkTabs()}${backBar}${mxOn ? mixBanner() : ""}<div class="bsearch thsearch"><input id="bq" placeholder="言葉で探す(表・裏・欄の中身)" value="${esc(V.bq)}"${TH ? " disabled" : ""}><button class="btn ghost sm" data-th="open" title="思っている内容を書くと、AI が探す言葉を考えて、当てはまりそうなカードを集める">思うものを探す</button></div>${TH ? thBar(TH, xs) : `<div class="qchips">${quick}</div>`}${bar}
     <details class="syn"><summary>くわしい書き方(使わなくてよい)</summary>書き方:<code>deck:英語*</code> <code>tag:単語帳</code> <code>is:due</code> <code>is:new</code> <code>is:suspended</code> <code>flag:1</code> <code>prop:ivl&gt;20</code> <code>rated:1</code> <code>-tag:xx</code>(除く)</details>
     <div class="bsort">並べ方 <select id="bsort">${[["due", "次の復習"], ["ivl", "間隔の長い順"], ["lapses", "忘れた回数"], ["deck", "デッキ"], ["front", "表の文字"], ["kind", "名札(欄「種類」)"], ["theme", "テーマ(欄「テーマ」)"]].map(([k, t]) => `<option value="${k}"${V.bsort === k ? " selected" : ""}>${t}</option>`).join("")}</select><span style="margin-left:auto">${xs.length}枚${sel.length ? "・" + sel.length + "枚を選んでいる" : ""}</span>${xs.length > 1 ? `<button class="linkx" data-sim="open" style="margin-left:.6rem" title="${sel.length ? "選んだカード" : "いま出ているカード全部"}の中から、似ているものを AI に探してもらう">似たものを探す</button>` : ""}${simLeft() ? `<button class="linkx" data-sim="show" style="margin-left:.6rem">似たもの 続き(${simLeft()}組)</button>` : ""}${xs.length ? (sel.length === xs.length ? '<button class="linkx" data-bact="none" style="margin-left:.6rem">選ぶのをやめる</button>' : `<button class="linkx" data-ball style="margin-left:.6rem">全部選ぶ(${xs.length}枚)</button>`) : ""}</div>
-    ${sel.length ? `<div class="bact"><button class="btn sm" data-bact="deck">デッキを変える</button><button class="btn ghost sm" data-bact="tag">タグを足す</button><button class="btn ghost sm" data-bact="susp">一時停止の切り替え</button><button class="btn ghost sm" data-bact="flag">旗</button><button class="btn ghost sm" data-bact="aifix">AIで直す</button><button class="btn ghost sm" data-bact="split" title="1つのノートから何枚もできているカードを、1枚ずつ別のノートにする(兄弟でなくなる)">兄弟を分ける</button><button class="btn ghost sm" data-bact="reset">新規に戻す</button><button class="btn ghost sm" data-bact="wh" title="ノートを倉庫に入れ直す(カードはデッキから消え、取り出すと新規カードになる)">倉庫に戻す</button>${sel.some(id => (A2.S.cards.get(id) || {}).sgo) ? '<button class="btn ghost sm" data-bact="sgreset">段階を既定に戻す</button>' : ""}<button class="btn ghost sm" data-bact="del" style="color:var(--shu)">消す</button><button class="linkx" data-bact="none">選ぶのをやめる</button></div>` : ""}
+    ${sel.length ? `<div class="bact"><button class="btn sm" data-bact="deck">デッキを変える</button><button class="btn ghost sm" data-bact="tag">タグを足す</button><button class="btn ghost sm" data-bact="susp">一時停止の切り替え</button><button class="btn ghost sm" data-bact="flag">旗</button><button class="btn ghost sm" data-bact="aifix">AIで直す</button>${new Set(sel.map(id => (A2.S.cards.get(id) || {}).nid)).size >= 2 ? '<button class="btn ghost sm mxbtn" data-bact="mix" title="選んだカードを1枚に配合する">⚗ 配合</button>' : ""}<button class="btn ghost sm" data-bact="split" title="1つのノートから何枚もできているカードを、1枚ずつ別のノートにする(兄弟でなくなる)">兄弟を分ける</button><button class="btn ghost sm" data-bact="reset">新規に戻す</button><button class="btn ghost sm" data-bact="wh" title="ノートを倉庫に入れ直す(カードはデッキから消え、取り出すと新規カードになる)">倉庫に戻す</button>${sel.some(id => (A2.S.cards.get(id) || {}).sgo) ? '<button class="btn ghost sm" data-bact="sgreset">段階を既定に戻す</button>' : ""}<button class="btn ghost sm" data-bact="del" style="color:var(--shu)">消す</button><button class="linkx" data-bact="none">選ぶのをやめる</button></div>` : ""}
     <div class="btable">${shown.map(c => { const d = A2.S.decks.get(c.deck), n = A2.S.notes.get(c.nid), nt = A2.S.notetypes.get(n.nt), wt = !c.susp && A2.waitOf(c), st = c.susp ? "一時停止" : wt ? "待ち(" + wt + ")" : c.st;
-      return `<div class="brow"><input type="checkbox" data-bsel="${c.id}"${V.bsel[c.id] ? " checked" : ""} aria-label="選ぶ"><button data-card="${c.id}" style="border:0;background:none;text-align:left;padding:0"><b>${TH && TH.judge[c.nid] ? `<i class="thj thj-${TH.judge[c.nid] === "◎" ? "a" : TH.judge[c.nid] === "○" ? "b" : "c"}">${TH.judge[c.nid]}</i>` : ""}${esc(cardFront(c)) || "(表が空)"}</b><span class="stt s-${st === "復習" ? "習熟" : st === "新規" ? "新規" : "復習中"}">${st}</span>${TH ? `<div class="thhit">${(TH.res.hit[c.nid] || []).slice(0, 5).map(esc).join("・")}</div>` : ""}${/(^|\s)is:dup(old|exact)(\s|$)/.test(V.bq) && (dupTwin(n) || dupOld(n)) ? dupHint(dupTwin(n) || dupOld(n)) : ""}${c.flag ? ` <span class="fl" style="background:${FL[c.flag]}"></span>` : ""}<div class="meta">${esc(d.name)}・${esc(nt ? nt.name : "")}</div><div class="bstg${A2.stageTypeOf(c) ? " on" : ""}${c.sgo === "none" ? " none" : ""}" data-cstg="${c.id}" title="押すと、このカードの段階を見る・変える">${esc(stageLabel(c) + (c.sgo === "none" ? "(このカードだけ)" : ""))} ›</div></button><span class="due">${c.st === "新規" ? "まだ" : c.dueDay != null ? (c.dueDay - today <= 0 ? "今日" : (c.dueDay - today) + "日後") : "今日"}<br>間隔 ${c.ivl || 0}日</span></div>`; }).join("") || '<p class="note" style="padding:.5rem .7rem;margin:0">見つからない。</p>'}</div>
+      return `<div class="brow">${mxOn ? (mxHave.has(c.nid) ? `<span class="mxpk on" style="--g:${mixC(c.nid)}">${mixL(c.nid)}</span>` : MIX.ids.length < 4 ? `<button class="mxpk" data-mixpick="${c.id}" aria-label="配合に入れる">＋</button>` : "") : `<input type="checkbox" data-bsel="${c.id}"${V.bsel[c.id] ? " checked" : ""} aria-label="選ぶ">`}<button data-card="${c.id}" style="border:0;background:none;text-align:left;padding:0"><b>${TH && TH.judge[c.nid] ? `<i class="thj thj-${TH.judge[c.nid] === "◎" ? "a" : TH.judge[c.nid] === "○" ? "b" : "c"}">${TH.judge[c.nid]}</i>` : ""}${esc(cardFront(c)) || "(表が空)"}</b><span class="stt s-${st === "復習" ? "習熟" : st === "新規" ? "新規" : "復習中"}">${st}</span>${TH ? `<div class="thhit">${(TH.res.hit[c.nid] || []).slice(0, 5).map(esc).join("・")}</div>` : ""}${/(^|\s)is:dup(old|exact)(\s|$)/.test(V.bq) && (dupTwin(n) || dupOld(n)) ? dupHint(dupTwin(n) || dupOld(n)) : ""}${c.flag ? ` <span class="fl" style="background:${FL[c.flag]}"></span>` : ""}<div class="meta">${esc(d.name)}・${esc(nt ? nt.name : "")}</div><div class="bstg${A2.stageTypeOf(c) ? " on" : ""}${c.sgo === "none" ? " none" : ""}" data-cstg="${c.id}" title="押すと、このカードの段階を見る・変える">${esc(stageLabel(c) + (c.sgo === "none" ? "(このカードだけ)" : ""))} ›</div></button><span class="due">${c.st === "新規" ? "まだ" : c.dueDay != null ? (c.dueDay - today <= 0 ? "今日" : (c.dueDay - today) + "日後") : "今日"}<br>間隔 ${c.ivl || 0}日</span></div>`; }).join("") || '<p class="note" style="padding:.5rem .7rem;margin:0">見つからない。</p>'}</div>
     ${xs.length > shown.length ? `<button class="madd" data-bmore>あと ${xs.length - shown.length} 枚を出す</button>` : ""}`; }
 
 /* ───── 作る ───── */
@@ -4787,6 +4871,7 @@ function sheetHtml(){ const sh = V.sheet; if (!sh) return "";
   if (sh.k === "fxai") return fxAiSheet(sh);
   if (sh.k === "think") return thSheet(sh);
   if (sh.k === "sim") return simSheet(sh);
+  if (sh.k === "mix") return mixSheet(sh);
   if (sh.k === "fixbox") return fixBoxSheet(sh);
   if (sh.k === "cstage") return cstageSheet(sh);
   if (sh.k === "ntnew") return ntNewSheet(sh);
@@ -5034,7 +5119,7 @@ function afterRender(y){ if (typeof memoAfter === "function") setTimeout(memoAft
     if (!keep) { const same = old && old.dataset.k === sheetKey(), sy = same ? (old.querySelector(".sheet") || {}).scrollTop || 0 : 0; if (old) old.remove(); const w = document.createElement("div"); w.id = "sheetwrap"; w.dataset.k = sheetKey(); if (same) w.classList.add("again"); w.innerHTML = `<div class="sheetbg" data-x></div><div class="sheet${V.sheet.k === "card" || V.sheet.k === "whcard" ? " wide" : ""}"><button class="close" data-x>閉じる</button>${html0}</div>`; document.body.appendChild(w); if (sy) w.querySelector(".sheet").scrollTop = sy;
       if (V.sheet.k === "card") { const c = A2.S.cards.get(V.sheet.id); showInFrame($("pv-frame"), stagePvCard(c, V.sheet.pv), !!V.sheet.back, V.sheet.draft); }
       if (V.sheet.k === "whcard") { const w = A2.S.wh.get(V.sheet.id); if (w) whShow($("wh-frame"), w, V.sheet.ti || 0, !!V.sheet.back, V.sheet.draft); }
-      if (V.sheet.k === "sim") simFrames(); } }
+      if (V.sheet.k === "sim") simFrames(); if (V.sheet.k === "mix") mixFrames(); } }
   else if (old) old.remove();
   if (V.toast) { const t = document.createElement("div"); t.className = "toast"; t.textContent = V.toast; document.body.appendChild(t); setTimeout(() => t.remove(), 2000); V.toast = ""; }
   if (V.top) { window.scrollTo(0, 0); V.top = false; } else window.scrollTo(0, y);
@@ -5119,6 +5204,23 @@ document.addEventListener("click", async e => { if (e.target.closest(".lka")) re
   if (b.hasAttribute("data-pcgo")) { const P = rpLoad(); if (!P) return; if (P.hasF && !PACEf) { rpSet(null); toast("このペースは続けられない(絞り込みの復習だった)"); render(); return; } startStudy(P.prefix, P.hasF ? PACEf : undefined, P.title); return; }
   if (V.rv && V.rv.upz && b.closest("#rv-ctl")) { rvUserPause(false); return; }   // 止めている間は、下のどのボタンもまず再開
   if (b.hasAttribute("data-whdup")) { V.whf = V.whf || {}; V.whf.dup = V.whf.dup === b.dataset.whdup ? "" : b.dataset.whdup; V.whbsel = {}; render(); return; }
+  if (b.hasAttribute("data-mixfix") && V.sheet && V.sheet.k === "fix") { const c = A2.S.cards.get(V.sheet.id); if (!c) return; if (V.rv && rvCur() && rvCur().id === c.id) { mixFromReview(); return; }
+    mixStart([c.nid], V.brBack); V.sheet = null; V.mode = "br"; V.bkind = "card"; V.bq = ""; V.bsel = {}; V.top = true; render(); return; }
+  if (d.mixpick) { const c = A2.S.cards.get(d.mixpick); if (!c || !MIX) return; if (!MIX.ids.includes(c.nid)) MIX.ids.push(c.nid); mixSave(); if (mixIds().length >= 2) V.sheet = { k: "mix" }; render(); return; }
+  if (d.mix) { const sh = V.sheet && V.sheet.k === "mix" ? V.sheet : null;
+    if (d.mix === "end") { MIX = null; mixSave(); V.sheet = null; render(); return; }
+    if (!MIX) return;
+    if (d.mix === "show") { V.sheet = { k: "mix" }; render(); return; }
+    if (d.mix === "pick") { V.sheet = null; V.mode = "br"; V.bkind = "card"; V.top = true; render(); setTimeout(() => { const q = $("bq"); if (q) q.focus(); }, 80); return; }
+    if (d.mix === "rm") { MIX.ids = MIX.ids.filter(id => id !== d.n); if (MIX.base === d.n) MIX.base = ""; if (MIX.keep === d.n) { MIX.keep = ""; MIX.after = "new"; } mixSave(); render(); return; }
+    if (d.mix === "base") { MIX.base = d.v || ""; mixSave(); render(); return; }
+    if (d.mix === "after") { if (d.v === "new") { MIX.after = "new"; MIX.keep = ""; } else { MIX.after = "keep"; MIX.keep = d.v.slice(2); } mixSave(); render(); return; }
+    if (d.mix === "ask" || d.mix === "copy") { const ok = await thCopy(mixPrompt()); V.sheet = { k: "mix", step: "ask", ok }; if (d.mix === "copy") toast(ok ? "コピーした" : "コピーできなかった"); render(); return; }
+    if (d.mix === "back") { V.sheet = { k: "mix" }; render(); return; }
+    if ((d.mix === "paste" || d.mix === "use") && sh) { let t = ""; if (d.mix === "use") t = ($("mix-paste") || {}).value || ""; else { try { t = await navigator.clipboard.readText(); } catch (e) { sh.err = "貼り付けを許してもらえなかった。下の「うまく貼れないとき」に貼る"; render(); return; } }
+      const F = mixParse(t); if (!F) { sh.err = "返事が読めなかった。#anki2-mix-result から始まるところまでコピーして、もう一度押す"; render(); return; } MIX.res = F; mixSave(); V.sheet = { k: "mix", step: "check" }; render(); return; }
+    if (d.mix === "apply") { await mixApply(); return; }
+    return; }
   if (d.sim) { const sh = V.sheet && V.sheet.k === "sim" ? V.sheet : null;
     if (d.sim === "open") { const sel = Object.keys(V.bsel).filter(k => V.bsel[k]), cids = sel.length ? sel : (V.blist || []), ids = [...new Set(cids.map(id => (A2.S.cards.get(id) || {}).nid).filter(id => id && A2.S.notes.has(id)))];
       if (ids.length < 2) { toast("2ノート以上を出してから"); return; } if (SIM && simLeft() && !confirm("前に探した結果(まだ " + simLeft() + "組)を捨てて、探し直す?")) return;
@@ -5385,6 +5487,7 @@ document.addEventListener("click", async e => { if (e.target.closest(".lka")) re
   if (b.hasAttribute("data-bmore")) { V.bmax = (V.bmax || 200) + 400; render(); return; }
   if (d.bact) { const ids = Object.keys(V.bsel).filter(k => V.bsel[k]), cs = ids.map(id => A2.S.cards.get(id)).filter(Boolean);
     if (d.bact === "aifix") { V.sheet = { k: "aifix", ids, ins: A2.S.meta.aifixLast || "", tmpl: false, size: 50, paste: "" }; render(); return; }
+    if (d.bact === "mix") { const nids = [...new Set(cs.map(c => c.nid))]; if (nids.length < 2) { toast("2枚以上選んで"); return; } if (nids.length > 4) { toast("配合は4枚まで"); return; } mixStart(nids, V.brBack); V.sheet = { k: "mix" }; render(); return; }
     if (d.bact === "split") { const nids = [...new Set(cs.map(c => c.nid))], multi = nids.filter(id => [...A2.S.cards.values()].filter(c => c.nid === id).length > 1);
       if (!multi.length) { toast("選んだカードに、兄弟のあるものがない"); return; }
       if (!confirm(multi.length + "つのノートの兄弟カードを、1枚ずつ別のノートに分けます。学習の記録はそのまま。分けたあとは、1枚を答えても、ほかが延期されなくなります。")) return;
@@ -5548,6 +5651,7 @@ document.addEventListener("change", async e => { const t = e.target; if (!t || !
 document.addEventListener("change", async e => { const t = e.target; if (!t || !t.dataset || t.dataset.fxsite == null) return; const map = Object.assign({}, fixSiteMap(), { [t.dataset.fxsite]: t.value }); await A2.save("cfg", [{ id: "fixsite", v: map }]); render(); });
 document.addEventListener("keydown", e => { if (e.target && (e.target.id === "fx-text" || e.target.id === "fx-std") && e.key === "Enter" && !e.shiftKey && !e.isComposing && e.keyCode !== 229) { e.preventDefault(); fixSave("skip"); } });
 document.addEventListener("input", e => { const t = e.target;
+  if (t.dataset && t.dataset.mixw && MIX) { MIX.want[t.dataset.mixw] = t.value; mixSave(); return; }
   if (V.sheet && V.sheet.k === "aifix") { if (t.id === "aifix-ins") { V.sheet.ins = t.value; return; } if (t.id === "aifix-paste") { V.sheet.paste = t.value; return; } }
   if (t.id === "whq") { V.whq = t.value; V.whbsel = {}; clearTimeout(window.__whq); window.__whq = setTimeout(() => { const p = t.selectionStart; render(); const el = $("whq"); if (el) { el.focus(); el.setSelectionRange(p, p); } }, 250); }
   if (t.id === "wh-tags") whSoon();
@@ -5640,7 +5744,7 @@ if (document.readyState === "complete") boot1(); else { document.addEventListene
 /* ── exercise.js ── */
 /* Anki2 演習 — 材料(問題集・ばらの問題)・解法の地図・結果・画面いっぱいの演習。データは分野ごとに A2.S.exsub */
 "use strict";
-window.APP_VER_EX = "r7.24";
+window.APP_VER_EX = "r7.25";
 const EXK = [ ["常に", "常に意識", "読んでいるあいだ、ずっと意識すること"], ["もし", "もし〜なら", "何かに出会ったら、こうする"], ["型", "問題の型", "この型の問題が出たら、こう解く"], ["手順", "手順", "この順番で進める"] ];
 let EXV = { fview: "flow", fopen: [], flink: null, fsx: {}, sub: null, tab: "材料", area: null, kind: "常に", mat: null, run: null, mopen: {}, mstep: {}, adding: false };
 /* r5.17 お試し:EXV.trial = { sid, doc(写し), subj?, ent? } のあいだは、その分野の記録を写しに向ける。写しは保存しない */
@@ -7663,7 +7767,7 @@ document.addEventListener("input", e => { const t = e.target; if (!V.sheet) retu
    ・変わった分のファイルがたまったら、どれかの端末が全体のファイル(sync/notes/… など)にまとめ直し、古いものを片づける
    ・記録は1件ずつ見比べて、新しいほうを残す。消した印も伝える。復習の記録は足すだけ */
 "use strict";
-window.APP_VER_SYNC = "r7.24";
+window.APP_VER_SYNC = "r7.25";
 const SYNC = { busy: false, err: "", last: 0, timer: null, note: "", again: false, p: null };
 const STORES_SYNC = ["notetypes", "decks", "subjects", "stages", "notes", "cards", "revlog", "exsub", "memos", "wh", "cfg"];   // 先に入れ物(ノートタイプ・デッキ)、次にノート、それからカードと記録
 const conn = () => A2.S.meta.conn || null;
