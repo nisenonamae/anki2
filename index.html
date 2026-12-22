@@ -444,7 +444,8 @@ button.tb2{font:inherit;color:inherit;cursor:pointer;border-style:dashed;border-
 .pcfc{display:flex;align-items:baseline;gap:.5rem;margin:-.2rem 0 .6rem;padding:0 .2rem;font-variant-numeric:tabular-nums}.pcfc span{color:var(--sub);font-size:.8rem}.pcfc b{font-size:1.15rem}.pcfc small{color:var(--sub);font-size:.8rem}.pcfc button{margin-left:auto;align-self:center;font:inherit;font-size:.85rem;font-weight:700;padding:.35rem .7rem;border:1px solid var(--ink);border-radius:8px;background:var(--white);color:var(--ink);cursor:pointer}.pcfc button:disabled{opacity:.35;cursor:default}
 .bsearch .bfbtn{flex:0 0 auto;display:inline-flex;align-items:center;gap:.3rem;font:inherit;font-size:.82rem;font-weight:800;padding:.35rem .75rem;border:1.5px solid var(--rule);border-radius:999px;background:var(--white);cursor:pointer;color:var(--ink)}.bsearch .bfbtn[aria-pressed="true"]{border-color:var(--ink)}.bfbtn i{font-style:normal;display:inline-grid;place-items:center;min-width:1.2rem;height:1.2rem;border-radius:999px;background:var(--ink);color:var(--paper);font-size:.7rem}
 .bfact{display:flex;flex-wrap:wrap;gap:.3rem;align-items:center;margin:-.15rem 0 .45rem}.bfact button[data-bfx]{display:inline-flex;align-items:center;gap:.35rem;font:inherit;font-size:.78rem;font-weight:700;padding:.18rem .3rem .18rem .65rem;border:0;border-radius:999px;background:var(--ink);color:var(--paper);cursor:pointer}.bfact button[data-bfx] i{font-style:normal;opacity:.6}
-.bfpanel{background:var(--white);border:1px solid var(--rule);border-radius:12px;padding:.6rem .6rem .4rem;margin:0 0 .55rem}.bfpanel .bfbar{margin:0}.bflbl{font-size:.7rem;font-weight:800;color:var(--sub);margin:.55rem 0 0}.bfpanel .syn{margin:.4rem 0 0;font-size:.74rem}
+.bfpanel{background:var(--white);border:1px solid var(--rule);border-radius:12px;padding:.6rem .6rem .4rem;margin:0 0 .55rem}.bfpanel .bfbar{margin:0}.bfdate{display:flex;align-items:center;gap:.35rem;margin:.5rem 0 0}.bfdate span{font-size:.72rem;font-weight:800;color:var(--sub)}.bfdate input{flex:1 1 0;min-width:0;padding:.3rem .3rem;border:1px solid var(--rule);border-radius:8px;background:var(--white);font:inherit;font-size:.85rem}.bfdate i{font-style:normal;color:var(--sub)}
+.bflbl{font-size:.7rem;font-weight:800;color:var(--sub);margin:.55rem 0 0}.bfpanel .syn{margin:.4rem 0 0;font-size:.74rem}
 .bsort{gap:.5rem}.bsort b{font-size:.95rem;color:var(--ink)}.bsort select{margin-left:auto;padding:.25rem .4rem;border:1px solid var(--rule);border-radius:8px;background:var(--white);font-size:.8rem}.bdots{font:inherit;font-weight:800;font-size:1rem;line-height:1;width:2rem;height:1.9rem;border:1px solid var(--rule);border-radius:8px;background:var(--white);cursor:pointer;color:var(--ink)}.bdots.on{background:var(--ink);color:var(--paper)}
 .bmenu{display:flex;flex-wrap:wrap;gap:.3rem;margin:-.15rem 0 .5rem;justify-content:flex-end}.bmenu button{font:inherit;font-size:.8rem;font-weight:700;padding:.3rem .7rem;border:1px solid var(--rule);border-radius:8px;background:var(--white);cursor:pointer;color:var(--ink)}
 .bact{align-items:center;gap:.3rem}.bactn{font-size:.85rem;margin-right:.2rem}.bact .ba{font:inherit;font-size:.82rem;font-weight:800;padding:.35rem .7rem;border:1.5px solid var(--ink);border-radius:8px;background:var(--white);cursor:pointer;color:var(--ink)}.bact .ba.mx{background:var(--ink);color:var(--paper)}.bact .ba.del{border-color:var(--shu);color:var(--shu)}.bact .ba.dots{border-color:var(--rule);padding:.35rem .55rem}.bact .ba.dots.on{background:var(--ink);color:var(--paper);border-color:var(--ink)}.bact .ba.x{border-color:transparent;background:var(--wave-soft);color:var(--wave);padding:.35rem .55rem}.bact .ba{padding:.35rem .6rem}
@@ -1844,7 +1845,7 @@ A2.fixFromRecord = async items => { const fix = []; items.forEach(({ c, r }) => 
     fix.push(x); }); if (fix.length) await A2.save("cards", fix); return fix.length; };
 /* 記録が正:カードの状態が復習の記録と食い違っていたら、記録どおりに直す(全部の端末で自動に) */
 A2.healFromRecords = async () => { const au = A2.audit(); if (!au.bad.length) return 0; return await A2.fixFromRecord(au.bad); };
-A2.VER = "r7.30";
+A2.VER = "r7.31";
 window.A2 = A2;
 
 </script>
@@ -1852,7 +1853,7 @@ window.A2 = A2;
 /* ── app.js ── */
 /* Anki2 r1 — 画面。データは core.js の A2.S にある */
 "use strict";
-const APP_VERSION = "r7.30"; window.APP_VER_APP = APP_VERSION;
+const APP_VERSION = "r7.31"; window.APP_VER_APP = APP_VERSION;
 const $ = id => document.getElementById(id), esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const CATS0 = [ { id: "study", name: "学習系" }, { id: "regime", name: "体制系" }, { id: "culture", name: "教養系" } ];
 // r6.66 分類は自由に足す・名前を変える・並べ替える・消せる(cfg "cats" に入れて同期する)
@@ -4152,17 +4153,23 @@ const whDupOld = w => { const nt = A2.S.notetypes.get(w.nt); if (!nt) return nul
 const dupHint = r => { const id = r.id, c = [...A2.S.cards.values()].find(x => x.nid === id && x.st !== "新規") || [...A2.S.cards.values()].find(x => x.nid === id); let f = ""; try { f = c ? cardFront(c) : ""; } catch (e) {} const d = c && A2.S.decks.get(c.deck);
   return `<div class="duph${r.exact ? "" : " part"}">復習中の「${esc(String(f).slice(0, 30))}」${d ? "(" + esc(d.name.split("::").pop()) + ")" : ""}と${r.exact ? "全く同じ" : "同じ語(中身はちがう)"}</div>`.replace("復習中の", r.fresh ? "もうある新規の" : "復習中の"); };
 const BCHIPS = [ ["new", "新規", c => c.st === "新規"], ["learn", "学習中", c => c.st === "学習中" || c.st === "再学習"], ["review", "復習", c => c.st === "復習"], ["due", "今日の分", c => A2.isDue(c)], ["susp", "一時停止", c => !!c.susp], ["flag", "旗あり", c => !!c.flag], ["marked", "印", (c, n) => n.tags.includes("marked")], ["leech", "leech", (c, n) => n.tags.includes("leech")], ["rated", "今日復習した", c => A2._ratedToday && A2._ratedToday.has(c.id)], ["added", "今日足した", c => A2.dayOf(parseInt(String(c.id).replace(/\D/g, "").slice(0, 13)) || 0) === A2.today()], ["lapse", "忘れやすい(3回以上)", c => (c.lapses || 0) >= 3] ];
+// r7.31 足した日(カードの番号に入っている作った時刻から)。1日だけ・または「〜」で範囲
+const bfDayNum = v => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v || ""); return m ? Date.UTC(+m[1], +m[2] - 1, +m[3]) / 86400e3 : null; };
+const cardAddDay = c => A2.dayOf(parseInt(String(c.id).replace(/\D/g, "").slice(0, 13)) || 0);
+const bfAddLabel = f => { const md = v => v ? +v.slice(5, 7) + "/" + +v.slice(8, 10) : ""; return !f.addFrom && !f.addTo ? "" : (f.addFrom && f.addTo && f.addFrom !== f.addTo ? md(f.addFrom) + "〜" + md(f.addTo) : f.addFrom ? md(f.addFrom) : "〜" + md(f.addTo)) + "に足した"; };
 function bfMatch(c){ const f = V.bf || {}, n = A2.S.notes.get(c.nid), d = A2.S.decks.get(c.deck); if (!n || !d) return false;
+  if (f.addFrom || f.addTo) { const a = bfDayNum(f.addFrom), b = bfDayNum(f.addTo), day = cardAddDay(c); if (a != null && b == null ? day !== a : (a != null && day < a) || (b != null && day > b)) return false; }
   if (f.deck && !(d.name === f.deck || d.name.startsWith(f.deck + "::"))) return false; if (f.nt && n.nt !== f.nt) return false; if (f.tag && !n.tags.some(t => t === f.tag || t.startsWith(f.tag + "::"))) return false;
   const on = BCHIPS.filter(([k]) => (f.chips || {})[k]); if (!on.length) return true;
   const stateKeys = ["new", "learn", "review"], st = on.filter(([k]) => stateKeys.includes(k)), other = on.filter(([k]) => !stateKeys.includes(k));
   return (!st.length || st.some(([, , fn]) => fn(c, n))) && other.every(([, , fn]) => fn(c, n)); }
 function bfBar(){ const f = V.bf || (V.bf = { chips: {} }), today = A2.today(); A2._ratedToday = new Set([...A2.S.revlog.values()].filter(r => A2.dayOf(r.t) === today).map(r => r.cid));
   const prefixes = [...new Set([...A2.S.decks.values()].flatMap(d => d.name.split("::").map((_, i, a) => a.slice(0, i + 1).join("::"))))].sort(A2.deckCmp());
-  const tags = [...new Set([...A2.S.notes.values()].flatMap(n => n.tags))].sort((a, b) => a.localeCompare(b, "ja")), any = f.deck || f.nt || f.tag || Object.values(f.chips || {}).some(Boolean);
+  const tags = [...new Set([...A2.S.notes.values()].flatMap(n => n.tags))].sort((a, b) => a.localeCompare(b, "ja")), any = f.deck || f.nt || f.tag || f.addFrom || f.addTo || Object.values(f.chips || {}).some(Boolean);
   return `<div class="bfbar"><div class="bfsel"><select id="bf-deck"><option value="">すべてのデッキ</option>${prefixes.map(p => `<option value="${esc(p)}"${f.deck === p ? " selected" : ""}>${"　".repeat(p.split("::").length - 1)}${esc(p.split("::").pop())}</option>`).join("")}</select>
       <select id="bf-nt"><option value="">すべてのノートタイプ</option>${[...A2.S.notetypes.values()].map(t => `<option value="${t.id}"${f.nt === t.id ? " selected" : ""}>${esc(t.name)}</option>`).join("")}</select>
       <select id="bf-tag"><option value="">すべてのタグ</option>${tags.map(t => `<option value="${esc(t)}"${f.tag === t ? " selected" : ""}>${esc(t)}</option>`).join("")}</select></div>
+    <div class="bfdate"><span>足した日</span><input type="date" id="bf-af" value="${esc(f.addFrom || "")}" max="${new Date().toISOString().slice(0, 10)}" aria-label="足した日"><i>〜</i><input type="date" id="bf-at" value="${esc(f.addTo || "")}" aria-label="ここまで(空なら1日だけ)"></div>
     <div class="bfchips">${BCHIPS.map(([k, l]) => `<button data-bchip="${k}" aria-pressed="${!!(f.chips || {})[k]}">${l}</button>`).join("")}${any ? '<button class="linkx" data-bfclear>絞り込みを消す</button>' : ""}</div></div>`; }
 /* r6.86 思うものを探す:思っている内容を書く → AI に「カードに書かれていそうな言葉」を考えてもらう(いつものチャット) → Anki2 がその言葉で全部のカードを探し、当たった言葉の多い順に並べる。
    迷うときは、候補(多くて150ノート)を AI に見せて ◎当てはまる・○近い・×違う を付けてもらう */
@@ -4367,7 +4374,7 @@ function browser(){ if (V.bkind === "ex") return bkTabs() + exBrowser(); if (V.b
   const quick = QUICK.map(([q, l]) => `<button class="qchip${V.bq === q ? " on" : ""}" data-bquick="${esc(q)}">${l}</button>`).join("");
   const mxOn = mixPicking(), mxHave = new Set(mxOn ? mixIds() : []);
   const F0 = V.bf || {}, ntOf = id => (A2.S.notetypes.get(id) || {}).name || "", act = [];
-  if (F0.deck) act.push(["deck", F0.deck.split("::").pop()]); if (F0.nt) act.push(["nt", ntOf(F0.nt)]); if (F0.tag) act.push(["tag", "#" + F0.tag]);
+  if (F0.deck) act.push(["deck", F0.deck.split("::").pop()]); if (F0.nt) act.push(["nt", ntOf(F0.nt)]); if (F0.tag) act.push(["tag", "#" + F0.tag]); if (F0.addFrom || F0.addTo) act.push(["add", bfAddLabel(F0)]);
   BCHIPS.forEach(([k, l]) => { if ((F0.chips || {})[k]) act.push(["chip:" + k, l]); }); const qk = QUICK.find(([q]) => q === V.bq); if (qk) act.push(["q", qk[1]]);
   const actH = act.length ? `<div class="bfact">${act.map(([k, l]) => `<button data-bfx="${esc(k)}">${esc(l)}<i>×</i></button>`).join("")}${act.length > 1 ? '<button class="linkx" data-bfclear>全部外す</button>' : ""}</div>` : "";
   const panel = V.bfOpen ? `<div class="bfpanel">${bfBar()}<div class="bflbl">すぐ探す</div><div class="qchips">${quick}</div><details class="syn"><summary>くわしい書き方</summary><code>deck:英語*</code> <code>tag:単語帳</code> <code>is:due</code> <code>is:new</code> <code>is:suspended</code> <code>flag:1</code> <code>prop:ivl&gt;20</code> <code>rated:1</code> <code>-tag:xx</code>(除く)</details></div>` : "";
@@ -5541,7 +5548,7 @@ document.addEventListener("click", async e => { if (e.target.closest(".lka")) re
   if (b.hasAttribute("data-bfopen")) { V.bfOpen = !V.bfOpen; render(); return; }
   if (b.hasAttribute("data-bmenu")) { V.bmenu = !V.bmenu; render(); return; }
   if (b.hasAttribute("data-bactmore")) { V.bactMore = !V.bactMore; render(); return; }
-  if (d.bfx) { const f = V.bf || (V.bf = { chips: {} }); if (d.bfx === "q") V.bq = ""; else if (d.bfx.startsWith("chip:")) (f.chips || (f.chips = {}))[d.bfx.slice(5)] = false; else f[d.bfx] = ""; V.bsel = {}; render(); return; }
+  if (d.bfx) { const f = V.bf || (V.bf = { chips: {} }); if (d.bfx === "q") V.bq = ""; else if (d.bfx === "add") { f.addFrom = ""; f.addTo = ""; } else if (d.bfx.startsWith("chip:")) (f.chips || (f.chips = {}))[d.bfx.slice(5)] = false; else f[d.bfx] = ""; V.bsel = {}; render(); return; }
   if (b.hasAttribute("data-bmore")) { V.bmax = (V.bmax || 200) + 400; render(); return; }
   if (d.bact) { const ids = Object.keys(V.bsel).filter(k => V.bsel[k]), cs = ids.map(id => A2.S.cards.get(id)).filter(Boolean);
     if (d.bact === "aifix") { V.sheet = { k: "aifix", ids, ins: A2.S.meta.aifixLast || "", tmpl: false, size: 50, paste: "" }; render(); return; }
@@ -5753,6 +5760,7 @@ document.addEventListener("change", async e => { const t = e.target;
   if (t.dataset && t.dataset.mkname) { const nm = t.value.trim().slice(0, 20), L = mkList().map(m => Object.assign({}, m)), m = L.find(x => x.id === t.dataset.mkname); if (!m) return; if (!nm) { t.value = m.name; return; } m.name = nm; mkSaveList(L); }
   if (t.id === "bsort") { V.bsort = t.value; render(); }
   if (["bf-deck", "bf-nt", "bf-tag"].includes(t.id)) { V.bf = V.bf || { chips: {} }; V.bf[t.id.slice(3)] = t.value; V.bsel = {}; render(); }
+  if (t.id === "bf-af" || t.id === "bf-at") { V.bf = V.bf || { chips: {} }; V.bf[t.id === "bf-af" ? "addFrom" : "addTo"] = t.value; V.bsel = {}; render(); }
   if (t.id === "st-scope") { V.stScope = t.value; render(); } if (t.id === "st-days") { V.stDays = +t.value; render(); }
   if (t.id === "ad-nt") { ADD.nt = t.value; ADD.f = {}; render(); } if (t.id === "ad-dk") { ADD.deck = t.value; render(); } if (t.id === "ai-dk") { AI.deck = t.value; render(); }
   if (t.id === "pf-fs") await A2.setMeta("fullscreen", t.checked);
@@ -5803,7 +5811,7 @@ if (document.readyState === "complete") boot1(); else { document.addEventListene
 /* ── exercise.js ── */
 /* Anki2 演習 — 材料(問題集・ばらの問題)・解法の地図・結果・画面いっぱいの演習。データは分野ごとに A2.S.exsub */
 "use strict";
-window.APP_VER_EX = "r7.30";
+window.APP_VER_EX = "r7.31";
 const EXK = [ ["常に", "常に意識", "読んでいるあいだ、ずっと意識すること"], ["もし", "もし〜なら", "何かに出会ったら、こうする"], ["型", "問題の型", "この型の問題が出たら、こう解く"], ["手順", "手順", "この順番で進める"] ];
 let EXV = { fview: "flow", fopen: [], flink: null, fsx: {}, sub: null, tab: "材料", area: null, kind: "常に", mat: null, run: null, mopen: {}, mstep: {}, adding: false };
 /* r5.17 お試し:EXV.trial = { sid, doc(写し), subj?, ent? } のあいだは、その分野の記録を写しに向ける。写しは保存しない */
@@ -7826,7 +7834,7 @@ document.addEventListener("input", e => { const t = e.target; if (!V.sheet) retu
    ・変わった分のファイルがたまったら、どれかの端末が全体のファイル(sync/notes/… など)にまとめ直し、古いものを片づける
    ・記録は1件ずつ見比べて、新しいほうを残す。消した印も伝える。復習の記録は足すだけ */
 "use strict";
-window.APP_VER_SYNC = "r7.30";
+window.APP_VER_SYNC = "r7.31";
 const SYNC = { busy: false, err: "", last: 0, timer: null, note: "", again: false, p: null };
 const STORES_SYNC = ["notetypes", "decks", "subjects", "stages", "notes", "cards", "revlog", "exsub", "memos", "wh", "cfg"];   // 先に入れ物(ノートタイプ・デッキ)、次にノート、それからカードと記録
 const conn = () => A2.S.meta.conn || null;
