@@ -1844,7 +1844,7 @@ A2.fixFromRecord = async items => { const fix = []; items.forEach(({ c, r }) => 
     fix.push(x); }); if (fix.length) await A2.save("cards", fix); return fix.length; };
 /* 記録が正:カードの状態が復習の記録と食い違っていたら、記録どおりに直す(全部の端末で自動に) */
 A2.healFromRecords = async () => { const au = A2.audit(); if (!au.bad.length) return 0; return await A2.fixFromRecord(au.bad); };
-A2.VER = "r7.29";
+A2.VER = "r7.30";
 window.A2 = A2;
 
 </script>
@@ -1852,7 +1852,7 @@ window.A2 = A2;
 /* ── app.js ── */
 /* Anki2 r1 — 画面。データは core.js の A2.S にある */
 "use strict";
-const APP_VERSION = "r7.29"; window.APP_VER_APP = APP_VERSION;
+const APP_VERSION = "r7.30"; window.APP_VER_APP = APP_VERSION;
 const $ = id => document.getElementById(id), esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const CATS0 = [ { id: "study", name: "学習系" }, { id: "regime", name: "体制系" }, { id: "culture", name: "教養系" } ];
 // r6.66 分類は自由に足す・名前を変える・並べ替える・消せる(cfg "cats" に入れて同期する)
@@ -4151,7 +4151,7 @@ const dupOld = n => { const nt = n && A2.S.notetypes.get(n.nt); if (!nt || learn
 const whDupOld = w => { const nt = A2.S.notetypes.get(w.nt); if (!nt) return null; const L = learnedIdx(), ex = L.fullAll.get(fullKeyOf(nt, w.f)); return ex ? { id: ex, exact: true, fresh: !L.nids.has(ex) } : dupOfF(nt, w.f); };
 const dupHint = r => { const id = r.id, c = [...A2.S.cards.values()].find(x => x.nid === id && x.st !== "新規") || [...A2.S.cards.values()].find(x => x.nid === id); let f = ""; try { f = c ? cardFront(c) : ""; } catch (e) {} const d = c && A2.S.decks.get(c.deck);
   return `<div class="duph${r.exact ? "" : " part"}">復習中の「${esc(String(f).slice(0, 30))}」${d ? "(" + esc(d.name.split("::").pop()) + ")" : ""}と${r.exact ? "全く同じ" : "同じ語(中身はちがう)"}</div>`.replace("復習中の", r.fresh ? "もうある新規の" : "復習中の"); };
-const BCHIPS = [ ["new", "新規", c => c.st === "新規"], ["learn", "学習中", c => c.st === "学習中" || c.st === "再学習"], ["review", "復習", c => c.st === "復習"], ["due", "今日の分", c => A2.isDue(c)], ["susp", "一時停止", c => !!c.susp], ["flag", "旗あり", c => !!c.flag], ["marked", "印", (c, n) => n.tags.includes("marked")], ["leech", "leech", (c, n) => n.tags.includes("leech")], ["rated", "今日復習した", c => A2._ratedToday && A2._ratedToday.has(c.id)], ["lapse", "忘れやすい(3回以上)", c => (c.lapses || 0) >= 3] ];
+const BCHIPS = [ ["new", "新規", c => c.st === "新規"], ["learn", "学習中", c => c.st === "学習中" || c.st === "再学習"], ["review", "復習", c => c.st === "復習"], ["due", "今日の分", c => A2.isDue(c)], ["susp", "一時停止", c => !!c.susp], ["flag", "旗あり", c => !!c.flag], ["marked", "印", (c, n) => n.tags.includes("marked")], ["leech", "leech", (c, n) => n.tags.includes("leech")], ["rated", "今日復習した", c => A2._ratedToday && A2._ratedToday.has(c.id)], ["added", "今日足した", c => A2.dayOf(parseInt(String(c.id).replace(/\D/g, "").slice(0, 13)) || 0) === A2.today()], ["lapse", "忘れやすい(3回以上)", c => (c.lapses || 0) >= 3] ];
 function bfMatch(c){ const f = V.bf || {}, n = A2.S.notes.get(c.nid), d = A2.S.decks.get(c.deck); if (!n || !d) return false;
   if (f.deck && !(d.name === f.deck || d.name.startsWith(f.deck + "::"))) return false; if (f.nt && n.nt !== f.nt) return false; if (f.tag && !n.tags.some(t => t === f.tag || t.startsWith(f.tag + "::"))) return false;
   const on = BCHIPS.filter(([k]) => (f.chips || {})[k]); if (!on.length) return true;
@@ -4363,7 +4363,7 @@ function browser(){ if (V.bkind === "ex") return bkTabs() + exBrowser(); if (V.b
   xs.sort((a, b) => { const x = key(a), y = key(b); return x < y ? -1 : x > y ? 1 : 0; }); if (TH) xs.sort((a, b) => thRank(TH, b) - thRank(TH, a)); if (/(^|\s)is:dupold(\s|$)/.test(V.bq)) xs.sort((a, b) => +!!(dupOld(A2.S.notes.get(b.nid)) || {}).exact - +!!(dupOld(A2.S.notes.get(a.nid)) || {}).exact); V.blist = xs.map(c => c.id); const sel = Object.keys(V.bsel).filter(k => V.bsel[k]), shown = xs.slice(0, V.bmax || 200);
   /* r7.26 整理:探す欄・絞り込み(閉じておく)・今かかっている絞り込みの札・数と並べ方だけを上に。選んだときの操作は、よく使うものだけ出して残りは ⋯ */
   const backBar = V.brBack ? `<div class="brback"><span>復習していたカード</span><button class="btn sm" data-brback>「${esc(String(V.brBack.title || "").split("::").pop())}」に戻る</button><button class="linkx" data-brall>ほかも見る</button></div>` : "";
-  const QUICK = [["is:dupexact", "全く同じカードが別にある"], ["is:dupold", "復習中と同じ語も"], ["added:today", "今日足した"], ["added:yesterday", "昨日足した"], ["is:empty", "表が空"], ["added:today is:empty", "今日足した・表が空"]];
+  const QUICK = [["is:dupexact", "全く同じカードが別にある"], ["is:dupold", "復習中と同じ語も"], ["added:yesterday", "昨日足した"], ["is:empty", "表が空"], ["added:today is:empty", "今日足した・表が空"]];
   const quick = QUICK.map(([q, l]) => `<button class="qchip${V.bq === q ? " on" : ""}" data-bquick="${esc(q)}">${l}</button>`).join("");
   const mxOn = mixPicking(), mxHave = new Set(mxOn ? mixIds() : []);
   const F0 = V.bf || {}, ntOf = id => (A2.S.notetypes.get(id) || {}).name || "", act = [];
@@ -5803,7 +5803,7 @@ if (document.readyState === "complete") boot1(); else { document.addEventListene
 /* ── exercise.js ── */
 /* Anki2 演習 — 材料(問題集・ばらの問題)・解法の地図・結果・画面いっぱいの演習。データは分野ごとに A2.S.exsub */
 "use strict";
-window.APP_VER_EX = "r7.29";
+window.APP_VER_EX = "r7.30";
 const EXK = [ ["常に", "常に意識", "読んでいるあいだ、ずっと意識すること"], ["もし", "もし〜なら", "何かに出会ったら、こうする"], ["型", "問題の型", "この型の問題が出たら、こう解く"], ["手順", "手順", "この順番で進める"] ];
 let EXV = { fview: "flow", fopen: [], flink: null, fsx: {}, sub: null, tab: "材料", area: null, kind: "常に", mat: null, run: null, mopen: {}, mstep: {}, adding: false };
 /* r5.17 お試し:EXV.trial = { sid, doc(写し), subj?, ent? } のあいだは、その分野の記録を写しに向ける。写しは保存しない */
@@ -7826,7 +7826,7 @@ document.addEventListener("input", e => { const t = e.target; if (!V.sheet) retu
    ・変わった分のファイルがたまったら、どれかの端末が全体のファイル(sync/notes/… など)にまとめ直し、古いものを片づける
    ・記録は1件ずつ見比べて、新しいほうを残す。消した印も伝える。復習の記録は足すだけ */
 "use strict";
-window.APP_VER_SYNC = "r7.29";
+window.APP_VER_SYNC = "r7.30";
 const SYNC = { busy: false, err: "", last: 0, timer: null, note: "", again: false, p: null };
 const STORES_SYNC = ["notetypes", "decks", "subjects", "stages", "notes", "cards", "revlog", "exsub", "memos", "wh", "cfg"];   // 先に入れ物(ノートタイプ・デッキ)、次にノート、それからカードと記録
 const conn = () => A2.S.meta.conn || null;
