@@ -1837,7 +1837,7 @@ A2.fixFromRecord = async items => { const fix = []; items.forEach(({ c, r }) => 
     fix.push(x); }); if (fix.length) await A2.save("cards", fix); return fix.length; };
 /* 記録が正:カードの状態が復習の記録と食い違っていたら、記録どおりに直す(全部の端末で自動に) */
 A2.healFromRecords = async () => { const au = A2.audit(); if (!au.bad.length) return 0; return await A2.fixFromRecord(au.bad); };
-A2.VER = "r7.27";
+A2.VER = "r7.28";
 window.A2 = A2;
 
 </script>
@@ -1845,7 +1845,7 @@ window.A2 = A2;
 /* ── app.js ── */
 /* Anki2 r1 — 画面。データは core.js の A2.S にある */
 "use strict";
-const APP_VERSION = "r7.27"; window.APP_VER_APP = APP_VERSION;
+const APP_VERSION = "r7.28"; window.APP_VER_APP = APP_VERSION;
 const $ = id => document.getElementById(id), esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const CATS0 = [ { id: "study", name: "学習系" }, { id: "regime", name: "体制系" }, { id: "culture", name: "教養系" } ];
 // r6.66 分類は自由に足す・名前を変える・並べ替える・消せる(cfg "cats" に入れて同期する)
@@ -2593,7 +2593,7 @@ const rvCur = () => V.rv && V.rv.cur ? A2.S.cards.get(V.rv.cur) : null;
 function rvCounts(r){ const now = Date.now(), today = A2.today(); let n = 0, rv = 0, sg = 0; for (let i = r.mi; i < r.main.length; i++) { const c = A2.S.cards.get(r.main[i]); if (!c || c.susp || buriedNow(c) || r.answered.has(c.id) || ((isLearn(c) || c.st === "段階") && c.dueMs != null)) continue; if (c.st === "新規" && !A2.stageOf(c)) n++; else if (A2.stageOf(c)) sg++; else rv++; }   // 段階なしにした段階の途中のカードは、ふつうの復習として数える(下線と同じ見方)
   const L = rvLearning(r), lNow = L.filter(c => c.dueMs <= now + LEARN_AHEAD()), l = lNow.filter(c => !A2.stageOf(c)).length, lToday = L.filter(c => A2.dayOf(c.dueMs) === today).length; sg += lNow.filter(c => !!A2.stageOf(c)).length; return { n, l, r: rv, s: sg, rest: n + rv + sg + lToday }; }
 function startStudy(prefix, filter, title){ GMS.pace = null; GMS.log = null; GMS.fx = null; const r = { title: title || prefix, prefix, filter, ids: new Set(filter ? [] : A2.deckIds(prefix)), mi: 0, cur: null, back: false, t0: Date.now(), cardT0: Date.now(), done: 0, again: 0, hist: [], answered: new Set() };
-  RWS.safe = null; RWS.anim = false; r.main = buildMain(r); { const P = rpLoad(); if (P && !P.done && P.prefix === prefix && P.title === r.title && (P.hasF ? PACEf === filter : !filter)) rpAttach(r, P); } const p = rvPick(r); if (p.done) { toast("今はここに出すカードがない"); render(); return; }
+  RWS.safe = null; RWS.anim = false; r.main = buildMain(r); try { A2.tts && A2.tts.prefetch(r.main.concat(rvLearning(r).map(c => c.id))); } catch (e) {} { const P = rpLoad(); if (P && !P.done && P.prefix === prefix && P.title === r.title && (P.hasF ? PACEf === filter : !filter)) rpAttach(r, P); } const p = rvPick(r); if (p.done) { toast("今はここに出すカードがない"); render(); return; }
   goFull();
   wakeOn(); go({ rv: r }); }
 setInterval(() => { const r = V.rv; if (r && r.wait && Date.now() >= r.wait) { r.wait = null; render(); } else if (r && r.wait) { const el = $("rvwait"); if (el) el.textContent = rvWaitText(r.wait); } }, 2000);
@@ -5771,7 +5771,7 @@ if (document.readyState === "complete") boot1(); else { document.addEventListene
 /* ── exercise.js ── */
 /* Anki2 演習 — 材料(問題集・ばらの問題)・解法の地図・結果・画面いっぱいの演習。データは分野ごとに A2.S.exsub */
 "use strict";
-window.APP_VER_EX = "r7.27";
+window.APP_VER_EX = "r7.28";
 const EXK = [ ["常に", "常に意識", "読んでいるあいだ、ずっと意識すること"], ["もし", "もし〜なら", "何かに出会ったら、こうする"], ["型", "問題の型", "この型の問題が出たら、こう解く"], ["手順", "手順", "この順番で進める"] ];
 let EXV = { fview: "flow", fopen: [], flink: null, fsx: {}, sub: null, tab: "材料", area: null, kind: "常に", mat: null, run: null, mopen: {}, mstep: {}, adding: false };
 /* r5.17 お試し:EXV.trial = { sid, doc(写し), subj?, ent? } のあいだは、その分野の記録を写しに向ける。写しは保存しない */
@@ -7794,7 +7794,7 @@ document.addEventListener("input", e => { const t = e.target; if (!V.sheet) retu
    ・変わった分のファイルがたまったら、どれかの端末が全体のファイル(sync/notes/… など)にまとめ直し、古いものを片づける
    ・記録は1件ずつ見比べて、新しいほうを残す。消した印も伝える。復習の記録は足すだけ */
 "use strict";
-window.APP_VER_SYNC = "r7.27";
+window.APP_VER_SYNC = "r7.28";
 const SYNC = { busy: false, err: "", last: 0, timer: null, note: "", again: false, p: null };
 const STORES_SYNC = ["notetypes", "decks", "subjects", "stages", "notes", "cards", "revlog", "exsub", "memos", "wh", "cfg"];   // 先に入れ物(ノートタイプ・デッキ)、次にノート、それからカードと記録
 const conn = () => A2.S.meta.conn || null;
@@ -7808,9 +7808,15 @@ A2.tts = { voice: v => { v = String(v || "").toLowerCase(); const uk = /uk|イ�
   text: raw => { const d = document.createElement("textarea"); d.innerHTML = String(raw || ""); return d.value.replace(/<br\s*\/?>|<\/(?:p|div|li)>/gi, " ").replace(/<[^>]*>/g, "").replace(/\s+/g, " ").trim(); },
   name: (t, v) => { const b = new TextEncoder().encode(v + "|" + t); let h1 = 0x811c9dc5, h2 = 0x01000193 ^ 0x9e3779b9; for (const x of b) { h1 = Math.imul(h1 ^ x, 0x01000193) >>> 0; h2 = Math.imul(h2 ^ x, 0x01000193 + 0x200) >>> 0; } return "tts_" + v + "_" + h1.toString(16).padStart(8, "0") + h2.toString(16).padStart(8, "0") + ".mp3"; },
   sent: new Set(), at: 0,
-  kick: async items => { const c = conn(); if (!c || !c.token) return false; items = (items || []).filter(x => x && x.t && !A2.tts.sent.has(x.v + "|" + x.t)); if (!items.length && Date.now() - A2.tts.at < 600e3) return false;
-    A2.tts.at = Date.now(); items.forEach(x => A2.tts.sent.add(x.v + "|" + x.t));
-    try { const r = await fetch("https://api.github.com/repos/" + encodeURIComponent(c.owner) + "/" + encodeURIComponent(c.repo) + "/actions/workflows/anki2-tts.yml/dispatches", { method: "POST", headers: { Authorization: "Bearer " + c.token, Accept: "application/vnd.github+json" }, body: JSON.stringify({ ref: c.branch || "main", inputs: { items: JSON.stringify(items.slice(0, 300)) } }) }); return r.status === 204; } catch (e) { return false; } } };
+  kick: async items => { const c = conn(); if (!c || !c.token) return false; items = (items || []).filter(x => x && x.t && !A2.tts.sent.has(x.v + "|" + x.t)); if (!items.length) return false;
+    items.forEach(x => A2.tts.sent.add(x.v + "|" + x.t));
+    /* r7.28 同期と同じ鍵で書ける「頼みのファイル」を置く → それを見て GitHub の自動作業がすぐ動く(作業を直接呼ぶのは鍵によってはできなかった) */
+    try { const body = JSON.stringify(items.slice(0, 300)), b64 = btoa(unescape(encodeURIComponent(body))), nm = "q_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7) + ".json";
+      const r = await gh(c, "/contents/" + enc(base(c) + "/tts/queue/" + nm), { method: "PUT", body: JSON.stringify({ message: "Anki2 音声を頼む(" + items.length + ")", content: b64, branch: c.branch || "main" }) }); return r.ok; } catch (e) { return false; } },
+  /* r7.28 復習を始めたら、これから出る「英単語の音」のカードの音声を先に取っておく(1回取れば端末に残るので、次からはすぐ鳴る) */
+  prefetch: async ids => { const want = []; for (const id of ids || []) { const cd = A2.S.cards.get(id), n = cd && A2.S.notes.get(cd.nid), nt = n && A2.S.notetypes.get(n.nt); if (!nt || nt.name !== "英単語の音") continue; const v = A2.tts.voice(n.f["声"]); ["英語", "例文"].forEach(k => { const t = A2.tts.text(n.f[k]); if (t) want.push({ t, v }); }); if (want.length >= 160) break; }
+    const miss = []; let i = 0; const run = async () => { while (i < want.length) { const x = want[i++]; try { if (!(await A2.mediaUrl(A2.tts.name(x.t, x.v)))) miss.push(x); } catch (e) {} } };
+    await Promise.all([run(), run(), run()]); if (miss.length) A2.tts.kick(miss); } };
 const enc = p => p.split("/").map(encodeURIComponent).join("/");
 const u8b64 = u => { let s = ""; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(s); };
 const b64u8 = b => { const s = atob(String(b).replace(/\s/g, "")), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u; };
@@ -7967,7 +7973,7 @@ async function syncOnce(){ const c = conn(); SYNC.busy = true; SYNC.err = ""; if
   } catch (e) { try { if (typeof logErr === "function") { const L = (A2.S.meta.errors || []).concat({ t: Date.now(), m: "同期:" + (e.status ? e.status + " " : "") + (e.message || e), v: window.APP_VER_SYNC }).slice(-30); A2.S.meta.errors = L; A2.put("meta", [{ k: "errors", v: L }]); } } catch (x) {}
     SYNC.err = e.status === 401 ? "トークンが違うか、期限が切れている" : e.status === 403 ? "GitHub に止められた(しばらく待つと戻る。トークンの権限も確かめる)" : (e.message || String(e)); SYNC.note = ""; console.error(e); }
   SYNC.busy = false; try { if (changed && whGone().size) await whPurgeGone(); } catch (e) {} paintSync(); if (changed && !V.rv && !(typeof EXV !== "undefined" && EXV.run) && !V.sheet) render(); if (A2.pendingCount() && !SYNC.err) schedule(); return changed; }
-A2.fetchMedia = async name => { const c = conn(); if (!c || !c.token) return null; try { const r = await gh(c, "/contents/" + enc(base(c) + "/media/" + name) + "?ref=" + encodeURIComponent(c.branch || "main"), { headers: {} }); if (!r.ok) return null;
+A2.fetchMedia = async name => { const c = conn(); if (!c || !c.token) return null; try {   // r7.28 1回で取る(前は「あるか」を聞いてから中身を取る2回で、音が鳴るまで遅かった)
     const r2 = await fetch("https://api.github.com/repos/" + encodeURIComponent(c.owner) + "/" + encodeURIComponent(c.repo) + "/contents/" + enc(base(c) + "/media/" + name) + "?ref=" + encodeURIComponent(c.branch || "main"), { headers: { Authorization: "Bearer " + c.token, Accept: "application/vnd.github.raw+json" }, cache: "no-store" }); return r2.ok ? await r2.blob() : null; } catch (e) { return null; } };
 function schedule(){ if (!conn()) return; clearTimeout(SYNC.timer); SYNC.timer = setTimeout(() => syncNow(), 15000); }
 A2.onDirty = () => { paintSync(); schedule(); };
