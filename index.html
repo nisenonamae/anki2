@@ -449,6 +449,13 @@ button.tb2{font:inherit;color:inherit;cursor:pointer;border-style:dashed;border-
 .bmenu{display:flex;flex-wrap:wrap;gap:.3rem;margin:-.15rem 0 .5rem;justify-content:flex-end}.bmenu button{font:inherit;font-size:.8rem;font-weight:700;padding:.3rem .7rem;border:1px solid var(--rule);border-radius:8px;background:var(--white);cursor:pointer;color:var(--ink)}
 .bact{align-items:center;gap:.3rem}.bactn{font-size:.85rem;margin-right:.2rem}.bact .ba{font:inherit;font-size:.82rem;font-weight:800;padding:.35rem .7rem;border:1.5px solid var(--ink);border-radius:8px;background:var(--white);cursor:pointer;color:var(--ink)}.bact .ba.mx{background:var(--ink);color:var(--paper)}.bact .ba.del{border-color:var(--shu);color:var(--shu)}.bact .ba.dots{border-color:var(--rule);padding:.35rem .55rem}.bact .ba.dots.on{background:var(--ink);color:var(--paper);border-color:var(--ink)}.bact .ba.x{border-color:transparent;background:var(--wave-soft);color:var(--wave);padding:.35rem .55rem}.bact .ba{padding:.35rem .6rem}
 .bact2{flex-basis:100%;display:flex;flex-wrap:wrap;gap:.3rem;padding-top:.3rem}.bact2 button{font:inherit;font-size:.78rem;font-weight:700;padding:.28rem .6rem;border:1px solid var(--rule);border-radius:8px;background:var(--white);cursor:pointer;color:var(--ink)}
+.rvtop .rvdk{display:inline-flex;align-items:baseline;gap:.3rem;min-width:0;max-width:52vw;border:0;background:none;font:inherit;font-weight:800;color:inherit;padding:.15rem .3rem;border-radius:8px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rvtop .rvdk small{font-size:.72rem;font-weight:700;color:var(--sub);overflow:hidden;text-overflow:ellipsis}.rvtop .rvdk i{font-style:normal;font-size:.6rem;color:var(--sub)}.rvtop .rvdk:hover,.rvtop .rvdk:focus-visible{background:var(--wave-soft)}
+.dkh{font-size:.72rem;font-weight:800;color:var(--sub);padding:.6rem .4rem .15rem calc(.4rem + var(--dp,0) * 1.1rem)}
+@media (max-width:480px){.rvtop .rvdk small{display:none}.rvtop .rvdk{max-width:34vw}}
+.dkcur{margin:0 0 .5rem;font-size:.82rem;color:var(--sub)}.dkcur b{color:var(--ink)}
+.dkrec{display:flex;flex-wrap:wrap;gap:.35rem;margin:0 0 .5rem}.dkrec button{font:inherit;font-size:.84rem;font-weight:800;padding:.35rem .8rem;border-radius:999px;border:1.5px solid var(--ink);background:var(--white);color:var(--ink);cursor:pointer}
+.dkq{width:100%;box-sizing:border-box;padding:.5rem .6rem;border:1.5px solid var(--rule);border-radius:10px;background:var(--white);font-size:.95rem}
+.dklist{margin-top:.4rem;max-height:50vh;overflow:auto;display:flex;flex-direction:column}.dkr{display:flex;align-items:baseline;gap:.35rem;text-align:left;font:inherit;border:0;border-bottom:1px solid var(--rule);background:none;padding:.55rem .4rem .55rem calc(.4rem + var(--dp,0) * 1.1rem);cursor:pointer;color:var(--ink)}.dkr b{font-weight:700;font-size:.92rem}.dkr small{font-size:.72rem;color:var(--sub)}.dkr i{margin-left:auto;font-style:normal;font-size:.68rem;font-weight:800;color:var(--wave);background:var(--wave-soft);border-radius:999px;padding:.05rem .5rem}.dkr.on{background:var(--wave-soft)}.dkr.dknew b{color:var(--wave);font-weight:800}.dkr:hover{background:var(--paper)}
 .mxban{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem;background:var(--white);border:1.5px solid var(--ink);border-radius:12px;padding:.45rem .6rem;margin:.4rem 0 .5rem}.mxban>b{font-size:1.1rem}
 .mxchip{display:inline-flex;align-items:center;gap:.3rem;border:1.5px solid var(--g);border-radius:999px;padding:.05rem .55rem .05rem .1rem;font-size:.8rem;font-weight:700;max-width:12rem;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.mxchip i,.mxl{font-style:normal;display:inline-grid;place-items:center;width:1.35rem;height:1.35rem;border-radius:50%;background:var(--g);color:#fff;font-weight:800;font-size:.75rem;flex:0 0 auto}
 .mxpk{flex:0 0 auto;width:1.9rem;height:1.9rem;border-radius:50%;border:1.5px dashed var(--ink);background:var(--white);font-weight:800;font-size:1rem;line-height:1;cursor:pointer;color:var(--ink)}.mxpk.on{display:inline-grid;place-items:center;border:0;background:var(--g);color:#fff;font-size:.8rem}
@@ -1837,7 +1844,7 @@ A2.fixFromRecord = async items => { const fix = []; items.forEach(({ c, r }) => 
     fix.push(x); }); if (fix.length) await A2.save("cards", fix); return fix.length; };
 /* 記録が正:カードの状態が復習の記録と食い違っていたら、記録どおりに直す(全部の端末で自動に) */
 A2.healFromRecords = async () => { const au = A2.audit(); if (!au.bad.length) return 0; return await A2.fixFromRecord(au.bad); };
-A2.VER = "r7.28";
+A2.VER = "r7.29";
 window.A2 = A2;
 
 </script>
@@ -1845,7 +1852,7 @@ window.A2 = A2;
 /* ── app.js ── */
 /* Anki2 r1 — 画面。データは core.js の A2.S にある */
 "use strict";
-const APP_VERSION = "r7.28"; window.APP_VER_APP = APP_VERSION;
+const APP_VERSION = "r7.29"; window.APP_VER_APP = APP_VERSION;
 const $ = id => document.getElementById(id), esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const CATS0 = [ { id: "study", name: "学習系" }, { id: "regime", name: "体制系" }, { id: "culture", name: "教養系" } ];
 // r6.66 分類は自由に足す・名前を変える・並べ替える・消せる(cfg "cats" に入れて同期する)
@@ -3258,7 +3265,7 @@ function rwSum(){ if (!rwOn()) return ""; const o = rwOpt(), w = rwCalc(); if (!
 function rwPrefs(){ const o = rwOpt(); return `<h2>ごほうび<small>復習の画面に出すもの。1つずつ入・切できる</small></h2>${RW_ITEMS.map(([k, t]) => `<label class="chk" style="border:0"><input type="checkbox" data-rwopt="${k}"${o[k] ? " checked" : ""}> ${t}</label>`).join("")}
     <div class="f"><label>入試の日(次の期日がこの日以降のカードを「入試まで」に数える。空にすると出さない)</label><input type="date" data-rwopt="exam" value="${esc(o.exam || "")}" style="width:100%;padding:.4rem .5rem;border:1px solid var(--rule);border-radius:3px"></div>`; }
 function rvTop(){ const r = V.rv, k = rvCounts(r), fin = rvFinished(r), total = fin + k.rest, pct = total ? fin / total * 100 : 0, rwo = rwOpt(), rww = rwOn() ? rwCalc() : null, rwk = !!(rww && rwo.streak), pop = RWS.pop; RWS.pop = false;
-  return `<div class="rvstick${rww && RWS.glow ? " g-" + RWS.glow : ""}"><div class="rvtop"><button class="back" data-rvend>‹ やめる</button><b>${esc(r.title.split("::").pop())}</b><button class="rvmemo rvask" data-rvask title="このカードを AI に解説してもらう(頼む文をコピーして、いつものチャットへ)">解説</button><button class="rvmemo rvpzb${r.upz ? " on" : ""}" data-rvpz title="一時停止(P キー)">${r.upz ? "再開" : "止める"}</button>${window.innerWidth >= 900 ? `<button class="rvmemo${MEMO.on ? " on" : ""}" data-memotog title="学習メモ(思い出している途中を書きとめる)">メモ</button>` : ""}<span class="cnt">${(() => { const c = rvCur(), kind = !c ? "" : c.st === "新規" ? "n" : (isLearn(c) && c.dueMs != null) ? "l" : "r";   // 今のカードの種類に下線(本家と同じ)
+  return `<div class="rvstick${rww && RWS.glow ? " g-" + RWS.glow : ""}"><div class="rvtop"><button class="back" data-rvend>‹ やめる</button><button class="rvdk" data-rvdeck title="このカードのデッキを移す">${esc(r.title.split("::").pop())}${(() => { const c = rvCur(), d = c && A2.S.decks.get(c.deck), t = d ? d.name.split("::").pop() : ""; return t && t !== r.title.split("::").pop() ? `<small>› ${esc(t)}</small>` : ""; })()}<i>▾</i></button><button class="rvmemo rvask" data-rvask title="このカードを AI に解説してもらう(頼む文をコピーして、いつものチャットへ)">解説</button><button class="rvmemo rvpzb${r.upz ? " on" : ""}" data-rvpz title="一時停止(P キー)">${r.upz ? "再開" : "止める"}</button>${window.innerWidth >= 900 ? `<button class="rvmemo${MEMO.on ? " on" : ""}" data-memotog title="学習メモ(思い出している途中を書きとめる)">メモ</button>` : ""}<span class="cnt">${(() => { const c = rvCur(), kind = !c ? "" : c.st === "新規" ? "n" : (isLearn(c) && c.dueMs != null) ? "l" : "r";   // 今のカードの種類に下線(本家と同じ)
       const sk = c && A2.stageOf(c) ? "s" : kind;
       return `<span class="n${sk === "n" ? " cur" : ""}">${k.n}</span> + <span class="l${sk === "l" ? " cur" : ""}">${k.l}</span> + <span class="r${sk === "r" ? " cur" : ""}">${k.r}</span>${k.s || sk === "s" ? ` + <span class="s${sk === "s" ? " cur" : ""}" title="段階を踏んでいるカード">${k.s}</span>` : ""}`; })()}</span></div>
     <div class="seekrow${rwk ? " t" + rwTier(rww.stk) : ""}"><div class="seek"><i style="width:${pct}%"></i><b${rwk ? ` class="stk${pop ? " pop" : ""}"` : ""} style="left:${pct}%">${rwk && rww.stk ? rww.stk : ""}</b></div><span class="seekn"><b>${fin}</b> / ${total}</span><button class="rwd" data-rvrwd${r.back || r.hist.length ? "" : " disabled"} aria-label="巻き戻し(長押し)" title="長押しで巻き戻し:${r.back ? "このカードの表へ" : "ひとつ前のカードの表へ"}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5a7 7 0 1 1-6.6 4.7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M4.2 4.6v5.2h5.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>${rww ? rwLine(rwo, rww) : ""}${gmOn() ? gmPanel() : ""}${r.pc ? `<button class="pcrow${r.pz && !r.pc.wall ? " pz" : ""}" id="rvtime" data-pcchg title="目標を変える">${rpInner(r)}</button>` : `<div class="rvbig" id="rvtime">${rvTimeHtml()}</div>`}</div>`; }
@@ -4329,6 +4336,26 @@ function mixFromReview(){ const c = rvCur(), r = V.rv; if (!c || !r) return; con
 const mixPicking = () => !!(MIX && V.mode === "br" && (V.bkind || "card") === "card" && !V.sheet);
 function mixBanner(){ if (!MIX || !MIX.ids.length) return ""; const ids = mixIds(); if (!ids.length) return "";
   return `<div class="mxban"><b>⚗</b>${ids.map(id => `<span class="mxchip" style="--g:${mixC(id)}"><i>${mixL(id)}</i>${esc((simFields(A2.S.notes.get(id), 1, 18)[0] || ["", ""])[1])}</span>`).join("")}<span class="note">${ids.length < 2 ? "＋ で相手を選ぶ" : ""}</span>${ids.length >= 2 ? '<button class="btn sm" data-mix="show">配合へ</button>' : ""}<button class="linkx" data-mix="end">やめる</button></div>`; }
+/* ───── r7.29 デッキを移す:復習中は上の名前(▾)を押す。ブラウザでは選んで「デッキ」。探す欄で絞れて、ない名前は作って移す ───── */
+const dkRecent = () => { try { return JSON.parse(localStorage.getItem("a2dkrecent") || "[]").filter(id => A2.S.decks.has(id)); } catch (e) { return []; } };
+function dkRecentAdd(id){ try { localStorage.setItem("a2dkrecent", JSON.stringify([id].concat(dkRecent().filter(x => x !== id)).slice(0, 5))); } catch (e) {} }
+function dkListHtml(sh, q){ const cur = new Set(sh.ids.map(id => (A2.S.cards.get(id) || {}).deck)), qq = (q || "").trim().toLowerCase();
+  const ds = [...A2.S.decks.values()].filter(d => !qq || d.name.toLowerCase().includes(qq)).sort((a, b) => a.name.localeCompare(b.name, "ja"));
+  const exact = qq && [...A2.S.decks.values()].some(d => d.name.toLowerCase() === qq);
+  const row = d => { const parts = d.name.split("::"), on = cur.has(d.id) && cur.size === 1;
+    return `<button class="dkr${on ? " on" : ""}" data-dkpick="${d.id}" style="--dp:${qq ? 0 : parts.length - 1}">${qq && parts.length > 1 ? `<small>${esc(parts.slice(0, -1).join(" › "))} ›</small>` : ""}<b>${esc(parts[parts.length - 1])}</b>${on ? "<i>いま</i>" : ""}</button>`; };
+  // 絞っていないときは、デッキでない親の段(英語・数学 など)を見出しにして木の形で並べる
+  const seen = new Set(), names = new Set(ds.map(d => d.name)), out = [];
+  ds.forEach(d => { const parts = d.name.split("::"); if (!qq) for (let i = 1; i < parts.length; i++) { const pre = parts.slice(0, i).join("::"); if (!seen.has(pre) && !names.has(pre)) { seen.add(pre); out.push(`<div class="dkh" style="--dp:${i - 1}">${esc(parts[i - 1])}</div>`); } } out.push(row(d)); });
+  return (out.join("") || (exact ? "" : '<p class="note" style="margin:.4rem .2rem">当てはまるデッキがない</p>')) + (qq && !exact ? `<button class="dkr dknew" data-dknew="${esc(q.trim())}"><b>＋ 「${esc(q.trim())}」を作って移す</b></button>` : ""); }
+function dkSheet(sh){ const one = sh.ids.length === 1 ? A2.S.cards.get(sh.ids[0]) : null, cd = one && A2.S.decks.get(one.deck), rec = dkRecent().filter(id => !one || id !== one.deck);
+  return `<h3>デッキを移す${sh.ids.length > 1 ? `<small>${sh.ids.length}枚</small>` : ""}</h3>${cd ? `<p class="dkcur">いま <b>${esc(cd.name.split("::").join(" › "))}</b></p>` : ""}
+    ${rec.length ? `<div class="dkrec">${rec.map(id => `<button data-dkpick="${id}">${esc(A2.S.decks.get(id).name.split("::").pop())}</button>`).join("")}</div>` : ""}
+    <input id="dk-q" class="dkq" placeholder="探す(なければ作れる。::で区切る)" autocomplete="off"><div class="dklist" id="dk-list">${dkListHtml(sh, "")}</div>`; }
+async function dkMove(sh, deckId){ const cs = sh.ids.map(id => A2.S.cards.get(id)).filter(Boolean); if (!cs.length) return; const before = cs.map(c => [c.id, c.deck]), d = A2.S.decks.get(deckId);
+  cs.forEach(c => c.deck = deckId); await A2.save("cards", cs); dkRecentAdd(deckId); V.sheet = null; render();
+  const old = document.querySelector(".undobar"); if (old) old.remove(); const ub = document.createElement("div"); ub.className = "undobar"; ub.innerHTML = `<span><b>${esc(d.name.split("::").pop())}</b> へ移した${cs.length > 1 ? "(" + cs.length + "枚)" : ""}</span><button type="button">元に戻す</button>`; document.body.appendChild(ub);
+  const tm = setTimeout(() => ub.remove(), 6000); ub.querySelector("button").onclick = async () => { clearTimeout(tm); ub.remove(); const back = before.map(([id, dk]) => { const c = A2.S.cards.get(id); if (c) c.deck = dk; return c; }).filter(Boolean); await A2.save("cards", back); toast("元に戻した"); render(); }; }
 async function thCopy(txt){ let ok = true; try { await navigator.clipboard.writeText(txt); } catch (e) { ok = false; } const url = whAiChat(); if (url && ok) window.open(url, "_blank", "noopener"); return ok; }
 function browser(){ if (V.bkind === "ex") return bkTabs() + exBrowser(); if (V.bkind === "wh") return bkTabs() + whBrowser(); const TH = V.th && V.th.res ? V.th : null;
   let xs = TH ? [...A2.S.cards.values()].filter(c => TH.res.sc[c.nid] && bfMatch(c) && (TH.only !== "good" || /[◎○]/.test(TH.judge[c.nid] || ""))) : [...A2.S.cards.values()].filter(c => bfMatch(c) && match(c, V.bq)); const today = A2.today();
@@ -4893,6 +4920,7 @@ function sheetHtml(){ const sh = V.sheet; if (!sh) return "";
   if (sh.k === "think") return thSheet(sh);
   if (sh.k === "sim") return simSheet(sh);
   if (sh.k === "mix") return mixSheet(sh);
+  if (sh.k === "dkmv") return dkSheet(sh);
   if (sh.k === "fixbox") return fixBoxSheet(sh);
   if (sh.k === "cstage") return cstageSheet(sh);
   if (sh.k === "ntnew") return ntNewSheet(sh);
@@ -5483,6 +5511,9 @@ document.addEventListener("click", async e => { if (e.target.closest(".lka")) re
   if (b.hasAttribute("data-rvwh")) { const r = V.rv, c = rvCur(); if (!c || !whBackAsk([c.id])) return; const sib = [...A2.S.cards.values()].filter(x => x.nid === c.nid).map(x => x.id);
     sib.forEach(id => r.answered.add(id)); if (r.curMain) r.mi++; r.cur = null; r.back = false; V.sheet = null; await whBack([c.id]); toast("倉庫に戻した"); render(); return; }
   if (b.hasAttribute("data-rvask")) { await rvAsk(); return; }
+  if (b.hasAttribute("data-rvdeck")) { const c = rvCur(); if (c) { V.sheet = { k: "dkmv", ids: [c.id] }; render(); setTimeout(() => { const q = $("dk-q"); if (q && window.innerWidth >= 900) q.focus(); }, 60); } return; }
+  if (d.dkpick && V.sheet && V.sheet.k === "dkmv") { await dkMove(V.sheet, d.dkpick); return; }
+  if (d.dknew && V.sheet && V.sheet.k === "dkmv") { const dk = await ensureDeck(d.dknew.split("::").map(x => x.trim()).filter(Boolean).join("::")); await dkMove(V.sheet, dk.id); return; }
   if (b.hasAttribute("data-rvdel")) { await rvDel(); return; }
   if (b.hasAttribute("data-rvdel1")) { await rvDel(true); return; }
   if (b.hasAttribute("data-fxaicopy") && V.sheet && V.sheet.k === "fxai") { try { await navigator.clipboard.writeText(V.sheet.txt); V.sheet.ok = true; V.sheet.err = ""; toast("コピーした"); } catch (e) { V.sheet.err = "コピーできなかった"; } render(); return; }
@@ -5523,7 +5554,7 @@ document.addEventListener("click", async e => { if (e.target.closest(".lka")) re
     if (!confirm(cs.length + "枚のカードの段階の型を、既定(デッキ → ノートタイプ・カードの種類)に戻す?")) return; cs.forEach(c => { delete c.sgo; const ty = A2.stageTypeOf(c); if (c.sg && ty) c.sg.i = Math.min(c.sg.i || 0, ty.stages.length - 1); }); await A2.save("cards", cs); toast(cs.length + "枚を既定に戻した"); render(); return; }
     if (d.bact === "none") V.bsel = {}; else if (d.bact === "susp") { cs.forEach(c => c.susp = !c.susp); await A2.save("cards", cs); } else if (d.bact === "reset") { const now = Date.now(); cs.forEach(c => { Object.assign(c, { st: "新規", ivl: 0, s: null, d: null, pos: 0 }); delete c.dueDay; delete c.dueMs; }); await A2.save("cards", cs); await A2.save("revlog", cs.map((c, i) => ({ id: "rM" + now + "_" + i, cid: c.id, t: now + i, g: 0, ivl: 0, last: 0, ms: 0, kind: 4, src: "a2" })), { keepMod: true }); }
     else if (d.bact === "flag") { V.sheet = { k: "flag", ids }; render(); return; } else if (d.bact === "tag") { const t = prompt("足すタグ"); if (t) { const ns = [...new Set(cs.map(c => c.nid))].map(id => A2.S.notes.get(id)); ns.forEach(n => { if (!n.tags.includes(t)) n.tags.push(t); }); await A2.save("notes", ns); } }
-    else if (d.bact === "deck") { const nm = prompt("移すデッキの名前(::で区切る)", ""); if (nm) { const dk = await ensureDeck(nm.trim()); cs.forEach(c => c.deck = dk.id); await A2.save("cards", cs); } }
+    else if (d.bact === "deck") { V.sheet = { k: "dkmv", ids: cs.map(c => c.id) }; render(); return; }
     else if (d.bact === "wh") { if (!whBackAsk(ids)) return; const k = await whBack(ids); V.bsel = {}; toast("ノート" + k + "件を倉庫に戻した"); render(); return; }
     else if (d.bact === "del") { if (!confirm(cs.length + "枚を消す?")) return; await A2.remove("cards", ids); const nids = new Set(cs.map(c => c.nid)); await A2.remove("notes", [...nids].filter(id => ![...A2.S.cards.values()].some(c => c.nid === id))); V.bsel = {}; }
     toast("まとめて操作した"); render(); return; }
@@ -5678,6 +5709,7 @@ document.addEventListener("change", async e => { const t = e.target; if (!t || !
 document.addEventListener("change", async e => { const t = e.target; if (!t || !t.dataset || t.dataset.fxsite == null) return; const map = Object.assign({}, fixSiteMap(), { [t.dataset.fxsite]: t.value }); await A2.save("cfg", [{ id: "fixsite", v: map }]); render(); });
 document.addEventListener("keydown", e => { if (e.target && (e.target.id === "fx-text" || e.target.id === "fx-std") && e.key === "Enter" && !e.shiftKey && !e.isComposing && e.keyCode !== 229) { e.preventDefault(); fixSave("skip"); } });
 document.addEventListener("input", e => { const t = e.target;
+  if (t.id === "dk-q" && V.sheet && V.sheet.k === "dkmv") { const L = $("dk-list"); if (L) L.innerHTML = dkListHtml(V.sheet, t.value); return; }
   if (t.dataset && t.dataset.mixw && MIX) { MIX.want[t.dataset.mixw] = t.value; mixSave(); return; }
   if (V.sheet && V.sheet.k === "aifix") { if (t.id === "aifix-ins") { V.sheet.ins = t.value; return; } if (t.id === "aifix-paste") { V.sheet.paste = t.value; return; } }
   if (t.id === "whq") { V.whq = t.value; V.whbsel = {}; clearTimeout(window.__whq); window.__whq = setTimeout(() => { const p = t.selectionStart; render(); const el = $("whq"); if (el) { el.focus(); el.setSelectionRange(p, p); } }, 250); }
@@ -5771,7 +5803,7 @@ if (document.readyState === "complete") boot1(); else { document.addEventListene
 /* ── exercise.js ── */
 /* Anki2 演習 — 材料(問題集・ばらの問題)・解法の地図・結果・画面いっぱいの演習。データは分野ごとに A2.S.exsub */
 "use strict";
-window.APP_VER_EX = "r7.28";
+window.APP_VER_EX = "r7.29";
 const EXK = [ ["常に", "常に意識", "読んでいるあいだ、ずっと意識すること"], ["もし", "もし〜なら", "何かに出会ったら、こうする"], ["型", "問題の型", "この型の問題が出たら、こう解く"], ["手順", "手順", "この順番で進める"] ];
 let EXV = { fview: "flow", fopen: [], flink: null, fsx: {}, sub: null, tab: "材料", area: null, kind: "常に", mat: null, run: null, mopen: {}, mstep: {}, adding: false };
 /* r5.17 お試し:EXV.trial = { sid, doc(写し), subj?, ent? } のあいだは、その分野の記録を写しに向ける。写しは保存しない */
@@ -7794,7 +7826,7 @@ document.addEventListener("input", e => { const t = e.target; if (!V.sheet) retu
    ・変わった分のファイルがたまったら、どれかの端末が全体のファイル(sync/notes/… など)にまとめ直し、古いものを片づける
    ・記録は1件ずつ見比べて、新しいほうを残す。消した印も伝える。復習の記録は足すだけ */
 "use strict";
-window.APP_VER_SYNC = "r7.28";
+window.APP_VER_SYNC = "r7.29";
 const SYNC = { busy: false, err: "", last: 0, timer: null, note: "", again: false, p: null };
 const STORES_SYNC = ["notetypes", "decks", "subjects", "stages", "notes", "cards", "revlog", "exsub", "memos", "wh", "cfg"];   // 先に入れ物(ノートタイプ・デッキ)、次にノート、それからカードと記録
 const conn = () => A2.S.meta.conn || null;
