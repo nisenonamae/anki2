@@ -1253,8 +1253,16 @@ A2.markPending = (store, ids) => { if (!["notes", "cards", "revlog", "notetypes"
 A2.pendingCount = () => Object.values(A2.pending).reduce((a, s) => a + s.size, 0);
 A2.markDirty = paths => { let n = 0; paths.forEach(p => { if (p && !A2.dirty.has(p)) { A2.dirty.add(p); n++; } }); if (n) { A2.put("meta", [{ k: "dirty", v: [...A2.dirty] }]); if (A2.onDirty) A2.onDirty(); } };
 A2.save = async (store, items, opt) => { if (store === "revlog") A2._rlTick = (A2._rlTick || 0) + 1; if (store === "cfg") [].concat(items).forEach(x => { if (x && x.id === "roll" && Number.isFinite(+x.v)) A2.ROLL = +x.v; }); items = [].concat(items).filter(Boolean); if (!(opt && opt.keepMod)) items.forEach(x => { x.mod = A2.tick(); }); else items.forEach(x => A2.seen(x.mod)); if (store === "cards") A2.flowFk(items); items.forEach(x => A2.S[store].set(x.id, x)); await A2.put(store, items); if (store === "notes" && !(opt && opt.keepMod)) for (const n of items) await A2.flowRemap(n);
-  if (!(opt && opt.fromSync) && store !== "media" && store !== "meta") A2.markPending(store, items.map(x => x.id)); };
-A2.remove = async (store, ids, opt) => { opt = opt || {}; ids = [].concat(ids); const recs = ids.map(id => A2.S[store].get(id)).filter(Boolean); ids.forEach(id => A2.S[store].delete(id)); await A2.del(store, ids);
+  if (!(opt && opt.fromSync) && store !== "media" && store !== "meta") A2.markPending(store, items.map(x => x.id));
+  if (!(opt && opt.fromTab) && store !== "media" && store !== "meta") A2.tabPost({ t: "save", store, items }); };
+/* r7.33 同じ端末で2つのタブ(2画面復習など)を開いたとき:片方で残したものを、もう片方の手元(A2.S)にもすぐ入れる。
+   入れるだけで、送る印(pending)は付けない(送るのは残したタブ)。新しいほうが勝つ */
+try { A2.tabBc = new BroadcastChannel("anki2-data"); } catch (e) { A2.tabBc = null; }
+A2.tabPost = m => { try { A2.tabBc && A2.tabBc.postMessage(m); } catch (e) {} };
+if (A2.tabBc) A2.tabBc.onmessage = e => { const m = e.data || {}, S = A2.S[m.store]; if (!S) return;
+  if (m.t === "save") { const got = (m.items || []).filter(x => { const l = S.get(x.id); return !l || (l.mod || 0) <= (x.mod || 0); }); if (!got.length) return; got.forEach(x => { A2.seen(x.mod); S.set(x.id, x); }); if (m.store === "cfg") got.forEach(x => { if (x.id === "roll" && Number.isFinite(+x.v)) A2.ROLL = +x.v; }); if (A2.onTab) A2.onTab(m.store); }
+  else if (m.t === "rm") { (m.ids || []).forEach(id => S.delete(id)); if (A2.onTab) A2.onTab(m.store); } };
+A2.remove = async (store, ids, opt) => { opt = opt || {}; ids = [].concat(ids); const recs = ids.map(id => A2.S[store].get(id)).filter(Boolean); ids.forEach(id => A2.S[store].delete(id)); await A2.del(store, ids); if (store !== "media" && store !== "meta") A2.tabPost({ t: "rm", store, ids });
   if (!opt.noTrash && recs.length && ["notes", "cards", "decks", "notetypes", "subjects", "exsub", "stages", "memos", "wh"].includes(store)) { const at = Date.now(); await A2.put("trash", recs.map(r => ({ id: store + ":" + r.id, store, rec: r, at, why: opt.why || (opt.fromSync ? "ほかの端末で消された" : "消した") }))); }   // 消したものは30日ごみ箱に残す
   if (opt.fromSync || opt.noTomb) return; const tombs = A2.S.meta.tombs || {}, now = A2.tick(); tombs[store] = tombs[store] || {}; recs.forEach(r => { tombs[store][r.id] = { mod: now, p: A2.pathOf(store, r), seen: r.mod || 0 }; }); await A2.setMeta("tombs", tombs); A2.markPending(store, recs.map(r => r.id)); };
 /* ごみ箱から戻す:新しい時刻で戻すので、どの端末でも消した印に勝つ */
@@ -1845,7 +1853,7 @@ A2.fixFromRecord = async items => { const fix = []; items.forEach(({ c, r }) => 
     fix.push(x); }); if (fix.length) await A2.save("cards", fix); return fix.length; };
 /* 記録が正:カードの状態が復習の記録と食い違っていたら、記録どおりに直す(全部の端末で自動に) */
 A2.healFromRecords = async () => { const au = A2.audit(); if (!au.bad.length) return 0; return await A2.fixFromRecord(au.bad); };
-A2.VER = "r7.32";
+A2.VER = "r7.33";
 window.A2 = A2;
 
 </script>
@@ -1853,7 +1861,7 @@ window.A2 = A2;
 /* ── app.js ── */
 /* Anki2 r1 — 画面。データは core.js の A2.S にある */
 "use strict";
-const APP_VERSION = "r7.32"; window.APP_VER_APP = APP_VERSION;
+const APP_VERSION = "r7.33"; window.APP_VER_APP = APP_VERSION;
 const $ = id => document.getElementById(id), esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const CATS0 = [ { id: "study", name: "学習系" }, { id: "regime", name: "体制系" }, { id: "culture", name: "教養系" } ];
 // r6.66 分類は自由に足す・名前を変える・並べ替える・消せる(cfg "cats" に入れて同期する)
@@ -5811,7 +5819,7 @@ if (document.readyState === "complete") boot1(); else { document.addEventListene
 /* ── exercise.js ── */
 /* Anki2 演習 — 材料(問題集・ばらの問題)・解法の地図・結果・画面いっぱいの演習。データは分野ごとに A2.S.exsub */
 "use strict";
-window.APP_VER_EX = "r7.32";
+window.APP_VER_EX = "r7.33";
 const EXK = [ ["常に", "常に意識", "読んでいるあいだ、ずっと意識すること"], ["もし", "もし〜なら", "何かに出会ったら、こうする"], ["型", "問題の型", "この型の問題が出たら、こう解く"], ["手順", "手順", "この順番で進める"] ];
 let EXV = { fview: "flow", fopen: [], flink: null, fsx: {}, sub: null, tab: "材料", area: null, kind: "常に", mat: null, run: null, mopen: {}, mstep: {}, adding: false };
 /* r5.17 お試し:EXV.trial = { sid, doc(写し), subj?, ent? } のあいだは、その分野の記録を写しに向ける。写しは保存しない */
@@ -7834,7 +7842,7 @@ document.addEventListener("input", e => { const t = e.target; if (!V.sheet) retu
    ・変わった分のファイルがたまったら、どれかの端末が全体のファイル(sync/notes/… など)にまとめ直し、古いものを片づける
    ・記録は1件ずつ見比べて、新しいほうを残す。消した印も伝える。復習の記録は足すだけ */
 "use strict";
-window.APP_VER_SYNC = "r7.32";
+window.APP_VER_SYNC = "r7.33";
 const SYNC = { busy: false, err: "", last: 0, timer: null, note: "", again: false, p: null };
 const STORES_SYNC = ["notetypes", "decks", "subjects", "stages", "notes", "cards", "revlog", "exsub", "memos", "wh", "cfg"];   // 先に入れ物(ノートタイプ・デッキ)、次にノート、それからカードと記録
 const conn = () => A2.S.meta.conn || null;
