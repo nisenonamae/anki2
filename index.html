@@ -1859,7 +1859,7 @@ A2.fixFromRecord = async items => { const fix = []; items.forEach(({ c, r }) => 
     fix.push(x); }); if (fix.length) await A2.save("cards", fix); return fix.length; };
 /* 記録が正:カードの状態が復習の記録と食い違っていたら、記録どおりに直す(全部の端末で自動に) */
 A2.healFromRecords = async () => { const au = A2.audit(); if (!au.bad.length) return 0; return await A2.fixFromRecord(au.bad); };
-A2.VER = "r7.35";
+A2.VER = "r7.36";
 window.A2 = A2;
 
 </script>
@@ -1867,7 +1867,7 @@ window.A2 = A2;
 /* ── app.js ── */
 /* Anki2 r1 — 画面。データは core.js の A2.S にある */
 "use strict";
-const APP_VERSION = "r7.35"; window.APP_VER_APP = APP_VERSION;
+const APP_VERSION = "r7.36"; window.APP_VER_APP = APP_VERSION;
 const $ = id => document.getElementById(id), esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const CATS0 = [ { id: "study", name: "学習系" }, { id: "regime", name: "体制系" }, { id: "culture", name: "教養系" } ];
 // r6.66 分類は自由に足す・名前を変える・並べ替える・消せる(cfg "cats" に入れて同期する)
@@ -2624,7 +2624,7 @@ function startStudy(prefix, filter, title){ GMS.pace = null; GMS.log = null; GMS
   wakeOn(); go({ rv: r }); }
 /* r7.34 交互の復習(2画面復習):2つのデッキの復習を、それぞれそのまま進めながら1枚ずつ交互に出す。
    答えたら次はもう片方。片方が終わった・待ちのときは、残っているほうだけ続ける。戻すは、最後に答えたほうへ戻って戻す */
-/* r7.35 交互の復習:2つより多く(全部のデッキも)。順番(1つずつ回る)か、ランダム(残りの多いデッキほど出やすい。同じデッキは続けて出さない) */
+/* r7.35 交互の復習:2つより多く(全部のデッキも)。順番(1つずつ回る)か、ランダム(残りの多いデッキほど出やすい。同じデッキが続くこともある ― r7.36:続けて出さないと、2つのときに交互と同じになっていた) */
 const DUO_C = ["#6A4C9C", "#2E7D7A", "#A0662A", "#A23B72", "#4E7A2C", "#2F5DA8", "#B5432F", "#5B6575"];
 const duoMode = () => { try { return localStorage.getItem("a2duomode") === "rnd" ? "rnd" : "seq"; } catch (e) { return "seq"; } };
 function duoColor(i){ const D = V.duo; if (!D) return ""; return DUO_C[i % DUO_C.length]; }
@@ -2644,7 +2644,7 @@ function duoRnd(rs, not){ const w = rs.map((r, i) => i === not ? 0 : duoRest(r))
 // 次に出すデッキの番号(出せるか試して決める)。どこにもなければ、いま答えたデッキ・待ちの短いデッキ
 function duoNext(r){ const D = V.duo; if (!D || !D.rs.includes(r)) { rvEnsure(); return; } const me = D.rs.indexOf(r); D.ord.push(me); const n = D.rs.length;
   const tryOn = i => { const o = D.rs[i]; V.rv = o; rvEnsure(); if (o.cur) { if (o !== r) { o.cardT0 = Date.now(); o.back = false; } return true; } return false; };
-  if (D.mode === "rnd") { const skip = new Set([me]); for (let k = 0; k < n; k++) { const w = D.rs.map((o, i) => skip.has(i) ? 0 : duoRest(o)); if (!w.some(Boolean)) break; let x = Math.random() * w.reduce((a, b) => a + b, 0), i = 0; for (; i < n; i++) { x -= w[i]; if (x < 0) break; } i = Math.min(i, n - 1); if (tryOn(i)) return; skip.add(i); } }
+  if (D.mode === "rnd") { const skip = new Set(); for (let k = 0; k < n; k++) { const w = D.rs.map((o, i) => skip.has(i) ? 0 : duoRest(o)); if (!w.some(Boolean)) break; let x = Math.random() * w.reduce((a, b) => a + b, 0), i = 0; for (; i < n; i++) { x -= w[i]; if (x < 0) break; } i = Math.min(i, n - 1); if (tryOn(i)) return; skip.add(i); } }
   else for (let k = 1; k < n; k++) if (tryOn((me + k) % n)) return;
   if (tryOn(me)) return;
   const wt = D.rs.filter(o => o.wait).sort((a, b) => a.wait - b.wait)[0]; V.rv = wt || r; }
@@ -5866,7 +5866,7 @@ if (document.readyState === "complete") boot1(); else { document.addEventListene
 /* ── exercise.js ── */
 /* Anki2 演習 — 材料(問題集・ばらの問題)・解法の地図・結果・画面いっぱいの演習。データは分野ごとに A2.S.exsub */
 "use strict";
-window.APP_VER_EX = "r7.35";
+window.APP_VER_EX = "r7.36";
 const EXK = [ ["常に", "常に意識", "読んでいるあいだ、ずっと意識すること"], ["もし", "もし〜なら", "何かに出会ったら、こうする"], ["型", "問題の型", "この型の問題が出たら、こう解く"], ["手順", "手順", "この順番で進める"] ];
 let EXV = { fview: "flow", fopen: [], flink: null, fsx: {}, sub: null, tab: "材料", area: null, kind: "常に", mat: null, run: null, mopen: {}, mstep: {}, adding: false };
 /* r5.17 お試し:EXV.trial = { sid, doc(写し), subj?, ent? } のあいだは、その分野の記録を写しに向ける。写しは保存しない */
@@ -7889,7 +7889,7 @@ document.addEventListener("input", e => { const t = e.target; if (!V.sheet) retu
    ・変わった分のファイルがたまったら、どれかの端末が全体のファイル(sync/notes/… など)にまとめ直し、古いものを片づける
    ・記録は1件ずつ見比べて、新しいほうを残す。消した印も伝える。復習の記録は足すだけ */
 "use strict";
-window.APP_VER_SYNC = "r7.35";
+window.APP_VER_SYNC = "r7.36";
 const SYNC = { busy: false, err: "", last: 0, timer: null, note: "", again: false, p: null };
 const STORES_SYNC = ["notetypes", "decks", "subjects", "stages", "notes", "cards", "revlog", "exsub", "memos", "wh", "cfg"];   // 先に入れ物(ノートタイプ・デッキ)、次にノート、それからカードと記録
 const conn = () => A2.S.meta.conn || null;
