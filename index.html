@@ -658,7 +658,9 @@ details.syn summary{cursor:pointer;color:var(--wave)}
 .fxban{display:flex;align-items:center;gap:.5rem;width:100%;border:1px solid #E7B9AF;background:#FBEDE9;border-radius:8px;padding:.35rem .55rem;margin:0 0 .4rem;font:inherit;font-size:.8rem;color:#7A2E22;text-align:left;cursor:pointer}.fxban span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fxban b{flex:0 0 auto;font-size:.76rem;border:1px solid #D98C7E;border-radius:999px;padding:.05rem .55rem;background:#fff}
 .tl.fx.on{background:#FBEDE9;border-color:#D98C7E;color:#7A2E22}
 .fxchips{display:flex;flex-wrap:wrap;gap:.35rem;margin:.2rem 0 .5rem}.fxchips button{border:1px solid var(--rule);background:var(--white);border-radius:999px;padding:.25rem .65rem;font:inherit;font-size:.8rem;cursor:pointer}.fxchips button[aria-pressed=true]{background:#FBEDE9;border-color:#D98C7E;color:#7A2E22;font-weight:700}
-.fxrow{border:1px solid var(--rule);border-radius:10px;padding:.5rem .65rem;margin:.4rem 0;background:var(--white)}.fxrow.done{opacity:.6}.fxrow .fxq{font-weight:700;font-size:.92rem;line-height:1.45}.fxrow .fxm{margin:.2rem 0 .3rem;font-size:.85rem;line-height:1.55;white-space:pre-wrap;color:#7A2E22}.fxrow .fxf{display:flex;flex-wrap:wrap;gap:.3rem .7rem;align-items:center}.fxrow .fxf .note{flex:1;min-width:6rem}.fxrow.old{border-color:#D98C7E}
+.fxrow{border:1px solid var(--rule);border-radius:10px;padding:.5rem .65rem;margin:.4rem 0;background:var(--white)}
+.fxwait{border:1.5px solid var(--wave);border-radius:10px;padding:.5rem .7rem;margin:.2rem 0 .8rem;background:var(--wave-soft)}.fxwait h4{margin:0 0 .35rem;font-size:.85rem;color:var(--wave)}.fxwait h4 small{margin-left:.4rem;color:var(--sub);font-weight:400}
+.fxwr{display:flex;align-items:center;gap:.5rem;padding:.35rem 0;border-top:1px solid var(--rule)}.fxwr:first-of-type{border-top:0}.fxwr .fq{flex:1;min-width:0;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fxrow.done{opacity:.6}.fxrow .fxq{font-weight:700;font-size:.92rem;line-height:1.45}.fxrow .fxm{margin:.2rem 0 .3rem;font-size:.85rem;line-height:1.55;white-space:pre-wrap;color:#7A2E22}.fxrow .fxf{display:flex;flex-wrap:wrap;gap:.3rem .7rem;align-items:center}.fxrow .fxf .note{flex:1;min-width:6rem}.fxrow.old{border-color:#D98C7E}
 .fxbins{display:flex;flex-wrap:wrap;gap:.3rem;margin:.2rem 0 .25rem}
 .fxbin{display:inline-flex;align-items:center;gap:.3rem;max-width:100%;border:1.5px solid var(--rule);border-radius:999px;background:#fff;padding:.12rem .55rem .12rem .15rem;font:inherit;font-size:.8rem;color:var(--ink);cursor:pointer}
 .fxbin b{display:grid;place-items:center;flex:none;width:1.35rem;height:1.35rem;border-radius:50%;background:var(--g);color:#fff;font-size:.7rem}
@@ -1893,7 +1895,7 @@ A2.fixFromRecord = async items => { const fix = []; items.forEach(({ c, r }) => 
     fix.push(x); }); if (fix.length) await A2.save("cards", fix); return fix.length; };
 /* 記録が正:カードの状態が復習の記録と食い違っていたら、記録どおりに直す(全部の端末で自動に) */
 A2.healFromRecords = async () => { const au = A2.audit(); if (!au.bad.length) return 0; return await A2.fixFromRecord(au.bad); };
-A2.VER = "r7.41";
+A2.VER = "r7.42";
 window.A2 = A2;
 
 </script>
@@ -1901,7 +1903,7 @@ window.A2 = A2;
 /* ── app.js ── */
 /* Anki2 r1 — 画面。データは core.js の A2.S にある */
 "use strict";
-const APP_VERSION = "r7.41"; window.APP_VER_APP = APP_VERSION;
+const APP_VERSION = "r7.42"; window.APP_VER_APP = APP_VERSION;
 const $ = id => document.getElementById(id), esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const CATS0 = [ { id: "study", name: "学習系" }, { id: "regime", name: "体制系" }, { id: "culture", name: "教養系" } ];
 // r6.66 分類は自由に足す・名前を変える・並べ替える・消せる(cfg "cats" に入れて同期する)
@@ -3747,11 +3749,20 @@ function fxAiPrompt(c, n, want, std, site){ const t = A2.S.notetypes.get(n.nt), 
     "# ノートタイプ「" + (t ? t.name : "") + "」", t ? ntToText(t) : "", "",
     "# ノート", F + "json", JSON.stringify([{ id: n.id, f: n.f, tags: (n.tags || []).filter(x => x !== "marked") }], null, 1), F].join("\n"); }
 async function fxAiStart(kind){ const sh = V.sheet; if (!sh || sh.k !== "fix") return; const c = A2.S.cards.get(sh.id), n = c && A2.S.notes.get(c.nid); if (!n) return;
-  const text = (($("fx-text") || {}).value || "").trim(), std = kind === "std", m = fixOfNote(n.id), now = Date.now();
-  await A2.save("memos", [m ? Object.assign(m, { text, std, mod: now }) : { id: "FX" + now.toString(36) + Math.random().toString(36).slice(2, 6), kind: "fix", cid: c.id, nid: n.id, deck: c.deck, text, std, t: now, done: false }]);
-  const site = std ? fixSiteFor(n.nt, n.id) : null, txt = fxAiPrompt(c, n, fxWant(fixOfNote(n.id)) || text, std, site); let ok = true; try { await navigator.clipboard.writeText(txt); } catch (e) { ok = false; }
+  const text = (($("fx-text") || {}).value || "").trim(), std = kind === "std", m = fixOfNote(n.id), now = Date.now(), site = std ? fixSiteFor(n.nt, n.id) : null, ai = { aiAt: now, aiStd: std, aiSite: site ? site.id : "" };   // r7.42 AIに頼んだことを覚えておく(直す箱から返事を貼れるように)
+  await A2.save("memos", [m ? Object.assign(m, { text, std, mod: now }, ai) : Object.assign({ id: "FX" + now.toString(36) + Math.random().toString(36).slice(2, 6), kind: "fix", cid: c.id, nid: n.id, deck: c.deck, text, std, t: now, done: false }, ai)]);
+  const txt = fxAiPrompt(c, n, fxWant(fixOfNote(n.id)) || text, std, site); let ok = true; try { await navigator.clipboard.writeText(txt); } catch (e) { ok = false; }
   const url = whAiChat(); if (url && ok) window.open(url, "_blank", "noopener");
   V.sheet = { k: "fxai", id: c.id, std, site: site ? site.id : "", txt, ok, ret: sh.ret }; render(); }
+// r7.42 直す箱から:頼んだときと同じ「AIで直す」の画面を開き直す(頼む文も作り直す)
+function fxAiReopen(mid){ const m = A2.S.memos.get(mid), c = m && (A2.S.cards.get(m.cid) || [...A2.S.cards.values()].find(x => x.nid === m.nid)), n = c && A2.S.notes.get(c.nid); if (!n) { toast("カードがない"); return null; }
+  const site = m.aiSite ? links().find(l => l.id === m.aiSite) : null; let txt = ""; try { txt = fxAiPrompt(c, n, fxWant(m) || m.text || "", !!m.aiStd, site); } catch (e) {}
+  V.sheet = { k: "fxai", id: c.id, std: !!m.aiStd, site: m.aiSite || "", txt, ok: true, ret: "fixbox" }; return V.sheet; }
+/* r7.42 返事はどこに貼ってもよい:「#anki2-fix-result」の返事を貼ると、AIに頼んで返事待ちのカードのうち、返事に出てくるノートのものに付ける */
+document.addEventListener("paste", e => { const t = e.clipboardData && e.clipboardData.getData("text"); if (!t || !/#anki2-fix-result/.test(t)) return; const a = document.activeElement; if (a && a.id === "fxai-paste") return;
+  if (V.sheet && V.sheet.k === "fxai") { e.preventDefault(); fxAiApply(t); return; }
+  const m = fixOpen().filter(x => x.aiAt && t.indexOf(x.nid) >= 0).sort((p, q) => q.aiAt - p.aiAt)[0]; if (!m) return; e.preventDefault(); e.stopPropagation(); const ret = V.sheet && V.sheet.k === "fixbox";
+  if (fxAiReopen(m.id)) { if (!ret) V.sheet.ret = ""; fxAiApply(t); } }, true);
 function fxAiSheet(sh){ const c = A2.S.cards.get(sh.id); if (!c) return '<h3>AIで直す</h3><p class="note">カードがない。</p>';
   return `<h3>AIで直す<small>${sh.std ? "カード作りの決まりも" : "このカードだけ"}</small></h3><div class="note" style="margin:-.2rem 0 .5rem">${esc(cardFront(c))}</div>
     <p class="note" style="margin:0 0 .5rem">${sh.ok ? "頼む文をコピーした。" : "コピーできなかった。下の「コピーし直す」を押す。"}${whAiChat() ? "開いたいつものチャット" : "いつものチャット"}に貼って、返事をコピーしてから押す。</p>
@@ -3770,7 +3781,7 @@ async function fxAiApply(text){ const sh = V.sheet; if (!sh || sh.k !== "fxai") 
   if (sh.std && sr && sr.rules) { if (site) { await siteQSave(siteQ().concat([{ id: "SQ" + Date.now().toString(36), site: site.id, name: site.name, url: site.url, rules: sr.rules, at: Date.now(), done: sr.edited }])); sq = sr.edited ? "・サイトも書き換えた" : "・足す決まりは「反映待ち」へ"; } else sq = "・足す決まりは、いつものチャットの返事にある"; }
   await fixDone([n.id], "ai");
   const changed = pv.rows.length ? pv.rows[0].ch.map(x => x.k) : [];
-  V.sheet = null; render();
+  V.sheet = sh.ret === "fixbox" ? { k: "fixbox" } : null; render();
   const old = document.querySelector(".undobar"); if (old) old.remove();
   const ub = document.createElement("div"); ub.className = "undobar"; ub.innerHTML = `<span><b>${changed.length || added.length ? "AIで直した" : "直すところなし"}</b>${changed.length ? "(" + esc(changed.slice(0, 3).join("・")) + (changed.length > 3 ? "ほか" : "") + ")" : ""}${added.length ? "・" + added.length + "枚足した" : ""}${esc(sq)}</span>${changed.length || added.length ? '<button type="button">元に戻す</button>' : ""}`; document.body.appendChild(ub);
   const tm = setTimeout(() => ub.remove(), 9000); const bt = ub.querySelector("button");
@@ -3834,7 +3845,9 @@ function fixBoxSheet(sh){ const open = fixOpen().sort((a, b) => a.t - b.t), done
         <button class="btn" data-fxgo="${ntId}"${nAi + nHand + nOk ? "" : " disabled"}>この通りに進める</button>
         <span class="note" style="font-size:.72rem">${nAi ? "AIには1回で頼む(カードごとに、直し方とメモが付く)。" : ""}${nLeft ? "どこにも入れていないカードは残る。" : ""}</span></div></div>`; }).join("");
   const sq = siteQ().filter(q => !q.done), sqH = sq.length ? `<div class="fxgrp"><h4>サイトへの反映待ち<small>${sq.length}件</small></h4>${sq.map(q => `<div class="fxrow"><div class="fxq">${esc(q.name)}</div><div class="fxm" style="color:var(--ink)">${esc(q.rules)}</div><div class="fxf"><span class="note">AI がサイトを書き換えられなかった分。コピーして、サイトを直せる所(Claude の会話・専門AI)に貼る</span><button class="btn sm" data-sqcopy="${q.id}">頼む文をコピー</button><button class="linkx" data-sqdone="${q.id}">入れた</button><button class="linkx" data-sqdel="${q.id}" style="color:var(--shu)">消す</button></div></div>`).join("")}</div>` : "";
-  return `<h3>直す箱<small>復習中に「あとで直す」にしたカード</small></h3>${sqH}
+  const wait = open.filter(m => m.aiAt).sort((a, b) => b.aiAt - a.aiAt), waitH = wait.length ? `<div class="fxwait"><h4>AIの返事待ち<small>${wait.length}枚</small></h4>${wait.map(m => { const c = A2.S.cards.get(m.cid) || [...A2.S.cards.values()].find(x => x.nid === m.nid);
+    return `<div class="fxwr"><span class="fq">${esc(c ? cardFront(c) : "(カードがない)")}</span><button class="btn sm" data-fxaire="${m.id}">返事を貼る</button><button class="linkx" data-fxaire="${m.id}" data-copy="1">コピーし直す</button></div>`; }).join("")}</div>` : "";
+  return `<h3>直す箱<small>復習中に「あとで直す」にしたカード</small></h3>${waitH}${sqH}
     ${sh && sh.fromRv ? `<p class="note" style="margin:-.1rem 0 .5rem;color:#7A2E22">この復習で ${sh.fromRv}枚 入れた。覚えているうちに直すと早い(閉じれば、あとでホームから直せる)。</p>` : ""}
     ${bins}${grp || (sq.length ? "" : '<p class="note">直す箱は空。復習中に「あとで直す」(キーボードは N)を押すと、ここに入る。</p>')}
     ${done.length ? `<details style="margin-top:.5rem"><summary class="note">直したもの(${done.length})</summary>${done.map(row).join("")}</details>` : ""}`; }
@@ -5740,6 +5753,9 @@ document.addEventListener("click", async e => { if (e.target.closest(".lka")) re
   if (b.hasAttribute("data-rvdel")) { await rvDel(); return; }
   if (b.hasAttribute("data-rvdel1")) { await rvDel(true); return; }
   if (b.hasAttribute("data-fxaicopy") && V.sheet && V.sheet.k === "fxai") { try { await navigator.clipboard.writeText(V.sheet.txt); V.sheet.ok = true; V.sheet.err = ""; toast("コピーした"); } catch (e) { V.sheet.err = "コピーできなかった"; } render(); return; }
+  if (b.dataset.fxaire) { const sh = fxAiReopen(b.dataset.fxaire); if (!sh) return; if (b.dataset.copy) { try { await navigator.clipboard.writeText(sh.txt); toast("コピーした"); const url = whAiChat(); if (url) window.open(url, "_blank", "noopener"); } catch (e) { sh.err = "コピーできなかった"; } render(); return; }
+    let t = ""; try { t = await navigator.clipboard.readText(); } catch (e) { sh.err = "貼り付けを許してもらえなかった。下の「うまく貼れないとき」に貼る"; render(); return; }
+    if (!/#anki2-fix-result/.test(t)) { sh.err = "コピーしてあるのが返事ではなかった。#anki2-fix-result から始まるところまでコピーして、もう一度押す"; render(); return; } await fxAiApply(t); return; }
   if (b.hasAttribute("data-fxaipaste") && V.sheet && V.sheet.k === "fxai") { let t = ""; try { t = await navigator.clipboard.readText(); } catch (e) { V.sheet.err = "貼り付けを許してもらえなかった。下の「うまく貼れないとき」に貼る"; render(); return; } await fxAiApply(t); return; }
   if (b.hasAttribute("data-aichat")) { const cur = whAiChat(), v = prompt("「解説」「AIで直す」で開くチャットの URL(claude.ai のいつものチャット)。空にすると開かない(コピーだけ)", cur || ""); if (v == null) return;
     const u = v.trim(); if (u && !/^https:\/\/claude\.ai\//.test(u)) { toast("claude.ai の URL を入れて"); return; } await A2.save("cfg", [{ id: "aichat", v: u }]); toast(u ? "このチャットを開くようにした" : "開かないようにした(コピーだけ)"); render(); return; }
@@ -6027,7 +6043,7 @@ if (document.readyState === "complete") boot1(); else { document.addEventListene
 /* ── exercise.js ── */
 /* Anki2 演習 — 材料(問題集・ばらの問題)・解法の地図・結果・画面いっぱいの演習。データは分野ごとに A2.S.exsub */
 "use strict";
-window.APP_VER_EX = "r7.41";
+window.APP_VER_EX = "r7.42";
 const EXK = [ ["常に", "常に意識", "読んでいるあいだ、ずっと意識すること"], ["もし", "もし〜なら", "何かに出会ったら、こうする"], ["型", "問題の型", "この型の問題が出たら、こう解く"], ["手順", "手順", "この順番で進める"] ];
 let EXV = { fview: "flow", fopen: [], flink: null, fsx: {}, sub: null, tab: "材料", area: null, kind: "常に", mat: null, run: null, mopen: {}, mstep: {}, adding: false };
 /* r5.17 お試し:EXV.trial = { sid, doc(写し), subj?, ent? } のあいだは、その分野の記録を写しに向ける。写しは保存しない */
@@ -8050,7 +8066,7 @@ document.addEventListener("input", e => { const t = e.target; if (!V.sheet) retu
    ・変わった分のファイルがたまったら、どれかの端末が全体のファイル(sync/notes/… など)にまとめ直し、古いものを片づける
    ・記録は1件ずつ見比べて、新しいほうを残す。消した印も伝える。復習の記録は足すだけ */
 "use strict";
-window.APP_VER_SYNC = "r7.41";
+window.APP_VER_SYNC = "r7.42";
 const SYNC = { busy: false, err: "", last: 0, timer: null, note: "", again: false, p: null };
 const STORES_SYNC = ["notetypes", "decks", "subjects", "stages", "notes", "cards", "revlog", "exsub", "memos", "wh", "cfg"];   // 先に入れ物(ノートタイプ・デッキ)、次にノート、それからカードと記録
 const conn = () => A2.S.meta.conn || null;
