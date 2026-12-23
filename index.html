@@ -646,6 +646,7 @@ details.syn summary{cursor:pointer;color:var(--wave)}
 .fxsum{display:flex;gap:.8rem;flex-wrap:wrap;font-size:.85rem}.fxsum b{font-size:1rem}.fxsum .left{color:#B5432F}
 
 /* r6.49 学習メモ */
+@media(max-width:1200px){body.memo-on .mm-ky{display:none}body.memo-on .mm-h{flex-wrap:wrap;row-gap:.3rem}}
 .memo{position:fixed;top:0;right:0;bottom:0;width:min(440px,38vw);z-index:40;display:flex;flex-direction:column;background:#FFFDF7;border-left:1.5px solid var(--ink);box-sizing:border-box}
 .memo[hidden]{display:none}
 .memo.full{width:100%;border-left:none}
@@ -1859,7 +1860,7 @@ A2.fixFromRecord = async items => { const fix = []; items.forEach(({ c, r }) => 
     fix.push(x); }); if (fix.length) await A2.save("cards", fix); return fix.length; };
 /* 記録が正:カードの状態が復習の記録と食い違っていたら、記録どおりに直す(全部の端末で自動に) */
 A2.healFromRecords = async () => { const au = A2.audit(); if (!au.bad.length) return 0; return await A2.fixFromRecord(au.bad); };
-A2.VER = "r7.38";
+A2.VER = "r7.39";
 window.A2 = A2;
 
 </script>
@@ -1867,7 +1868,7 @@ window.A2 = A2;
 /* ── app.js ── */
 /* Anki2 r1 — 画面。データは core.js の A2.S にある */
 "use strict";
-const APP_VERSION = "r7.38"; window.APP_VER_APP = APP_VERSION;
+const APP_VERSION = "r7.39"; window.APP_VER_APP = APP_VERSION;
 const $ = id => document.getElementById(id), esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const CATS0 = [ { id: "study", name: "学習系" }, { id: "regime", name: "体制系" }, { id: "culture", name: "教養系" } ];
 // r6.66 分類は自由に足す・名前を変える・並べ替える・消せる(cfg "cats" に入れて同期する)
@@ -3317,7 +3318,7 @@ function rwPrefs(){ const o = rwOpt(); return `<h2>ごほうび<small>復習の�
     <div class="f"><label>入試の日(次の期日がこの日以降のカードを「入試まで」に数える。空にすると出さない)</label><input type="date" data-rwopt="exam" value="${esc(o.exam || "")}" style="width:100%;padding:.4rem .5rem;border:1px solid var(--rule);border-radius:3px"></div>`; }
 function rvTop(){ const r = V.rv, k = rvCounts(r), fin = rvFinished(r), total = fin + k.rest, pct = total ? fin / total * 100 : 0, rwo = rwOpt(), rww = rwOn() ? rwCalc() : null, rwk = !!(rww && rwo.streak), pop = RWS.pop; RWS.pop = false;
   const di = V.duo ? V.duo.rs.indexOf(r) : -1, dnx = di >= 0 ? duoNextLabel(r) : null;
-  return `<div class="rvstick${rww && RWS.glow ? " g-" + RWS.glow : ""}${di >= 0 ? " duo" : ""}"${di >= 0 ? ` style="--dc:${duoColor(di)}"` : ""}><div class="rvtop"><button class="back" data-rvend>‹ やめる</button><button class="rvdk" data-rvdeck title="このカードのデッキを移す">${esc(r.title.split("::").pop())}${(() => { const c = rvCur(), d = c && A2.S.decks.get(c.deck), t = d ? d.name.split("::").pop() : ""; return t && t !== r.title.split("::").pop() ? `<small>› ${esc(t)}</small>` : ""; })()}<i>▾</i></button><button class="rvmemo rvask" data-rvask title="このカードを AI に解説してもらう(頼む文をコピーして、いつものチャットへ)">解説</button><button class="rvmemo rvpzb${r.upz ? " on" : ""}" data-rvpz title="一時停止(P キー)">${r.upz ? "再開" : "止める"}</button>${window.innerWidth >= 900 ? `<button class="rvmemo${MEMO.on ? " on" : ""}" data-memotog title="学習メモ(思い出している途中を書きとめる)">メモ</button>` : ""}<span class="cnt">${(() => { const c = rvCur(), kind = !c ? "" : c.st === "新規" ? "n" : (isLearn(c) && c.dueMs != null) ? "l" : "r";   // 今のカードの種類に下線(本家と同じ)
+  return `<div class="rvstick${rww && RWS.glow ? " g-" + RWS.glow : ""}${di >= 0 ? " duo" : ""}"${di >= 0 ? ` style="--dc:${duoColor(di)}"` : ""}><div class="rvtop"><button class="back" data-rvend>‹ やめる</button><button class="rvdk" data-rvdeck title="このカードのデッキを移す">${esc(r.title.split("::").pop())}${(() => { const c = rvCur(), d = c && A2.S.decks.get(c.deck), t = d ? d.name.split("::").pop() : ""; return t && t !== r.title.split("::").pop() ? `<small>› ${esc(t)}</small>` : ""; })()}<i>▾</i></button><button class="rvmemo rvask" data-rvask title="このカードを AI に解説してもらう(頼む文をコピーして、いつものチャットへ)">解説</button><button class="rvmemo rvpzb${r.upz ? " on" : ""}" data-rvpz title="一時停止(P キー)">${r.upz ? "再開" : "止める"}</button>${window.innerWidth >= MEMO_MINW ? `<button class="rvmemo${MEMO.on ? " on" : ""}" data-memotog title="学習メモ(思い出している途中を書きとめる)">メモ</button>` : ""}<span class="cnt">${(() => { const c = rvCur(), kind = !c ? "" : c.st === "新規" ? "n" : (isLearn(c) && c.dueMs != null) ? "l" : "r";   // 今のカードの種類に下線(本家と同じ)
       const sk = c && A2.stageOf(c) ? "s" : kind;
       return `<span class="n${sk === "n" ? " cur" : ""}">${k.n}</span> + <span class="l${sk === "l" ? " cur" : ""}">${k.l}</span> + <span class="r${sk === "r" ? " cur" : ""}">${k.r}</span>${k.s || sk === "s" ? ` + <span class="s${sk === "s" ? " cur" : ""}" title="段階を踏んでいるカード">${k.s}</span>` : ""}`; })()}</span></div>
     <div class="seekrow${rwk ? " t" + rwTier(rww.stk) : ""}"><div class="seek"><i style="width:${pct}%"></i><b${rwk ? ` class="stk${pop ? " pop" : ""}"` : ""} style="left:${pct}%">${rwk && rww.stk ? rww.stk : ""}</b></div><span class="seekn"><b>${fin}</b> / ${total}</span>${dnx ? `<span class="duon" style="--dc2:${dnx.c}" title="${V.duo.mode !== "seq" ? dnx.t + ":カードが残っているデッキの数" : "次は「" + esc(dnx.t) + "」"}">${V.duo.mode !== "seq" ? "🎲" : "⇄"} ${esc(dnx.t)}<b>${dnx.b}</b></span>` : ""}<button class="rwd" data-rvrwd${r.back || r.hist.length ? "" : " disabled"} aria-label="巻き戻し(長押し)" title="長押しで巻き戻し:${r.back ? "このカードの表へ" : "ひとつ前のカードの表へ"}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5a7 7 0 1 1-6.6 4.7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M4.2 4.6v5.2h5.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>${rww ? rwLine(rwo, rww) : ""}${gmOn() ? gmPanel() : ""}${r.pc ? `<button class="pcrow${r.pz && !r.pc.wall ? " pz" : ""}" id="rvtime" data-pcchg title="目標を変える">${rpInner(r)}</button>` : `<div class="rvbig" id="rvtime">${rvTimeHtml()}</div>`}</div>`; }
@@ -5160,7 +5161,9 @@ function memoSetCard(cid, front, back, math){ MEMO.back = !!back; MEMO.front = f
 async function memoKeep(cid, text, strokes){ try { await A2.save("memos", [{ id: "RM" + cid, kind: "rmemo", cid, text: String(text || "").slice(0, 4000), strokes: memoPack(strokes), t: Date.now(), mod: Date.now() }]); } catch (e) {} }
 // 線は 0〜1000 の整数に丸めて持つ(画面の広さが変わっても同じ形)
 const memoPack = ss => (ss || []).slice(-300).map(s => ({ c: s.c, p: s.p.slice(0, 600).map(([x, y]) => [Math.round(x), Math.round(y)]) }));
-function memoNeed(){ return MEMO.page || (MEMO.on && V.rv && window.innerWidth >= 900 && !(V.rv && V.rv.wait)); }
+// r7.39 横幅が 700 あれば出す(前は 900。画面の表示を大きくした Chromebook などで、メモのボタンが出ていなかった)
+const MEMO_MINW = 700;
+function memoNeed(){ return MEMO.page || (MEMO.on && V.rv && window.innerWidth >= MEMO_MINW && !(V.rv && V.rv.wait)); }
 // 毎回の描き直しのあと:出すか隠すか、今のカード
 function memoAfter(){ const need = memoNeed(); document.body.classList.toggle("memo-on", !!need && !MEMO.page); document.body.classList.toggle("memo-page", MEMO.page);
   // カードが変わったら、この窓でメモを出していなくても別の窓のメモへ知らせる(r6.54。出していないと知らせず、別の窓のメモが前のカードのままだった)
@@ -5868,7 +5871,7 @@ if (document.readyState === "complete") boot1(); else { document.addEventListene
 /* ── exercise.js ── */
 /* Anki2 演習 — 材料(問題集・ばらの問題)・解法の地図・結果・画面いっぱいの演習。データは分野ごとに A2.S.exsub */
 "use strict";
-window.APP_VER_EX = "r7.38";
+window.APP_VER_EX = "r7.39";
 const EXK = [ ["常に", "常に意識", "読んでいるあいだ、ずっと意識すること"], ["もし", "もし〜なら", "何かに出会ったら、こうする"], ["型", "問題の型", "この型の問題が出たら、こう解く"], ["手順", "手順", "この順番で進める"] ];
 let EXV = { fview: "flow", fopen: [], flink: null, fsx: {}, sub: null, tab: "材料", area: null, kind: "常に", mat: null, run: null, mopen: {}, mstep: {}, adding: false };
 /* r5.17 お試し:EXV.trial = { sid, doc(写し), subj?, ent? } のあいだは、その分野の記録を写しに向ける。写しは保存しない */
@@ -7891,7 +7894,7 @@ document.addEventListener("input", e => { const t = e.target; if (!V.sheet) retu
    ・変わった分のファイルがたまったら、どれかの端末が全体のファイル(sync/notes/… など)にまとめ直し、古いものを片づける
    ・記録は1件ずつ見比べて、新しいほうを残す。消した印も伝える。復習の記録は足すだけ */
 "use strict";
-window.APP_VER_SYNC = "r7.38";
+window.APP_VER_SYNC = "r7.39";
 const SYNC = { busy: false, err: "", last: 0, timer: null, note: "", again: false, p: null };
 const STORES_SYNC = ["notetypes", "decks", "subjects", "stages", "notes", "cards", "revlog", "exsub", "memos", "wh", "cfg"];   // 先に入れ物(ノートタイプ・デッキ)、次にノート、それからカードと記録
 const conn = () => A2.S.meta.conn || null;
