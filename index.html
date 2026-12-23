@@ -18,7 +18,10 @@
 
 .rvstick.duo{box-shadow:inset 0 4px 0 var(--dc)}.rvstick.duo .rvdk{color:var(--dc);font-weight:800}
 .duon{display:inline-flex;align-items:center;gap:.25rem;font-size:.72rem;color:var(--sub);white-space:nowrap;padding:.1rem .45rem;border-radius:99px;border:1px solid var(--rule)}.duon b{color:var(--dc2);font-weight:800}
-.duobar{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:.5rem;flex-wrap:wrap;background:var(--ink);color:var(--paper);padding:.55rem .8rem;border-radius:10px;margin:.2rem 0 .7rem;font-size:.85rem}.duobar span{flex:1;min-width:10rem}.duobar b{background:var(--dc);color:#fff;border-radius:6px;padding:.1rem .5rem}.duobar .x{background:none;border:none;color:var(--paper);font-size:1.2rem;cursor:pointer}
+.duobar{position:sticky;top:0;z-index:20;background:var(--ink);color:var(--paper);padding:.55rem .7rem;border-radius:10px;margin:.2rem 0 .7rem;font-size:.85rem}
+.duol{display:flex;flex-wrap:wrap;gap:.35rem;margin-bottom:.45rem;min-height:1.6rem;align-items:center}.duol span{opacity:.75}.duol b,.duoc{background:var(--dc);color:#fff;border:none;border-radius:6px;padding:.15rem .5rem;font-size:.82rem;font-weight:700;cursor:pointer}.duoc i{font-style:normal;opacity:.7;margin-left:.3rem}
+.duor{display:flex;align-items:center;gap:.4rem}.duoseg{display:inline-flex;border:1px solid rgba(255,255,255,.3);border-radius:8px;overflow:hidden}.duoseg button,.duoa{background:none;border:none;color:var(--paper);padding:.3rem .6rem;font-size:.8rem;cursor:pointer}.duoseg button.on{background:var(--paper);color:var(--ink);font-weight:700}.duoa{border:1px solid rgba(255,255,255,.3);border-radius:8px}.duoa.on{background:var(--paper);color:var(--ink);font-weight:700}
+.duogo{margin-left:auto;background:var(--ok);color:#fff;border:none;border-radius:8px;padding:.35rem .8rem;font-weight:800;cursor:pointer}.duogo:disabled{opacity:.35}.duobar .x{background:none;border:none;color:var(--paper);font-size:1.2rem;cursor:pointer}
 :root{--paper:#F6F3EC;--sheet:#FBF9F4;--white:#FFFFFF;--ink:#26221E;--sub:#6E665C;--rule:#DCD5C7;--shu:#B5432F;--shu-soft:#F6E3DE;--wave:#2F4F8A;--wave-soft:#E3E8F1;--ok:#3D7A55;--ok-soft:#E1EEE5;--mid:#9A6A1E;--mid-soft:#F5EBD3;
   --sans:"Zen Kaku Gothic New","Hiragino Sans","Yu Gothic",sans-serif;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--paper:#16130F;--sheet:#1E1A15;--white:#221E18;--ink:#ECE6DB;--sub:#A79E91;--rule:#3A332A;--shu:#E0735F;--shu-soft:#3A221C;--wave:#8FA9DA;--wave-soft:#232B3A;--ok:#7DBB95;--ok-soft:#1F3127;--mid:#E2B456;--mid-soft:#3A2F17;color-scheme:dark}}
@@ -1856,7 +1859,7 @@ A2.fixFromRecord = async items => { const fix = []; items.forEach(({ c, r }) => 
     fix.push(x); }); if (fix.length) await A2.save("cards", fix); return fix.length; };
 /* 記録が正:カードの状態が復習の記録と食い違っていたら、記録どおりに直す(全部の端末で自動に) */
 A2.healFromRecords = async () => { const au = A2.audit(); if (!au.bad.length) return 0; return await A2.fixFromRecord(au.bad); };
-A2.VER = "r7.34";
+A2.VER = "r7.35";
 window.A2 = A2;
 
 </script>
@@ -1864,7 +1867,7 @@ window.A2 = A2;
 /* ── app.js ── */
 /* Anki2 r1 — 画面。データは core.js の A2.S にある */
 "use strict";
-const APP_VERSION = "r7.34"; window.APP_VER_APP = APP_VERSION;
+const APP_VERSION = "r7.35"; window.APP_VER_APP = APP_VERSION;
 const $ = id => document.getElementById(id), esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const CATS0 = [ { id: "study", name: "学習系" }, { id: "regime", name: "体制系" }, { id: "culture", name: "教養系" } ];
 // r6.66 分類は自由に足す・名前を変える・並べ替える・消せる(cfg "cats" に入れて同期する)
@@ -1922,7 +1925,7 @@ function dordRows(sub, cur, drag){ const vis = dordVis(sub, cur);
 function deckRows(sub){ if (V.dordOn === sub.id) return dordRows(sub, dordCur(sub)); const all = dordCur(sub), names = new Set(all);
   const list = dordVis(sub, all);
   return list.map(nm => { const full = sub.name + "::" + nm, lv = nm.split("::").length - 1, kid = [...names].some(x => x.startsWith(nm + "::")), k = A2.counts(full), leaf = [...A2.S.decks.values()].find(d => d.name === full);
-    return `<div class="deck${k.n + k.l + k.r === 0 ? " isdone" : ""}" style="--lv:${lv}">${kid ? `<button class="tg" data-dtog="${esc(full)}">${V.dopen[full] === false ? "▸" : "▾"}</button>` : '<span style="width:1.2rem"></span>'}<div class="nm"><b>${esc(nm.split("::").pop())}</b>${(() => { const tg = leaf && window.RSK ? RSK.tagsHtml(leaf) : "", wn = leaf ? whOf(leaf.id).length : 0, wh = wn ? `<button class="whb" data-whopen="${leaf.id}" aria-label="倉庫">倉庫<small>${wn}</small></button>` : ""; return tg || wh ? `<span class="nm-l">${tg}${wh}</span>` : ""; })()}${deckToday(full)}</div><div class="dk-r">${cntHtml(k)}<button class="btn sm" data-study="${esc(full)}">復習</button>${leaf ? `<button class="memob${memoOpenN(leaf.id) ? " has" : ""}" data-memo="${leaf.id}" aria-label="メモ">📝${memoOpenN(leaf.id) ? "<small>" + memoOpenN(leaf.id) + "</small>" : ""}</button>` : "<span></span>"}${leaf ? `<button class="gear" data-dopt="${leaf.id}" aria-label="オプション">⚙</button>` : "<span></span>"}</div></div>`; }).join(""); }
+    return `<div class="deck${k.n + k.l + k.r === 0 ? " isdone" : ""}" style="--lv:${lv}">${kid ? `<button class="tg" data-dtog="${esc(full)}">${V.dopen[full] === false ? "▸" : "▾"}</button>` : '<span style="width:1.2rem"></span>'}<div class="nm"><b>${esc(nm.split("::").pop())}</b>${(() => { const tg = leaf && window.RSK ? RSK.tagsHtml(leaf) : "", wn = leaf ? whOf(leaf.id).length : 0, wh = wn ? `<button class="whb" data-whopen="${leaf.id}" aria-label="倉庫">倉庫<small>${wn}</small></button>` : ""; return tg || wh ? `<span class="nm-l">${tg}${wh}</span>` : ""; })()}${deckToday(full)}</div><div class="dk-r">${cntHtml(k)}<button class="btn sm" data-study="${esc(full)}"${V.duoPick && (V.duoPick.all || V.duoPick.L.includes(full)) ? ' style="background:var(--ok)"' : ""}>${V.duoPick ? (V.duoPick.all || V.duoPick.L.includes(full) ? "✓" : "選ぶ") : "復習"}</button>${leaf ? `<button class="memob${memoOpenN(leaf.id) ? " has" : ""}" data-memo="${leaf.id}" aria-label="メモ">📝${memoOpenN(leaf.id) ? "<small>" + memoOpenN(leaf.id) + "</small>" : ""}</button>` : "<span></span>"}${leaf ? `<button class="gear" data-dopt="${leaf.id}" aria-label="オプション">⚙</button>` : "<span></span>"}</div></div>`; }).join(""); }
 /* 今日の学習:表示回数(答えた回数。もう一度で何度出してもその分)・終えたカード(次の期日が明日以降になったもの)・新規(今日はじめて)・時間(1回1分で打ち切り) */
 let todayCache = null;
 function todayIdx(){ const today = A2.today(), key = today + ":" + A2.S.revlog.size + ":" + (A2._rlTick || 0) + ":" + A2.S.cards.size; if (todayCache && todayCache.key === key) return todayCache;
@@ -1977,7 +1980,9 @@ function cardHome(){
   if (!A2.S.decks.size) return `<div class="empty-big"><b>まだカードがない</b>Ankiの書き出し(.apkg・.colpkg)を読み込むと、ここにデッキが並びます。</div><div class="imp"><b>Ankiから読み込む</b><label class="btn shu" style="cursor:pointer">ファイルを選ぶ<input type="file" id="imp-file" accept=".apkg,.colpkg,application/zip" hidden></label><div class="steplog" id="imp-log"></div></div>`;
   let due = 0, nw = 0, mins = 0; subs.forEach(s => { const k = A2.counts(s.name); due += k.l + k.r + (k.s || 0); nw += k.n; mins += estMin(s.name, k); });
   const au = A2.audit(); const auditBox = au.bad.length ? `<button class="auditbar bad" data-auditfix>${au.bad.length}枚が復習の記録とずれている(押すと、記録どおりに直す)</button>` : (au.checked ? `<div class="auditbar ok">✓ 全カードが復習の記録と一致(${au.checked.toLocaleString()}枚)</div>` : "");
-  const so = subOpenOf(subs), duoBar = V.duoPick ? `<div class="duobar"><span>⇄ 交互にするデッキを2つ「復習」で選ぶ</span>${V.duoPick.map((x, i) => `<b style="--dc:${DUO_C[i]}">${esc(x.split("::").pop())}</b>`).join("")}<button class="x" data-duopick aria-label="やめる">×</button></div>` : "";
+  const so = subOpenOf(subs), duoBar = V.duoPick ? (() => { const P = V.duoPick, m = duoMode(), nAll = P.all ? duoAllDecks().length : 0;
+    return `<div class="duobar"><div class="duol">${P.all ? `<b style="--dc:${DUO_C[0]}">全部のデッキ ${nAll}</b>` : P.L.length ? P.L.map((x, i) => `<button class="duoc" data-duorm="${esc(x)}" style="--dc:${DUO_C[i % DUO_C.length]}">${esc(x.split("::").pop())}<i>×</i></button>`).join("") : '<span>「選ぶ」でデッキを足す</span>'}</div>
+      <div class="duor"><span class="duoseg"><button data-duomode="seq"${m === "seq" ? ' class="on"' : ""}>順番</button><button data-duomode="rnd"${m === "rnd" ? ' class="on"' : ""}>ランダム</button></span><button class="duoa${P.all ? " on" : ""}" data-duoall>全部</button><button class="duogo" data-duogo${P.all || P.L.length >= 2 ? "" : " disabled"}>始める</button><button class="x" data-duopick aria-label="やめる">×</button></div></div>`; })() : "";
   if (so) return duoBar + auditBox + `<div class="subtop"><button class="back2" data-subback aria-label="もどる">‹</button><span class="smk sm" style="--c:${so.c}">${esc(subGlyph(so, subs))}</span><b>${esc(so.name)}</b></div>` + subFrame(so);
   return duoBar + auditBox + catTabs() + `<div class="today"><div class="tb"><div class="k">今日の復習</div><div class="v">${due}<small>枚</small></div></div><div class="tb"><div class="k">新しいカード</div><div class="v">${nw}<small>枚</small></div></div><div class="tb"><div class="k">見込み</div><div class="v">${Math.round(mins)}<small>分</small></div></div></div>
     <div class="row" style="justify-content:space-between;margin:.8rem 0 .3rem"><span class="note"><span style="color:var(--wave)">新規</span>・<span style="color:var(--shu)">学習中</span>・<span style="color:var(--ok)">復習</span></span><span class="row" style="gap:.7rem"><button class="linkx" data-duopick>⇄ 交互に復習</button><button class="linkx" data-newsub>+ 分野</button><button class="linkx" data-newdeck="">+ デッキ</button><button class="linkx" data-rkopen="rkcov">網羅マップ</button><button class="linkx" data-custom>カスタム学習</button></span></div>
@@ -1989,7 +1994,7 @@ const subOpenOf = subs => V.subOpen && subs.find(x => x.id === V.subOpen);
 function subTiles(subs){ if (!subs.length) return '<p class="note">この分類には、まだ分野がない。分野の⚙で分類を変えられる。</p>';
   return `<div class="stiles">${subs.map(s => { const k = A2.counts(s.name), t = k.n + k.l + k.r + (k.s || 0), has = A2.deckHasCards(s.name), g = subGlyph(s, subs);
     return `<button class="stile${t ? "" : has ? " done" : " empty"}" data-subopen="${s.id}" aria-label="${esc(s.name)}" title="${esc(s.name)}" style="--c:${s.c}"><span class="smk${Array.from(g).length > 1 ? " two" : ""}">${esc(g)}</span>${t ? `<span class="sbd">${t > 999 ? "999+" : t}</span>` : has ? '<span class="sck">✓</span>' : ""}</button>`; }).join("")}</div>`; }
-function subFrame(s){ const k = A2.counts(s.name); return `<div class="sframe${k.n + k.l + k.r === 0 ? " isdone" : ""}" style="--c:${s.c}"><div class="sfh"><div class="nm"><b>${esc(s.name)}</b>${deckToday(s.name)}</div>${cntHtml(k)}${V.dordOn === s.id ? '<button class="btn sm" data-dorddone>できた</button>' : `<button class="btn sm" data-study="${esc(s.name)}">まとめて復習</button><button class="gear" data-subedit="${s.id}" aria-label="分野">⚙</button>`}</div><div class="dtree${V.dordOn === s.id ? " dordon" : ""}" data-dtree="${s.id}">${deckRows(s)}</div>
+function subFrame(s){ const k = A2.counts(s.name); return `<div class="sframe${k.n + k.l + k.r === 0 ? " isdone" : ""}" style="--c:${s.c}"><div class="sfh"><div class="nm"><b>${esc(s.name)}</b>${deckToday(s.name)}</div>${cntHtml(k)}${V.dordOn === s.id ? '<button class="btn sm" data-dorddone>できた</button>' : `<button class="btn sm" data-study="${esc(s.name)}"${V.duoPick && V.duoPick.L.includes(s.name) ? ' style="background:var(--ok)"' : ""}>${V.duoPick ? (V.duoPick.L.includes(s.name) ? "✓ まとめて" : "まとめて選ぶ") : "まとめて復習"}</button><button class="gear" data-subedit="${s.id}" aria-label="分野">⚙</button>`}</div><div class="dtree${V.dordOn === s.id ? " dordon" : ""}" data-dtree="${s.id}">${deckRows(s)}</div>
       <div class="sff">${lkMake(s.name)}${window.RSK && RSK.covTables()[s.name] ? `<button class="linkx" data-rkcovsub="${esc(s.name)}">網羅マップ</button>` : ""}<button class="linkx" data-oldstudy="${esc(s.name)}">今日より前に足した分だけ</button>${V.dordOn !== s.id && dordCan(s) ? `<button class="linkx" data-dordon="${s.id}">並べ替え</button>` : ""}<button class="linkx" data-newdeck="${s.id}">+ デッキ</button>${V.duoPick ? "" : '<button class="linkx" data-duopick>⇄ 交互</button>'}</div></div>`; }
 
 /* ───── 復習:1回の復習のあいだ、同じページのまま表と裏を差し替える(Ankiと同じ) ───── */
@@ -2611,7 +2616,7 @@ function rvEnsure(){ const r = V.rv; if (!r || r.cur) return; rvPause(r, false);
 const rvCur = () => V.rv && V.rv.cur ? A2.S.cards.get(V.rv.cur) : null;
 function rvCounts(r){ const now = Date.now(), today = A2.today(); let n = 0, rv = 0, sg = 0; for (let i = r.mi; i < r.main.length; i++) { const c = A2.S.cards.get(r.main[i]); if (!c || c.susp || buriedNow(c) || r.answered.has(c.id) || ((isLearn(c) || c.st === "段階") && c.dueMs != null)) continue; if (c.st === "新規" && !A2.stageOf(c)) n++; else if (A2.stageOf(c)) sg++; else rv++; }   // 段階なしにした段階の途中のカードは、ふつうの復習として数える(下線と同じ見方)
   const L = rvLearning(r), lNow = L.filter(c => c.dueMs <= now + LEARN_AHEAD()), l = lNow.filter(c => !A2.stageOf(c)).length, lToday = L.filter(c => A2.dayOf(c.dueMs) === today).length; sg += lNow.filter(c => !!A2.stageOf(c)).length; return { n, l, r: rv, s: sg, rest: n + rv + sg + lToday }; }
-function mkStudy(prefix, filter, title, noPace){ const r = { title: title || prefix, prefix, filter, ids: new Set(filter ? [] : A2.deckIds(prefix)), mi: 0, cur: null, back: false, t0: Date.now(), cardT0: Date.now(), done: 0, again: 0, hist: [], answered: new Set() };
+function mkStudy(prefix, filter, title, noPace, ids){ const r = { title: title || prefix, prefix, filter, ids: ids || new Set(filter ? [] : A2.deckIds(prefix)), mi: 0, cur: null, back: false, t0: Date.now(), cardT0: Date.now(), done: 0, again: 0, hist: [], answered: new Set() };
   r.main = buildMain(r); try { A2.tts && A2.tts.prefetch(r.main.concat(rvLearning(r).map(c => c.id))); } catch (e) {} if (!noPace) { const P = rpLoad(); if (P && !P.done && P.prefix === prefix && P.title === r.title && (P.hasF ? PACEf === filter : !filter)) rpAttach(r, P); } const p = rvPick(r); return p.done ? null : r; }
 function startStudy(prefix, filter, title){ GMS.pace = null; GMS.log = null; GMS.fx = null; RWS.safe = null; RWS.anim = false; V.duo = null; V.duoPick = null;
   const r = mkStudy(prefix, filter, title); if (!r) { toast("今はここに出すカードがない"); render(); return; }
@@ -2619,16 +2624,34 @@ function startStudy(prefix, filter, title){ GMS.pace = null; GMS.log = null; GMS
   wakeOn(); go({ rv: r }); }
 /* r7.34 交互の復習(2画面復習):2つのデッキの復習を、それぞれそのまま進めながら1枚ずつ交互に出す。
    答えたら次はもう片方。片方が終わった・待ちのときは、残っているほうだけ続ける。戻すは、最後に答えたほうへ戻って戻す */
-const DUO_C = ["#6A4C9C", "#2E7D7A"];
-function duoColor(i){ const D = V.duo; if (!D) return ""; const sc = D.rs.map(r => { const s = [...A2.S.subjects.values()].find(x => x.name === String(r.prefix || "").split("::")[0]); return s && s.c; }); return sc[0] && sc[1] && sc[0] !== sc[1] ? sc[i] : DUO_C[i]; }
-function startDuo(a, b){ GMS.pace = null; GMS.log = null; GMS.fx = null; RWS.safe = null; RWS.anim = false; V.duoPick = null;
-  const rA = mkStudy(a, null, a, true), rB = mkStudy(b, null, b, true);
-  if (!rA && !rB) { toast("どちらにも、今は出すカードがない"); render(); return; }
-  if (!rA || !rB) { toast("「" + (rA ? b : a).split("::").pop() + "」には今は出すカードがないので、ふつうの復習にした"); startStudy(rA ? a : b); return; }
-  V.duo = { rs: [rA, rB], ord: [] }; goFull(); wakeOn(); go({ rv: rA }); }
-function duoNext(r){ const D = V.duo; if (!D || !D.rs.includes(r)) { rvEnsure(); return; } D.ord.push(D.rs.indexOf(r));
-  const o = D.rs[1 - D.rs.indexOf(r)]; V.rv = o; rvEnsure(); if (o.cur) { o.cardT0 = Date.now(); o.back = false; return; }
-  V.rv = r; rvEnsure(); if (!r.cur && o.wait && (!r.wait || o.wait < r.wait)) V.rv = o; }
+/* r7.35 交互の復習:2つより多く(全部のデッキも)。順番(1つずつ回る)か、ランダム(残りの多いデッキほど出やすい。同じデッキは続けて出さない) */
+const DUO_C = ["#6A4C9C", "#2E7D7A", "#A0662A", "#A23B72", "#4E7A2C", "#2F5DA8", "#B5432F", "#5B6575"];
+const duoMode = () => { try { return localStorage.getItem("a2duomode") === "rnd" ? "rnd" : "seq"; } catch (e) { return "seq"; } };
+function duoColor(i){ const D = V.duo; if (!D) return ""; return DUO_C[i % DUO_C.length]; }
+// 全部:この分類の分野の、カードを持つデッキすべて(そのデッキ自身のカードだけ。下のデッキは別に数える)
+function duoAllDecks(){ const subs = new Set([...A2.S.subjects.values()].filter(x => x.cat === V.cat).map(x => x.name)), has = new Set(); for (const c of A2.S.cards.values()) has.add(c.deck);
+  return [...A2.S.decks.values()].filter(d => subs.has(d.name.split("::")[0]) && has.has(d.id)).sort((a, b) => a.name.localeCompare(b.name, "ja")); }
+function startDuo(list, all){ GMS.pace = null; GMS.log = null; GMS.fx = null; RWS.safe = null; RWS.anim = false; V.duoPick = null;
+  let rs = [];
+  if (all) rs = duoAllDecks().map(d => mkStudy(d.name, null, d.name, true, new Set([d.id]))).filter(Boolean);
+  else { const names = [...new Set(list)]; rs = names.map(a => { const own = new Set(A2.deckIds(a)); names.forEach(b => { if (b !== a && b.startsWith(a + "::")) A2.deckIds(b).forEach(id => own.delete(id)); });   // 上のデッキと下のデッキを両方選んだら、上のほうからは下の分を除く
+    return mkStudy(a, null, a, true, own); }).filter(Boolean); }
+  if (!rs.length) { toast("選んだデッキには、今は出すカードがない"); render(); return; }
+  if (rs.length === 1) { toast("今カードがあるのは「" + rs[0].title.split("::").pop() + "」だけなので、ふつうの復習にした"); startStudy(rs[0].prefix); return; }
+  const mode = duoMode(); V.duo = { rs, ord: [], mode }; const first = mode === "rnd" ? duoRnd(rs, -1) : 0; goFull(); wakeOn(); go({ rv: rs[first >= 0 ? first : 0] }); }
+const duoRest = r => rvCounts(r).rest;
+function duoRnd(rs, not){ const w = rs.map((r, i) => i === not ? 0 : duoRest(r)), sum = w.reduce((a, b) => a + b, 0); if (!sum) return -1; let x = Math.random() * sum; for (let i = 0; i < w.length; i++) { x -= w[i]; if (x < 0) return i; } return w.length - 1; }
+// 次に出すデッキの番号(出せるか試して決める)。どこにもなければ、いま答えたデッキ・待ちの短いデッキ
+function duoNext(r){ const D = V.duo; if (!D || !D.rs.includes(r)) { rvEnsure(); return; } const me = D.rs.indexOf(r); D.ord.push(me); const n = D.rs.length;
+  const tryOn = i => { const o = D.rs[i]; V.rv = o; rvEnsure(); if (o.cur) { if (o !== r) { o.cardT0 = Date.now(); o.back = false; } return true; } return false; };
+  if (D.mode === "rnd") { const skip = new Set([me]); for (let k = 0; k < n; k++) { const w = D.rs.map((o, i) => skip.has(i) ? 0 : duoRest(o)); if (!w.some(Boolean)) break; let x = Math.random() * w.reduce((a, b) => a + b, 0), i = 0; for (; i < n; i++) { x -= w[i]; if (x < 0) break; } i = Math.min(i, n - 1); if (tryOn(i)) return; skip.add(i); } }
+  else for (let k = 1; k < n; k++) if (tryOn((me + k) % n)) return;
+  if (tryOn(me)) return;
+  const wt = D.rs.filter(o => o.wait).sort((a, b) => a.wait - b.wait)[0]; V.rv = wt || r; }
+// 帯に出す「次」:順番なら次のデッキ、ランダムなら残っているデッキの数
+function duoNextLabel(r){ const D = V.duo, me = D.rs.indexOf(r), n = D.rs.length;
+  if (D.mode === "rnd") { const left = D.rs.filter(o => duoRest(o) > 0).length; return { t: "ランダム", b: left, c: "var(--sub)" }; }
+  for (let k = 1; k < n; k++) { const o = D.rs[(me + k) % n]; const rest = duoRest(o); if (rest > 0) return { t: o.title.split("::").pop(), b: rest, c: duoColor((me + k) % n) }; } return null; }
 setInterval(() => { const r = V.rv; if (r && r.wait && Date.now() >= r.wait) { r.wait = null; render(); } else if (r && r.wait) { const el = $("rvwait"); if (el) el.textContent = rvWaitText(r.wait); } }, 2000);
 const rvWaitText = t => { const m = Math.max(0, Math.ceil((t - Date.now()) / 60000)), d = new Date(t); return "あと " + m + "分(" + d.getHours() + ":" + String(d.getMinutes()).padStart(2, "0") + ")"; };
 let wake = null; async function wakeOn(){ try { wake = await navigator.wakeLock.request("screen"); } catch (e) {} } function wakeOff(){ try { wake && wake.release(); } catch (e) {} wake = null; }
@@ -3291,11 +3314,11 @@ function rwSum(){ if (!rwOn()) return ""; const o = rwOpt(), w = rwCalc(); if (!
 function rwPrefs(){ const o = rwOpt(); return `<h2>ごほうび<small>復習の画面に出すもの。1つずつ入・切できる</small></h2>${RW_ITEMS.map(([k, t]) => `<label class="chk" style="border:0"><input type="checkbox" data-rwopt="${k}"${o[k] ? " checked" : ""}> ${t}</label>`).join("")}
     <div class="f"><label>入試の日(次の期日がこの日以降のカードを「入試まで」に数える。空にすると出さない)</label><input type="date" data-rwopt="exam" value="${esc(o.exam || "")}" style="width:100%;padding:.4rem .5rem;border:1px solid var(--rule);border-radius:3px"></div>`; }
 function rvTop(){ const r = V.rv, k = rvCounts(r), fin = rvFinished(r), total = fin + k.rest, pct = total ? fin / total * 100 : 0, rwo = rwOpt(), rww = rwOn() ? rwCalc() : null, rwk = !!(rww && rwo.streak), pop = RWS.pop; RWS.pop = false;
-  const di = V.duo ? V.duo.rs.indexOf(r) : -1, dot = di >= 0 ? V.duo.rs[1 - di] : null;
+  const di = V.duo ? V.duo.rs.indexOf(r) : -1, dnx = di >= 0 ? duoNextLabel(r) : null;
   return `<div class="rvstick${rww && RWS.glow ? " g-" + RWS.glow : ""}${di >= 0 ? " duo" : ""}"${di >= 0 ? ` style="--dc:${duoColor(di)}"` : ""}><div class="rvtop"><button class="back" data-rvend>‹ やめる</button><button class="rvdk" data-rvdeck title="このカードのデッキを移す">${esc(r.title.split("::").pop())}${(() => { const c = rvCur(), d = c && A2.S.decks.get(c.deck), t = d ? d.name.split("::").pop() : ""; return t && t !== r.title.split("::").pop() ? `<small>› ${esc(t)}</small>` : ""; })()}<i>▾</i></button><button class="rvmemo rvask" data-rvask title="このカードを AI に解説してもらう(頼む文をコピーして、いつものチャットへ)">解説</button><button class="rvmemo rvpzb${r.upz ? " on" : ""}" data-rvpz title="一時停止(P キー)">${r.upz ? "再開" : "止める"}</button>${window.innerWidth >= 900 ? `<button class="rvmemo${MEMO.on ? " on" : ""}" data-memotog title="学習メモ(思い出している途中を書きとめる)">メモ</button>` : ""}<span class="cnt">${(() => { const c = rvCur(), kind = !c ? "" : c.st === "新規" ? "n" : (isLearn(c) && c.dueMs != null) ? "l" : "r";   // 今のカードの種類に下線(本家と同じ)
       const sk = c && A2.stageOf(c) ? "s" : kind;
       return `<span class="n${sk === "n" ? " cur" : ""}">${k.n}</span> + <span class="l${sk === "l" ? " cur" : ""}">${k.l}</span> + <span class="r${sk === "r" ? " cur" : ""}">${k.r}</span>${k.s || sk === "s" ? ` + <span class="s${sk === "s" ? " cur" : ""}" title="段階を踏んでいるカード">${k.s}</span>` : ""}`; })()}</span></div>
-    <div class="seekrow${rwk ? " t" + rwTier(rww.stk) : ""}"><div class="seek"><i style="width:${pct}%"></i><b${rwk ? ` class="stk${pop ? " pop" : ""}"` : ""} style="left:${pct}%">${rwk && rww.stk ? rww.stk : ""}</b></div><span class="seekn"><b>${fin}</b> / ${total}</span>${dot ? `<span class="duon" style="--dc2:${duoColor(1 - di)}" title="交互:次は「${esc(dot.title.split("::").pop())}」">⇄ ${esc(dot.title.split("::").pop())}<b>${(() => { const k2 = rvCounts(dot); return k2.rest; })()}</b></span>` : ""}<button class="rwd" data-rvrwd${r.back || r.hist.length ? "" : " disabled"} aria-label="巻き戻し(長押し)" title="長押しで巻き戻し:${r.back ? "このカードの表へ" : "ひとつ前のカードの表へ"}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5a7 7 0 1 1-6.6 4.7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M4.2 4.6v5.2h5.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>${rww ? rwLine(rwo, rww) : ""}${gmOn() ? gmPanel() : ""}${r.pc ? `<button class="pcrow${r.pz && !r.pc.wall ? " pz" : ""}" id="rvtime" data-pcchg title="目標を変える">${rpInner(r)}</button>` : `<div class="rvbig" id="rvtime">${rvTimeHtml()}</div>`}</div>`; }
+    <div class="seekrow${rwk ? " t" + rwTier(rww.stk) : ""}"><div class="seek"><i style="width:${pct}%"></i><b${rwk ? ` class="stk${pop ? " pop" : ""}"` : ""} style="left:${pct}%">${rwk && rww.stk ? rww.stk : ""}</b></div><span class="seekn"><b>${fin}</b> / ${total}</span>${dnx ? `<span class="duon" style="--dc2:${dnx.c}" title="${V.duo.mode === "rnd" ? "ランダム:カードが残っているデッキの数" : "次は「" + esc(dnx.t) + "」"}">${V.duo.mode === "rnd" ? "🎲" : "⇄"} ${esc(dnx.t)}<b>${dnx.b}</b></span>` : ""}<button class="rwd" data-rvrwd${r.back || r.hist.length ? "" : " disabled"} aria-label="巻き戻し(長押し)" title="長押しで巻き戻し:${r.back ? "このカードの表へ" : "ひとつ前のカードの表へ"}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5a7 7 0 1 1-6.6 4.7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M4.2 4.6v5.2h5.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>${rww ? rwLine(rwo, rww) : ""}${gmOn() ? gmPanel() : ""}${r.pc ? `<button class="pcrow${r.pz && !r.pc.wall ? " pz" : ""}" id="rvtime" data-pcchg title="目標を変える">${rpInner(r)}</button>` : `<div class="rvbig" id="rvtime">${rvTimeHtml()}</div>`}</div>`; }
 /* r6.82 ワンボタンで解説を頼む:今見えているカードの中身(計算ドリルなら出ている問題も)と欄をまとめた頼む文をコピーし、
    決めてあればいつものチャットを開く(新しいチャットは開かない。決まりを知らないので) */
 const plainOf = h => String(h || "").replace(/<style[\s\S]*?<\/style>|<script[\s\S]*?<\/script>/gi, "").replace(/<br\s*\/?>|<hr[^>]*>|<\/(p|div|li|tr|h\d)>/gi, "\n").replace(/<[^>]*>/g, "").replace(/&nbsp;/g, " ").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&").replace(/[ \t]+/g, " ").replace(/\n\s*\n+/g, "\n").trim();
@@ -5379,8 +5402,12 @@ document.addEventListener("click", async e => { if (e.target.closest(".lka")) re
   if (b.hasAttribute("data-dorddone")) { V.dordOn = null; render(); return; }
   if (d.dmvn) { const sub = A2.S.subjects.get(V.dordOn); if (!sub) return; const cur = dordCur(sub), sibs = cur.filter(x => dordPar(x) === dordPar(d.dmvn)), i = sibs.indexOf(d.dmvn), j = i + (+d.dmv); if (i < 0 || j < 0 || j >= sibs.length) return;
     await dordSave(sub, dordPlace(cur, d.dmvn, j)); render(); const nb = document.querySelector(`[data-dmvn="${CSS.escape(d.dmvn)}"][data-dmv="${d.dmv}"]`); if (nb && !nb.disabled) nb.focus({ preventScroll: true }); return; }
-  if (d.study) { if (V.duoPick) { if (V.duoPick.includes(d.study)) { V.duoPick = V.duoPick.filter(x => x !== d.study); render(); return; } V.duoPick.push(d.study); if (V.duoPick.length >= 2) { const [a, b2] = V.duoPick; startDuo(a, b2); return; } render(); return; } startStudy(d.study); return; }
-  if (b.hasAttribute("data-duopick")) { V.duoPick = V.duoPick ? null : []; render(); return; }
+  if (d.study) { if (V.duoPick) { const P = V.duoPick; P.all = false; P.L = P.L.includes(d.study) ? P.L.filter(x => x !== d.study) : P.L.concat(d.study); render(); return; } startStudy(d.study); return; }
+  if (b.hasAttribute("data-duopick")) { V.duoPick = V.duoPick ? null : { L: [], all: false }; render(); return; }
+  if (d.duorm != null) { V.duoPick.L = V.duoPick.L.filter(x => x !== d.duorm); render(); return; }
+  if (d.duomode) { try { localStorage.setItem("a2duomode", d.duomode); } catch (e) {} render(); return; }
+  if (b.hasAttribute("data-duoall")) { const P = V.duoPick; P.all = !P.all; if (P.all) P.L = []; render(); return; }
+  if (b.hasAttribute("data-duogo")) { const P = V.duoPick; if (!P.all && P.L.length < 2) { toast("デッキを2つ以上選ぶ(または「全部」)"); return; } startDuo(P.L, P.all); return; }
   if (d.oldstudy) { V.sheet = { k: "oldst", subj: d.oldstudy }; render(); return; }
   if (d.oldkind) { V.oldKind = d.oldkind; render(); return; }
   if (d.oldgo) { const kind = V.oldKind || "rg", p = oldPick(d.oldgo, kind, !!V.oldOver); if (!p.ids.size) return; V.sheet = null; startStudy(d.oldgo, c => p.ids.has(c.id), d.oldgo.split("::").pop() + "(今日より前に足した分・" + ({ rg: "赤緑", bl: "青", all: "全部" })[kind] + ")"); return; }
@@ -5839,7 +5866,7 @@ if (document.readyState === "complete") boot1(); else { document.addEventListene
 /* ── exercise.js ── */
 /* Anki2 演習 — 材料(問題集・ばらの問題)・解法の地図・結果・画面いっぱいの演習。データは分野ごとに A2.S.exsub */
 "use strict";
-window.APP_VER_EX = "r7.34";
+window.APP_VER_EX = "r7.35";
 const EXK = [ ["常に", "常に意識", "読んでいるあいだ、ずっと意識すること"], ["もし", "もし〜なら", "何かに出会ったら、こうする"], ["型", "問題の型", "この型の問題が出たら、こう解く"], ["手順", "手順", "この順番で進める"] ];
 let EXV = { fview: "flow", fopen: [], flink: null, fsx: {}, sub: null, tab: "材料", area: null, kind: "常に", mat: null, run: null, mopen: {}, mstep: {}, adding: false };
 /* r5.17 お試し:EXV.trial = { sid, doc(写し), subj?, ent? } のあいだは、その分野の記録を写しに向ける。写しは保存しない */
@@ -7862,7 +7889,7 @@ document.addEventListener("input", e => { const t = e.target; if (!V.sheet) retu
    ・変わった分のファイルがたまったら、どれかの端末が全体のファイル(sync/notes/… など)にまとめ直し、古いものを片づける
    ・記録は1件ずつ見比べて、新しいほうを残す。消した印も伝える。復習の記録は足すだけ */
 "use strict";
-window.APP_VER_SYNC = "r7.34";
+window.APP_VER_SYNC = "r7.35";
 const SYNC = { busy: false, err: "", last: 0, timer: null, note: "", again: false, p: null };
 const STORES_SYNC = ["notetypes", "decks", "subjects", "stages", "notes", "cards", "revlog", "exsub", "memos", "wh", "cfg"];   // 先に入れ物(ノートタイプ・デッキ)、次にノート、それからカードと記録
 const conn = () => A2.S.meta.conn || null;
