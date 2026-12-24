@@ -659,6 +659,11 @@ details.syn summary{cursor:pointer;color:var(--wave)}
 .tl.fx.on{background:#FBEDE9;border-color:#D98C7E;color:#7A2E22}
 .fxchips{display:flex;flex-wrap:wrap;gap:.35rem;margin:.2rem 0 .5rem}.fxchips button{border:1px solid var(--rule);background:var(--white);border-radius:999px;padding:.25rem .65rem;font:inherit;font-size:.8rem;cursor:pointer}.fxchips button[aria-pressed=true]{background:#FBEDE9;border-color:#D98C7E;color:#7A2E22;font-weight:700}
 .fxrow{border:1px solid var(--rule);border-radius:10px;padding:.5rem .65rem;margin:.4rem 0;background:var(--white)}
+.acc{display:flex;flex-wrap:wrap;gap:.3rem;margin:-.2rem 0 .6rem}.acc span{font-size:.75rem;font-weight:700;background:var(--ink);color:var(--paper);border-radius:99px;padding:.12rem .6rem}
+.acin{width:100%;box-sizing:border-box;font:inherit;font-size:1.05rem;padding:.7rem .75rem;border:1.5px solid var(--ink);border-radius:8px;background:var(--white);color:var(--ink)}
+.acex{display:flex;flex-wrap:wrap;gap:.35rem;margin:.55rem 0 .8rem}.acex button{font:inherit;font-size:.8rem;padding:.28rem .7rem;border:1px solid var(--rule);border-radius:99px;background:var(--sheet);color:var(--sub);cursor:pointer}.acex button:hover{color:var(--ink);border-color:var(--ink)}
+.acnum{display:flex;flex-wrap:wrap;gap:.3rem;margin-bottom:.8rem}.acnum span{display:inline-flex;align-items:baseline;gap:.35rem;border:1px solid var(--rule);border-radius:6px;padding:.2rem .55rem;background:var(--white)}.acnum i{font-style:normal;font-size:.75rem;color:var(--sub)}.acnum b{font-variant-numeric:tabular-nums}
+.acgo{width:100%;border:0;background:var(--ink);color:var(--paper);border-radius:8px;padding:.8rem;font:inherit;font-weight:800;font-size:1rem;cursor:pointer}.acgo:disabled{opacity:.35}
 .fxwait{border:1.5px solid var(--wave);border-radius:10px;padding:.5rem .7rem;margin:.2rem 0 .8rem;background:var(--wave-soft)}.fxwait h4{margin:0 0 .35rem;font-size:.85rem;color:var(--wave)}.fxwait h4 small{margin-left:.4rem;color:var(--sub);font-weight:400}
 .fxwr{display:flex;align-items:center;gap:.5rem;padding:.35rem 0;border-top:1px solid var(--rule)}.fxwr:first-of-type{border-top:0}.fxwr .fq{flex:1;min-width:0;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fxrow.done{opacity:.6}.fxrow .fxq{font-weight:700;font-size:.92rem;line-height:1.45}.fxrow .fxm{margin:.2rem 0 .3rem;font-size:.85rem;line-height:1.55;white-space:pre-wrap;color:#7A2E22}.fxrow .fxf{display:flex;flex-wrap:wrap;gap:.3rem .7rem;align-items:center}.fxrow .fxf .note{flex:1;min-width:6rem}.fxrow.old{border-color:#D98C7E}
 .fxbins{display:flex;flex-wrap:wrap;gap:.3rem;margin:.2rem 0 .25rem}
@@ -1895,7 +1900,7 @@ A2.fixFromRecord = async items => { const fix = []; items.forEach(({ c, r }) => 
     fix.push(x); }); if (fix.length) await A2.save("cards", fix); return fix.length; };
 /* 記録が正:カードの状態が復習の記録と食い違っていたら、記録どおりに直す(全部の端末で自動に) */
 A2.healFromRecords = async () => { const au = A2.audit(); if (!au.bad.length) return 0; return await A2.fixFromRecord(au.bad); };
-A2.VER = "r7.42";
+A2.VER = "r7.43";
 window.A2 = A2;
 
 </script>
@@ -1903,7 +1908,7 @@ window.A2 = A2;
 /* ── app.js ── */
 /* Anki2 r1 — 画面。データは core.js の A2.S にある */
 "use strict";
-const APP_VERSION = "r7.42"; window.APP_VER_APP = APP_VERSION;
+const APP_VERSION = "r7.43"; window.APP_VER_APP = APP_VERSION;
 const $ = id => document.getElementById(id), esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const CATS0 = [ { id: "study", name: "学習系" }, { id: "regime", name: "体制系" }, { id: "culture", name: "教養系" } ];
 // r6.66 分類は自由に足す・名前を変える・並べ替える・消せる(cfg "cats" に入れて同期する)
@@ -4475,9 +4480,10 @@ function browser(){ if (V.bkind === "ex") return bkTabs() + exBrowser(); if (V.b
   const F0 = V.bf || {}, ntOf = id => (A2.S.notetypes.get(id) || {}).name || "", act = [];
   if (F0.deck) act.push(["deck", F0.deck.split("::").pop()]); if (F0.nt) act.push(["nt", ntOf(F0.nt)]); if (F0.tag) act.push(["tag", "#" + F0.tag]); if (F0.addFrom || F0.addTo) act.push(["add", bfAddLabel(F0)]);
   BCHIPS.forEach(([k, l]) => { if ((F0.chips || {})[k]) act.push(["chip:" + k, l]); }); const qk = QUICK.find(([q]) => q === V.bq); if (qk) act.push(["q", qk[1]]);
+  BRX = { xs, cond: act.map(([k, l]) => l), q: V.bq || "" };   // r7.43 AIで集計に渡す(今の絞り込みの結果)
   const actH = act.length ? `<div class="bfact">${act.map(([k, l]) => `<button data-bfx="${esc(k)}">${esc(l)}<i>×</i></button>`).join("")}${act.length > 1 ? '<button class="linkx" data-bfclear>全部外す</button>' : ""}</div>` : "";
   const panel = V.bfOpen ? `<div class="bfpanel">${bfBar()}<div class="bflbl">すぐ探す</div><div class="qchips">${quick}</div><details class="syn"><summary>くわしい書き方</summary><code>deck:英語*</code> <code>tag:単語帳</code> <code>is:due</code> <code>is:new</code> <code>is:suspended</code> <code>flag:1</code> <code>prop:ivl&gt;20</code> <code>rated:1</code> <code>-tag:xx</code>(除く)</details></div>` : "";
-  const menu = V.bmenu ? `<div class="bmenu">${xs.length > 1 ? `<button data-sim="open">似たものを探す${sel.length ? "(選んだ" + sel.length + "枚)" : ""}</button>` : ""}${simLeft() ? `<button data-sim="show">似たもの 続き(${simLeft()}組)</button>` : ""}${xs.length && sel.length !== xs.length ? `<button data-ball>全部選ぶ(${xs.length})</button>` : ""}</div>` : "";
+  const menu = V.bmenu ? `<div class="bmenu">${xs.length ? `<button data-aicount>AIで集計(${xs.length}枚)</button>` : ""}${xs.length > 1 ? `<button data-sim="open">似たものを探す${sel.length ? "(選んだ" + sel.length + "枚)" : ""}</button>` : ""}${simLeft() ? `<button data-sim="show">似たもの 続き(${simLeft()}組)</button>` : ""}${xs.length && sel.length !== xs.length ? `<button data-ball>全部選ぶ(${xs.length})</button>` : ""}</div>` : "";
   const nSel = sel.length, nN = new Set(sel.map(id => (A2.S.cards.get(id) || {}).nid)).size;
   const more = V.bactMore ? `<div class="bact2"><button data-bact="tag">タグを足す</button><button data-bact="susp">一時停止</button><button data-bact="flag">旗</button><button data-bact="split" title="1つのノートから何枚もできているカードを、1枚ずつ別のノートにする">兄弟を分ける</button><button data-bact="reset">新規に戻す</button><button data-bact="wh" title="ノートを倉庫に入れ直す">倉庫に戻す</button>${sel.some(id => (A2.S.cards.get(id) || {}).sgo) ? '<button data-bact="sgreset">段階を既定に</button>' : ""}</div>` : "";
   return `${bkTabs()}${backBar}${mxOn ? mixBanner() : ""}<div class="bsearch thsearch"><input id="bq" placeholder="探す" value="${esc(qk ? "" : V.bq)}"${TH ? " disabled" : ""}><button class="bfbtn" data-bfopen aria-pressed="${!!V.bfOpen}" aria-label="絞り込み">絞り込み${act.length ? `<i>${act.length}</i>` : ""}</button><button class="bfbtn" data-th="open" title="思っている内容を書くと、AI が探す言葉を考えて、当てはまりそうなカードを集める">✦ 思う</button></div>${TH ? thBar(TH, xs) : ""}${actH}${panel}
@@ -5093,7 +5099,37 @@ document.addEventListener("input", e => { if (e.target && e.target.id === "toy-p
 window.addEventListener("message", e => { const f = $("toy-frame"); if (!e.data || !f || e.source !== f.contentWindow) return;
   if (e.data.t === "a2toy-up") { const P = $("rv-toy"); if (P) P.focus({ preventScroll: true }); } });
 
+
+/* r7.43 AIで集計:ブラウザで絞り込んだカード(今日足した・今日学習した など)を全部 AI に渡して、言ったものを数えてもらう。
+   頼む文をコピーして、いつものチャットを開くだけ(返事はチャットで読む)。AI は長い一覧の数え落としをしやすいので、
+   当てはまるものを番号付きで全部書き出してから合計を出すように頼み、Anki2 が数えた正確な数(枚数・ノート数・デッキ別)も添える */
+let BRX = { xs: [], cond: [], q: "" };
+const AC_EX = ["英単語の数", "熟語の数", "デッキごとのノートの数", "新しく出てきた数学の公式の数"];
+function acData(){ const xs = BRX.xs || [], seen = new Set(), notes = []; xs.forEach(c => { if (seen.has(c.nid)) return; seen.add(c.nid); const n = A2.S.notes.get(c.nid); if (n) notes.push({ n, c }); });
+  const byDeck = new Map(), byNt = new Map(); notes.forEach(({ n, c }) => { const d = A2.S.decks.get(c.deck), t = A2.S.notetypes.get(n.nt), dk = d ? d.name : "?", tk = t ? t.name : "?"; byDeck.set(dk, (byDeck.get(dk) || 0) + 1); byNt.set(tk, (byNt.get(tk) || 0) + 1); });
+  return { xs, notes, byDeck: [...byDeck].sort((a, b) => b[1] - a[1]), byNt: [...byNt].sort((a, b) => b[1] - a[1]) }; }
+function acPrompt(q){ const D = acData(), clean = h => plainOf(String(h || "").replace(/\[sound:[^\]]*\]/g, "")).replace(/\s*\n\s*/g, " ").trim();
+  const rows = D.notes.map(({ n, c }, i) => { const t = A2.S.notetypes.get(n.nt), d = A2.S.decks.get(c.deck); const fs = (t ? t.fields : Object.keys(n.f || {})).map(k => [k, clean(n.f[k])]).filter(x => x[1]).map(([k, v]) => k + ": " + (v.length > 220 ? v.slice(0, 220) + "…" : v));
+    return (i + 1) + ". " + (d ? d.name : "") + " | " + (t ? t.name : "") + " | " + fs.join(" / "); });
+  return ["Anki2(自作の暗記アプリ)のカードを集計してほしい。", "", "# 集計してほしいこと", q, "",
+    "# 対象", "絞り込み: " + (BRX.cond.length ? BRX.cond.join("・") : "なし") + (BRX.q ? "・検索「" + BRX.q + "」" : "") + "(今日は " + new Date().toLocaleDateString("ja-JP") + ")", "カード " + D.xs.length + "枚(ノート " + D.notes.length + "件。下の一覧は1行に1ノート)",
+    "Anki2 が数えた正確な数:", "- デッキ別のノート数: " + D.byDeck.map(([k, v]) => k + " " + v).join("、"), "- ノートタイプ別のノート数: " + D.byNt.map(([k, v]) => k + " " + v).join("、"), "",
+    "# やり方(数え落としを防ぐため、必ずこの順で)",
+    "1. 当てはまるものを、番号付きの一覧で全部書き出す(1行に1つ。どのノート番号から数えたかも書く)",
+    "2. 1つのノートに当てはまるものが2つ以上あれば、それぞれ数える。同じものが2回出てきたら1つとして数え、そのことを書く",
+    "3. 当てはまるか迷ったものは、一覧とは別に「迷ったもの」に分けて書く(合計には入れない)",
+    "4. 最後の行に「合計: ○」とだけ書く。上の正確な数と食い違わないか確かめる", "",
+    "# データ(デッキ | ノートタイプ | 欄)", ...rows].join("\n"); }
+function acSheet(sh){ const D = acData();
+  return `<h3>AIで集計<small>${D.xs.length}枚・ノート${D.notes.length}</small></h3>
+    ${BRX.cond.length || BRX.q ? `<div class="acc">${BRX.cond.map(x => `<span>${esc(x)}</span>`).join("")}${BRX.q ? `<span>「${esc(BRX.q)}」</span>` : ""}</div>` : ""}
+    <input class="acin" id="ac-q" placeholder="何を数える？" value="${esc(sh.q || "")}">
+    <div class="acex">${AC_EX.map(x => `<button data-acex="${esc(x)}">${esc(x)}</button>`).join("")}</div>
+    <div class="acnum">${D.byDeck.slice(0, 8).map(([k, v]) => `<span><i>${esc(k.split("::").pop())}</i><b>${v}</b></span>`).join("")}</div>
+    <button class="acgo" data-acgo${D.notes.length ? "" : " disabled"}>コピーしてチャットへ</button>`; }
+
 function sheetHtml(){ const sh = V.sheet; if (!sh) return "";
+  if (sh.k === "aicount") return acSheet(sh);
   { const ts = toySheet(sh); if (ts != null) return ts; }
   if (sh.k === "pcset") return rpSetHtml(sh); if (sh.k === "pcchg") return rpChgHtml();
   if (sh.k === "cats") { const L = catsList(); return `<h3>分類</h3>${L.map((c, i) => { const n = catSubs(c.id); return `<div class="catrow"><input data-catn="${c.id}" value="${esc(c.name)}" aria-label="分類の名前"><button class="btn ghost" data-catmv="${c.id}|-1" ${i ? "" : "disabled"} aria-label="上へ">↑</button><button class="btn ghost" data-catmv="${c.id}|1" ${i < L.length - 1 ? "" : "disabled"} aria-label="下へ">↓</button><span class="n">分野${n}</span><button class="btn ghost" data-catdel="${c.id}" ${n || L.length < 2 ? "disabled" : ""} aria-label="消す" title="${n ? "中の分野をほかの分類に移すと消せる" : ""}">×</button></div>`; }).join("")}
@@ -5779,6 +5815,11 @@ document.addEventListener("click", async e => { if (e.target.closest(".lka")) re
   if (b.hasAttribute("data-bfclear")) { V.bf = { chips: {} }; V.bq = ""; render(); return; }
   if (b.hasAttribute("data-bfopen")) { V.bfOpen = !V.bfOpen; render(); return; }
   if (b.hasAttribute("data-bmenu")) { V.bmenu = !V.bmenu; render(); return; }
+  if (b.hasAttribute("data-aicount")) { V.bmenu = false; V.sheet = { k: "aicount", q: "" }; render(); setTimeout(() => { const i = $("ac-q"); if (i) i.focus(); }, 30); return; }
+  if (b.dataset.acex) { const i = $("ac-q"); if (i) { i.value = b.dataset.acex; i.focus(); } if (V.sheet) V.sheet.q = b.dataset.acex; return; }
+  if (b.hasAttribute("data-acgo")) { const i = $("ac-q"), q = (i ? i.value : "").trim(); if (!q) { toast("何を数えるか書く"); render(); if (i) i.focus(); return; } V.sheet.q = q;
+    let ok = true; try { await navigator.clipboard.writeText(acPrompt(q)); } catch (e) { ok = false; } const url = whAiChat(); if (url && ok) window.open(url, "_blank", "noopener");
+    toast(ok ? "コピーした。チャットに貼る" : "コピーできなかった"); V.sheet = null; render(); return; }
   if (b.hasAttribute("data-bactmore")) { V.bactMore = !V.bactMore; render(); return; }
   if (d.bfx) { const f = V.bf || (V.bf = { chips: {} }); if (d.bfx === "q") V.bq = ""; else if (d.bfx === "add") { f.addFrom = ""; f.addTo = ""; } else if (d.bfx.startsWith("chip:")) (f.chips || (f.chips = {}))[d.bfx.slice(5)] = false; else f[d.bfx] = ""; V.bsel = {}; render(); return; }
   if (b.hasAttribute("data-bmore")) { V.bmax = (V.bmax || 200) + 400; render(); return; }
@@ -6043,7 +6084,7 @@ if (document.readyState === "complete") boot1(); else { document.addEventListene
 /* ── exercise.js ── */
 /* Anki2 演習 — 材料(問題集・ばらの問題)・解法の地図・結果・画面いっぱいの演習。データは分野ごとに A2.S.exsub */
 "use strict";
-window.APP_VER_EX = "r7.42";
+window.APP_VER_EX = "r7.43";
 const EXK = [ ["常に", "常に意識", "読んでいるあいだ、ずっと意識すること"], ["もし", "もし〜なら", "何かに出会ったら、こうする"], ["型", "問題の型", "この型の問題が出たら、こう解く"], ["手順", "手順", "この順番で進める"] ];
 let EXV = { fview: "flow", fopen: [], flink: null, fsx: {}, sub: null, tab: "材料", area: null, kind: "常に", mat: null, run: null, mopen: {}, mstep: {}, adding: false };
 /* r5.17 お試し:EXV.trial = { sid, doc(写し), subj?, ent? } のあいだは、その分野の記録を写しに向ける。写しは保存しない */
@@ -8066,7 +8107,7 @@ document.addEventListener("input", e => { const t = e.target; if (!V.sheet) retu
    ・変わった分のファイルがたまったら、どれかの端末が全体のファイル(sync/notes/… など)にまとめ直し、古いものを片づける
    ・記録は1件ずつ見比べて、新しいほうを残す。消した印も伝える。復習の記録は足すだけ */
 "use strict";
-window.APP_VER_SYNC = "r7.42";
+window.APP_VER_SYNC = "r7.43";
 const SYNC = { busy: false, err: "", last: 0, timer: null, note: "", again: false, p: null };
 const STORES_SYNC = ["notetypes", "decks", "subjects", "stages", "notes", "cards", "revlog", "exsub", "memos", "wh", "cfg"];   // 先に入れ物(ノートタイプ・デッキ)、次にノート、それからカードと記録
 const conn = () => A2.S.meta.conn || null;
