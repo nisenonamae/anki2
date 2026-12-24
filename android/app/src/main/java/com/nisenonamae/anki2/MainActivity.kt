@@ -123,7 +123,22 @@ class MainActivity : Activity() {
     private fun isApp(u: Uri?): Boolean =
         u != null && u.scheme == "https" && u.host == "nisenonamae.github.io" && (u.path ?: "").startsWith("/anki2")
 
+    // カードづくり(claude.ai の artifact)は、Claude アプリの中の画面で開くとカメラが開けない。ブラウザ(Brave、なければ Chrome)で開く
+    private fun isArtifact(u: Uri): Boolean {
+        if (u.scheme != "https" || u.host != "claude.ai") return false
+        val p = u.path ?: ""
+        return p.startsWith("/artifact/") || p.startsWith("/public/artifacts/") || p.startsWith("/code/artifact/")
+    }
+
     fun openExternal(u: Uri) {
+        if (isArtifact(u)) {
+            for (pkg in listOf("com.brave.browser", "com.android.chrome")) {
+                try {
+                    startActivity(Intent(Intent.ACTION_VIEW, u).setPackage(pkg).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                    return
+                } catch (e: Exception) { }
+            }
+        }
         try {
             startActivity(Intent(Intent.ACTION_VIEW, u).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         } catch (e: ActivityNotFoundException) {
