@@ -1900,7 +1900,7 @@ A2.fixFromRecord = async items => { const fix = []; items.forEach(({ c, r }) => 
     fix.push(x); }); if (fix.length) await A2.save("cards", fix); return fix.length; };
 /* 記録が正:カードの状態が復習の記録と食い違っていたら、記録どおりに直す(全部の端末で自動に) */
 A2.healFromRecords = async () => { const au = A2.audit(); if (!au.bad.length) return 0; return await A2.fixFromRecord(au.bad); };
-A2.VER = "r7.45";
+A2.VER = "r7.46";
 window.A2 = A2;
 
 </script>
@@ -1908,7 +1908,7 @@ window.A2 = A2;
 /* ── app.js ── */
 /* Anki2 r1 — 画面。データは core.js の A2.S にある */
 "use strict";
-const APP_VERSION = "r7.45"; window.APP_VER_APP = APP_VERSION;
+const APP_VERSION = "r7.46"; window.APP_VER_APP = APP_VERSION;
 const $ = id => document.getElementById(id), esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const CATS0 = [ { id: "study", name: "学習系" }, { id: "regime", name: "体制系" }, { id: "culture", name: "教養系" } ];
 // r6.66 分類は自由に足す・名前を変える・並べ替える・消せる(cfg "cats" に入れて同期する)
@@ -5926,7 +5926,7 @@ document.addEventListener("click", async e => { if (e.target.closest(".lka")) re
     if (d.whb === "deck") { const nm = prompt("移すデッキの名前(::で区切る)", ""); if (!nm || !nm.trim()) return; const dk = await ensureDeck(nm.trim()); items.forEach(w => w.deck = dk.id); await A2.save("wh", items); V.whbsel = {}; toast(items.length + "件を「" + dk.name + "」の倉庫に移した"); render(); return; }
     if (d.whb === "del") { if (!confirm(items.length + "件を倉庫から消す?")) return; await A2.remove("wh", items.map(w => w.id), { why: "倉庫から消した" }); V.whbsel = {}; toast(items.length + "件を消した"); render(); return; } }
   if (b.hasAttribute("data-whdel")) { const items = whOf(V.sheet.deck).filter(w => (V.whsel || {})[w.id]); if (!items.length || !confirm(items.length + "件を倉庫から消す?")) return; await A2.remove("wh", items.map(w => w.id), { why: "倉庫から消した" }); V.whsel = {}; toast(items.length + "件を消した"); render(); return; }
-  if (b.hasAttribute("data-aiimport")) { if (window.RSK && parseImport(AI.out).some(im => im.willInstall)) { try { await RSK.install(); } catch (x) { toast("ノートタイプを入れられなかった:" + x.message); return; } } const ims = parseImport(AI.out), all = ($("ai-dup") || {}).checked; await aiSaveMedia(ims); let n = 0, mN = 0; for (const im of ims) { const deck = im.deckNew && im.mk ? await ensureDeck(im.deckName) : im.deck; for (const x of im.notes) { if (x.mg) { mN += await mergeNote(x.mg); continue; } if (x.dup && !all) continue; n += await addNoteNow(im.nt.id, (x.deckTo || deck).id, x.f, x.tags, x.sgo); } if (im.nt.name === "英単語の音" && A2.tts) { const it = []; im.notes.forEach(x => { const v = A2.tts.voice(x.f["声"]); ["英語", "例文"].forEach(k => { const t = A2.tts.text(x.f[k]); if (t) it.push({ t, v }); }); }); if (it.length) A2.tts.kick(it); } } AI.out = ""; se("done"); toast(n + "枚を取り込んだ" + (mN ? "・" + mN + "枚に足した" : "")); render(); return; }
+  if (b.hasAttribute("data-aiimport")) { if (window.RSK && parseImport(AI.out).some(im => im.willInstall)) { try { await RSK.install(); } catch (x) { toast("ノートタイプを入れられなかった:" + x.message); return; } } const ims = parseImport(AI.out), all = ($("ai-dup") || {}).checked; await aiSaveMedia(ims); let n = 0, mN = 0; for (const im of ims) { const deck = im.deckNew && im.mk ? await ensureDeck(im.deckName) : im.deck; for (const x of im.notes) { if (x.mg) { mN += await mergeNote(x.mg); continue; } if (x.dup && !all) continue; n += await addNoteNow(im.nt.id, (x.deckTo || deck).id, x.f, x.tags, x.sgo); } if (A2.tts) { const it = im.notes.flatMap(x => A2.tts.of(im.nt, x.f)); if (it.length) A2.tts.kick(it); } } AI.out = ""; se("done"); toast(n + "枚を取り込んだ" + (mN ? "・" + mN + "枚に足した" : "")); render(); return; }
   if (b.dataset.rkcpy != null) { try { await navigator.clipboard.writeText(b.dataset.rkcpy); toast("コピーした:" + b.dataset.rkcpy); } catch (x) { toast("コピーできなかった"); } return; }
   if (b.dataset.flowsym && V.sheet && V.sheet.k === "nt") { const t = A2.S.notetypes.get(V.sheet.id); if (t) await A2.save("notetypes", [Object.assign({}, t, { flowSym: b.dataset.flowsym })]); render(); return; }
   if (b.hasAttribute("data-lknew")) { V.sheet = { k: "link", id: "L" + Date.now() }; render(); return; }
@@ -6093,7 +6093,7 @@ if (document.readyState === "complete") boot1(); else { document.addEventListene
 /* ── exercise.js ── */
 /* Anki2 演習 — 材料(問題集・ばらの問題)・解法の地図・結果・画面いっぱいの演習。データは分野ごとに A2.S.exsub */
 "use strict";
-window.APP_VER_EX = "r7.45";
+window.APP_VER_EX = "r7.46";
 const EXK = [ ["常に", "常に意識", "読んでいるあいだ、ずっと意識すること"], ["もし", "もし〜なら", "何かに出会ったら、こうする"], ["型", "問題の型", "この型の問題が出たら、こう解く"], ["手順", "手順", "この順番で進める"] ];
 let EXV = { fview: "flow", fopen: [], flink: null, fsx: {}, sub: null, tab: "材料", area: null, kind: "常に", mat: null, run: null, mopen: {}, mstep: {}, adding: false };
 /* r5.17 お試し:EXV.trial = { sid, doc(写し), subj?, ent? } のあいだは、その分野の記録を写しに向ける。写しは保存しない */
@@ -8116,7 +8116,7 @@ document.addEventListener("input", e => { const t = e.target; if (!V.sheet) retu
    ・変わった分のファイルがたまったら、どれかの端末が全体のファイル(sync/notes/… など)にまとめ直し、古いものを片づける
    ・記録は1件ずつ見比べて、新しいほうを残す。消した印も伝える。復習の記録は足すだけ */
 "use strict";
-window.APP_VER_SYNC = "r7.45";
+window.APP_VER_SYNC = "r7.46";
 const SYNC = { busy: false, err: "", last: 0, timer: null, note: "", again: false, p: null };
 const STORES_SYNC = ["notetypes", "decks", "subjects", "stages", "notes", "cards", "revlog", "exsub", "memos", "wh", "cfg"];   // 先に入れ物(ノートタイプ・デッキ)、次にノート、それからカードと記録
 const conn = () => A2.S.meta.conn || null;
@@ -8129,6 +8129,9 @@ const base = c => (c.base || "roadmap/apps/anki2").replace(/\/+$/, "");
 A2.tts = { voice: v => { v = String(v || "").toLowerCase(); const uk = /uk|イギリス|英/.test(v), m = /男|male|\bm\b|usm|ukm/.test(v); return (uk ? "uk" : "us") + (m ? "m" : ""); },
   text: raw => { const d = document.createElement("textarea"); d.innerHTML = String(raw || ""); return d.value.replace(/<br\s*\/?>|<\/(?:p|div|li)>/gi, " ").replace(/<[^>]*>/g, "").replace(/\s+/g, " ").trim(); },
   name: (t, v) => { const b = new TextEncoder().encode(v + "|" + t); let h1 = 0x811c9dc5, h2 = 0x01000193 ^ 0x9e3779b9; for (const x of b) { h1 = Math.imul(h1 ^ x, 0x01000193) >>> 0; h2 = Math.imul(h2 ^ x, 0x01000193 + 0x200) >>> 0; } return "tts_" + v + "_" + h1.toString(16).padStart(8, "0") + h2.toString(16).padStart(8, "0") + ".mp3"; },
+  /* r7.46 リスニング:英文の記号(連結・脱落など)を外した「標準の読み方」の文。カードの「標準の音」と同じ計算 */
+  lsn: raw => A2.tts.text(String(raw || "").replace(/\{([^{}>]*?)(?:>|&gt;)([^{}]*?)\}/g, "$1").replace(/[\[\]\u27e6\u27e7]/g, "").replace(/[_~]/g, " ").replace(/\((?:noun|verb|adj|adv|n|v)\)/gi, "")),
+  of: (nt, f) => { const v = A2.tts.voice(f["声"]), L = nt.name === "英単語の音" ? [f["英語"], f["例文"]].map(A2.tts.text) : nt.name === "リスニング" ? String(f.Script || "").split("@@@").map(A2.tts.lsn) : []; return L.filter(Boolean).map(t => ({ t, v })); },
   sent: new Set(), at: 0,
   kick: async items => { const c = conn(); if (!c || !c.token) return false; items = (items || []).filter(x => x && x.t && !A2.tts.sent.has(x.v + "|" + x.t)); if (!items.length) return false;
     items.forEach(x => A2.tts.sent.add(x.v + "|" + x.t));
@@ -8136,7 +8139,7 @@ A2.tts = { voice: v => { v = String(v || "").toLowerCase(); const uk = /uk|イ�
     try { const body = JSON.stringify(items.slice(0, 300)), b64 = btoa(unescape(encodeURIComponent(body))), nm = "q_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7) + ".json";
       const r = await gh(c, "/contents/" + enc(base(c) + "/tts/queue/" + nm), { method: "PUT", body: JSON.stringify({ message: "Anki2 音声を頼む(" + items.length + ")", content: b64, branch: c.branch || "main" }) }); return r.ok; } catch (e) { return false; } },
   /* r7.28 復習を始めたら、これから出る「英単語の音」のカードの音声を先に取っておく(1回取れば端末に残るので、次からはすぐ鳴る) */
-  prefetch: async ids => { const want = []; for (const id of ids || []) { const cd = A2.S.cards.get(id), n = cd && A2.S.notes.get(cd.nid), nt = n && A2.S.notetypes.get(n.nt); if (!nt || nt.name !== "英単語の音") continue; const v = A2.tts.voice(n.f["声"]); ["英語", "例文"].forEach(k => { const t = A2.tts.text(n.f[k]); if (t) want.push({ t, v }); }); if (want.length >= 160) break; }
+  prefetch: async ids => { const want = []; for (const id of ids || []) { const cd = A2.S.cards.get(id), n = cd && A2.S.notes.get(cd.nid), nt = n && A2.S.notetypes.get(n.nt); if (!nt) continue; want.push(...A2.tts.of(nt, n.f)); if (want.length >= 160) break; }
     const miss = []; let i = 0; const run = async () => { while (i < want.length) { const x = want[i++]; try { if (!(await A2.mediaUrl(A2.tts.name(x.t, x.v)))) miss.push(x); } catch (e) {} } };
     await Promise.all([run(), run(), run()]); if (miss.length) A2.tts.kick(miss); } };
 const enc = p => p.split("/").map(encodeURIComponent).join("/");
