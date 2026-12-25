@@ -1900,7 +1900,7 @@ A2.fixFromRecord = async items => { const fix = []; items.forEach(({ c, r }) => 
     fix.push(x); }); if (fix.length) await A2.save("cards", fix); return fix.length; };
 /* 記録が正:カードの状態が復習の記録と食い違っていたら、記録どおりに直す(全部の端末で自動に) */
 A2.healFromRecords = async () => { const au = A2.audit(); if (!au.bad.length) return 0; return await A2.fixFromRecord(au.bad); };
-A2.VER = "r7.44";
+A2.VER = "r7.45";
 window.A2 = A2;
 
 </script>
@@ -1908,7 +1908,7 @@ window.A2 = A2;
 /* ── app.js ── */
 /* Anki2 r1 — 画面。データは core.js の A2.S にある */
 "use strict";
-const APP_VERSION = "r7.44"; window.APP_VER_APP = APP_VERSION;
+const APP_VERSION = "r7.45"; window.APP_VER_APP = APP_VERSION;
 const $ = id => document.getElementById(id), esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const CATS0 = [ { id: "study", name: "学習系" }, { id: "regime", name: "体制系" }, { id: "culture", name: "教養系" } ];
 // r6.66 分類は自由に足す・名前を変える・並べ替える・消せる(cfg "cats" に入れて同期する)
@@ -4578,7 +4578,15 @@ async function lkMerge(){ const x = A2.S.cfg.get("links"); let list, added, ch =
   if (ch) await A2.save("cfg", [{ id: "links", v: { list, added } }]); return ch; }
 const lkHtml = l => `<div class="lk"><a class="lka" href="${esc(l.url)}" target="_blank" rel="noopener"><b>${esc(l.name)}</b><span>${esc(l.memo || l.url)}</span><i>開く ↗</i></a><button class="mmore" data-lkedit="${l.id}" aria-label="直す">⋯</button></div>`;
 const lkMake = (sub, txt) => { const l = lkFor(sub); return l ? `<a class="linkx" href="${esc(l.url)}" target="_blank" rel="noopener">${txt || "カードを作る ↗"}</a>` : ""; };
-let AI = { out: "", deck: null };
+let AI = { out: "", deck: null, media: {} };
+/* r7.45 貼ったものに入っている音声(#media:名前,中身)は、先に抜き取ってとっておく(文字の欄を軽くする)。取り込むときに、その名前で端末のメディアに入れる */
+function aiTakeMedia(v){ return String(v || "").indexOf("#media:") < 0 ? v : String(v).replace(/^#media:([^,\r\n]+),([A-Za-z0-9+\/=]*)[ \t]*(?:\r?\n|$)/gm, (m, n, b) => { if (b) AI.media[n.trim()] = b; return ""; }); }
+async function aiSaveMedia(ims){ const used = ims.flatMap(im => im.notes.flatMap(x => Object.values(x.f || {}))).join("\n"); let n = 0;
+  for (const nm of Object.keys(AI.media)) { if (!used.includes(nm)) continue; const bin = atob(AI.media[nm]), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+    const ext = (/\.([a-z0-9]{1,5})$/i.exec(nm) || [])[1] || "mp3", type = Object.keys(MEDIA_EXT).find(k => MEDIA_EXT[k] === ext.toLowerCase()) || "audio/mpeg"; await mediaSave(new Blob([u], { type }), nm, true); n++; }
+  AI.media = {}; return n; }
+const aiMediaNote = ims => { const have = Object.keys(AI.media).length; if (!have) return ""; const need = [...new Set(ims.flatMap(im => im.notes.flatMap(x => String((x.f || {}).File || "").split("@@@").map(t => t.trim()).filter(Boolean))))], ng = need.filter(n => !AI.media[n] && !(AI.mhave || {})[n]);
+  return `<div class="note">🔊 音声 ${have}個も一緒に入れる${ng.length ? `・<b style="color:var(--shu)">音声が見つからない ${ng.length}枚</b>` : ""}</div>`; };
 A2.lines = v => String(v || "").split(/<br\s*\/?>|\n/i).map(x => x.trim()).filter(Boolean);
 async function mergeNote(mg){ const n = A2.S.notes.get(mg.id); if (!n) return 0; Object.keys(mg.add).forEach(k => { const cur = A2.lines(n.f[k]); n.f[k] = cur.concat(mg.add[k]).join("<br>"); }); n.mod = Date.now(); await A2.save("notes", [n]); return 1; }
 function parseImport(text){ const SEP = { pipe: "|", tab: "\t", comma: ",", semicolon: ";", space: " " }; const blocks = []; let cur = null;
@@ -4613,6 +4621,7 @@ function aiHtml(){ const ims = AI.out.trim() ? parseImport(AI.out) : [];
     ${(() => { const names = [...new Set([...String(AI.out || "").matchAll(/\[sound:([^\]]+)\]|src=["']([^"']+)["']/g)].map(m => (m[1] || m[2]).trim()).filter(n => n && !/^(https?:|data:)/.test(n)))]; if (!names.length) return "";
       const have = AI.mhave || {}; return `<div class="aimedia"><div class="note">貼ったものに出てくる音声・画像 ${names.length}個:${names.slice(0, 12).map(n => `<span class="${have[n] ? "ok" : "ng"}">${have[n] ? "✓" : "✗"} ${esc(n)}</span>`).join(" ")}${names.length > 12 ? " …" : ""}</div>
         <label class="btn ghost sm" style="cursor:pointer">音声・画像のファイルも入れる<input type="file" id="ai-media" multiple accept="audio/*,video/mp4,image/*" hidden></label><span class="note">✗ のファイルを選ぶ(名前はそのまま使う)</span></div>`; })()}
+    ${aiMediaNote(ims)}
     ${ims.map((im, bi) => `<div class="aiim">${ntWarnHtml(im.nt, (im.notes[0] || {}).f)}<div class="note">${ims.length > 1 ? (bi + 1) + "つ目:" : ""}ノートタイプ <b>${esc(im.willInstall ? im.ntName : ntLabel(im.nt))}</b>${im.willInstall ? "(まだ入っていないので、取り込むときに入れる)" : im.ntName && im.ntName !== im.nt.name ? `(「${esc(im.ntName)}」がないので、これにする)` : ""}・デッキ ${im.deckNew && im.mk ? `<b>${esc(im.deckName)}</b>(新しく作る)<button class="linkx" data-aimkdeck="0">やめる(今あるデッキに入れる)</button>` : `<b>${esc(im.deck.name)}</b>${im.deckNew ? `(書いてある「${esc(im.deckName)}」はないので、${im.why === "same" ? "名前の最後が同じこのデッキ" : "上で選んだデッキ"}に入れる)<button class="linkx" data-aimkdeck="1">「${esc(im.deckName)}」を新しく作って入れる</button>` : ""}`}・${im.notes.length}枚${im.notes.filter(n => n.dup).length ? `・<b style="color:var(--shu)">もうあるもの ${im.notes.filter(n => n.dup).length}</b>` : ""}・重複は「${A2.dupKeys(im.nt).map(esc).join("と")}」が同じもの</div>
       ${im.warn.length ? `<div class="mkneed" style="margin:.3rem 0">${im.warn.slice(0, 4).map(esc).join("<br>")}</div>` : ""}
       ${im.notes.some(n => n.deckTo) ? `<div class="note">デッキは書いていないので、使うノートタイプから決めた:${[...new Set(im.notes.filter(n => n.deckTo).map(n => n.deckTo.name))].map(esc).join("・")}${im.notes.some(n => !n.deckTo) ? `(決まらない ${im.notes.filter(n => !n.deckTo).length}枚は ${esc(im.deck.name)})` : ""}</div>` : ""}<div class="aiil">${im.notes.slice(0, 40).map(n => `<div class="aiir${n.dup ? " dup" : ""}"><b>${esc(String(n.f[im.nt.fields[0]] || "").replace(/<[^>]*>/g, "").slice(0, 40))}</b><span>${esc(String(n.f[im.nt.fields[1]] || "").replace(/<[^>]*>/g, "").slice(0, 40))}</span>${n.dup ? "<em>もうある</em>" : ""}</div>`).join("")}</div></div>`).join("")}
@@ -5857,7 +5866,7 @@ document.addEventListener("click", async e => { if (e.target.closest(".lka")) re
     await A2.setMeta("lastNt", ADD.nt); await A2.setMeta("lastDeck", ADD.deck); { const keep = {}; (t.sticky || []).forEach(f => { if (ADD.f[f] != null) keep[f] = ADD.f[f]; }); ADD.f = keep; } se("add");
     const mm = ADD.memo && A2.S.memos.get(ADD.memo); if (mm) { mm.done = true; mm.made = true; await A2.save("memos", [mm]); delete ADD.memo; } toast(n + "枚を追加した" + (mm ? "(メモは「カードにした」に)" : "")); render(); return; }
   if (d.aidest) { AI.dest = d.aidest; render(); return; }
-  if (b.hasAttribute("data-aiimport") && AI.dest === "wh") { if (window.RSK && parseImport(AI.out).some(im => im.willInstall)) { try { await RSK.install(); } catch (x) { toast("ノートタイプを入れられなかった:" + x.message); return; } } const ims = parseImport(AI.out), all = ($("ai-dup") || {}).checked; let n = 0, skip = 0, i = 0;
+  if (b.hasAttribute("data-aiimport") && AI.dest === "wh") { if (window.RSK && parseImport(AI.out).some(im => im.willInstall)) { try { await RSK.install(); } catch (x) { toast("ノートタイプを入れられなかった:" + x.message); return; } } const ims = parseImport(AI.out), all = ($("ai-dup") || {}).checked; await aiSaveMedia(ims); let n = 0, skip = 0, i = 0;
     for (const im of ims) { const deck = im.deckNew && im.mk ? await ensureDeck(im.deckName) : im.deck; for (const x of im.notes) { if ((x.dup || whDup(im.nt, x.f)) && !all) { skip++; continue; } await whPut(im.nt.id, deck.id, x.f, x.tags, x.sgo, i++); n++; } }
     AI.out = ""; se("done"); toast(n + "件を倉庫に入れた" + (skip ? "(デッキか倉庫にもうある" + skip + "件は入れなかった)" : "")); render(); return; }
   if (b.hasAttribute("data-cmpcopy")) { const t = cmpCode(); try { await navigator.clipboard.writeText(t); toast("コピーした。もう1台の「2台の見比べ」に貼る"); } catch (e) { V.sheet.code = t; render(); toast("コピーできなかったので、下の欄に出した"); } return; }
@@ -5917,7 +5926,7 @@ document.addEventListener("click", async e => { if (e.target.closest(".lka")) re
     if (d.whb === "deck") { const nm = prompt("移すデッキの名前(::で区切る)", ""); if (!nm || !nm.trim()) return; const dk = await ensureDeck(nm.trim()); items.forEach(w => w.deck = dk.id); await A2.save("wh", items); V.whbsel = {}; toast(items.length + "件を「" + dk.name + "」の倉庫に移した"); render(); return; }
     if (d.whb === "del") { if (!confirm(items.length + "件を倉庫から消す?")) return; await A2.remove("wh", items.map(w => w.id), { why: "倉庫から消した" }); V.whbsel = {}; toast(items.length + "件を消した"); render(); return; } }
   if (b.hasAttribute("data-whdel")) { const items = whOf(V.sheet.deck).filter(w => (V.whsel || {})[w.id]); if (!items.length || !confirm(items.length + "件を倉庫から消す?")) return; await A2.remove("wh", items.map(w => w.id), { why: "倉庫から消した" }); V.whsel = {}; toast(items.length + "件を消した"); render(); return; }
-  if (b.hasAttribute("data-aiimport")) { if (window.RSK && parseImport(AI.out).some(im => im.willInstall)) { try { await RSK.install(); } catch (x) { toast("ノートタイプを入れられなかった:" + x.message); return; } } const ims = parseImport(AI.out), all = ($("ai-dup") || {}).checked; let n = 0, mN = 0; for (const im of ims) { const deck = im.deckNew && im.mk ? await ensureDeck(im.deckName) : im.deck; for (const x of im.notes) { if (x.mg) { mN += await mergeNote(x.mg); continue; } if (x.dup && !all) continue; n += await addNoteNow(im.nt.id, (x.deckTo || deck).id, x.f, x.tags, x.sgo); } if (im.nt.name === "英単語の音" && A2.tts) { const it = []; im.notes.forEach(x => { const v = A2.tts.voice(x.f["声"]); ["英語", "例文"].forEach(k => { const t = A2.tts.text(x.f[k]); if (t) it.push({ t, v }); }); }); if (it.length) A2.tts.kick(it); } } AI.out = ""; se("done"); toast(n + "枚を取り込んだ" + (mN ? "・" + mN + "枚に足した" : "")); render(); return; }
+  if (b.hasAttribute("data-aiimport")) { if (window.RSK && parseImport(AI.out).some(im => im.willInstall)) { try { await RSK.install(); } catch (x) { toast("ノートタイプを入れられなかった:" + x.message); return; } } const ims = parseImport(AI.out), all = ($("ai-dup") || {}).checked; await aiSaveMedia(ims); let n = 0, mN = 0; for (const im of ims) { const deck = im.deckNew && im.mk ? await ensureDeck(im.deckName) : im.deck; for (const x of im.notes) { if (x.mg) { mN += await mergeNote(x.mg); continue; } if (x.dup && !all) continue; n += await addNoteNow(im.nt.id, (x.deckTo || deck).id, x.f, x.tags, x.sgo); } if (im.nt.name === "英単語の音" && A2.tts) { const it = []; im.notes.forEach(x => { const v = A2.tts.voice(x.f["声"]); ["英語", "例文"].forEach(k => { const t = A2.tts.text(x.f[k]); if (t) it.push({ t, v }); }); }); if (it.length) A2.tts.kick(it); } } AI.out = ""; se("done"); toast(n + "枚を取り込んだ" + (mN ? "・" + mN + "枚に足した" : "")); render(); return; }
   if (b.dataset.rkcpy != null) { try { await navigator.clipboard.writeText(b.dataset.rkcpy); toast("コピーした:" + b.dataset.rkcpy); } catch (x) { toast("コピーできなかった"); } return; }
   if (b.dataset.flowsym && V.sheet && V.sheet.k === "nt") { const t = A2.S.notetypes.get(V.sheet.id); if (t) await A2.save("notetypes", [Object.assign({}, t, { flowSym: b.dataset.flowsym })]); render(); return; }
   if (b.hasAttribute("data-lknew")) { V.sheet = { k: "link", id: "L" + Date.now() }; render(); return; }
@@ -6008,7 +6017,7 @@ document.addEventListener("input", e => { const t = e.target;
   if (t.dataset && t.dataset.efld && V.sheet && V.sheet.k === "card") { V.sheet.draft[t.dataset.efld] = t.value; clearTimeout(window.__ep); window.__ep = setTimeout(() => showInFrame($("pv-frame"), stagePvCard(A2.S.cards.get(V.sheet.id), V.sheet.pv), !!V.sheet.back, V.sheet.draft), 200); }
   if (t.id === "ntn-text" && V.sheet && V.sheet.k === "ntnew") { V.sheet.text = t.value; clearTimeout(window.__ntn); window.__ntn = setTimeout(() => { const ta = $("ntn-text"), pos = ta ? ta.selectionStart : 0; render(); const tb = $("ntn-text"); if (tb) { tb.focus(); try { tb.setSelectionRange(pos, pos); } catch (e) {} } }, 500); return; }
   if (t.id === "stp-text" && V.sheet && V.sheet.k === "stpaste") { V.sheet.text = t.value; clearTimeout(window.__stp); window.__stp = setTimeout(() => { const ta = $("stp-text"), pos = ta ? ta.selectionStart : 0; render(); const tb = $("stp-text"); if (tb) { tb.focus(); try { tb.setSelectionRange(pos, pos); } catch (e) {} } }, 500); return; }
-  if (t.id === "ai-out") { AI.out = t.value; clearTimeout(window.__ai); window.__ai = setTimeout(async () => { await aiMediaCheck(); const y = scrollY, p0 = t.selectionStart; render(); const el = $("ai-out"); if (el) { el.focus(); el.setSelectionRange(p0, p0); } scrollTo(0, y); }, 350); } });
+  if (t.id === "ai-out") { if (t.value.includes("#media:")) t.value = aiTakeMedia(t.value); AI.out = t.value; clearTimeout(window.__ai); window.__ai = setTimeout(async () => { await aiMediaCheck(); const y = scrollY, p0 = t.selectionStart; render(); const el = $("ai-out"); if (el) { el.focus(); el.setSelectionRange(p0, p0); } scrollTo(0, y); }, 350); } });
 document.addEventListener("change", async e => { const t = e.target;
   if (t.id === "ai-media" && t.files.length) { let n = 0; for (const file of t.files) { await mediaSave(file, file.name, true); n++; } toast(n + "個のファイルを入れた"); await aiMediaCheck(); render(); return; }
   if (V.sheet && V.sheet.k === "aifix" && (t.id === "aifix-tmpl" || t.id === "aifix-size")) { if (t.id === "aifix-tmpl") V.sheet.tmpl = t.checked; else V.sheet.size = +t.value; render(); return; }
@@ -6084,7 +6093,7 @@ if (document.readyState === "complete") boot1(); else { document.addEventListene
 /* ── exercise.js ── */
 /* Anki2 演習 — 材料(問題集・ばらの問題)・解法の地図・結果・画面いっぱいの演習。データは分野ごとに A2.S.exsub */
 "use strict";
-window.APP_VER_EX = "r7.44";
+window.APP_VER_EX = "r7.45";
 const EXK = [ ["常に", "常に意識", "読んでいるあいだ、ずっと意識すること"], ["もし", "もし〜なら", "何かに出会ったら、こうする"], ["型", "問題の型", "この型の問題が出たら、こう解く"], ["手順", "手順", "この順番で進める"] ];
 let EXV = { fview: "flow", fopen: [], flink: null, fsx: {}, sub: null, tab: "材料", area: null, kind: "常に", mat: null, run: null, mopen: {}, mstep: {}, adding: false };
 /* r5.17 お試し:EXV.trial = { sid, doc(写し), subj?, ent? } のあいだは、その分野の記録を写しに向ける。写しは保存しない */
@@ -8107,7 +8116,7 @@ document.addEventListener("input", e => { const t = e.target; if (!V.sheet) retu
    ・変わった分のファイルがたまったら、どれかの端末が全体のファイル(sync/notes/… など)にまとめ直し、古いものを片づける
    ・記録は1件ずつ見比べて、新しいほうを残す。消した印も伝える。復習の記録は足すだけ */
 "use strict";
-window.APP_VER_SYNC = "r7.44";
+window.APP_VER_SYNC = "r7.45";
 const SYNC = { busy: false, err: "", last: 0, timer: null, note: "", again: false, p: null };
 const STORES_SYNC = ["notetypes", "decks", "subjects", "stages", "notes", "cards", "revlog", "exsub", "memos", "wh", "cfg"];   // 先に入れ物(ノートタイプ・デッキ)、次にノート、それからカードと記録
 const conn = () => A2.S.meta.conn || null;
