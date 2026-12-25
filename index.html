@@ -1900,7 +1900,7 @@ A2.fixFromRecord = async items => { const fix = []; items.forEach(({ c, r }) => 
     fix.push(x); }); if (fix.length) await A2.save("cards", fix); return fix.length; };
 /* 記録が正:カードの状態が復習の記録と食い違っていたら、記録どおりに直す(全部の端末で自動に) */
 A2.healFromRecords = async () => { const au = A2.audit(); if (!au.bad.length) return 0; return await A2.fixFromRecord(au.bad); };
-A2.VER = "r7.46";
+A2.VER = "r7.47";
 window.A2 = A2;
 
 </script>
@@ -1908,7 +1908,7 @@ window.A2 = A2;
 /* ── app.js ── */
 /* Anki2 r1 — 画面。データは core.js の A2.S にある */
 "use strict";
-const APP_VERSION = "r7.46"; window.APP_VER_APP = APP_VERSION;
+const APP_VERSION = "r7.47"; window.APP_VER_APP = APP_VERSION;
 const $ = id => document.getElementById(id), esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const CATS0 = [ { id: "study", name: "学習系" }, { id: "regime", name: "体制系" }, { id: "culture", name: "教養系" } ];
 // r6.66 分類は自由に足す・名前を変える・並べ替える・消せる(cfg "cats" に入れて同期する)
@@ -3604,7 +3604,8 @@ async function aiMediaCheck(){ const names = [...new Set([...String(AI.out || ""
 /* ほかの端末で入れ直されたが、この端末で前に消していたため入れていないもの */
 const SKIPN = { notes: "ノート", cards: "カード", decks: "デッキ", notetypes: "ノートタイプ", subjects: "分野", stages: "段階の型", exsub: "演習" };
 function skippedCount(){ const k = A2.S.meta.skipT || {}, out = {}; let n = 0; Object.entries(k).forEach(([st, m]) => { const c = Object.keys(m || {}).filter(id => !A2.S[st] || !A2.S[st].has(id)).length; if (c) { out[st] = c; n += c; } }); return { n, out }; }
-function skippedHtml(){ const { n, out } = skippedCount(); if (!n) return "";
+function skippedHtml(){ return "";   // r7.47 やめた:消した端末自身の古い記録まで「ほかの端末で入れ直された」と出て、押すと消したものが戻っていた
+  const { n, out } = skippedCount(); if (!n) return "";
   return `<div class="skipbox"><b>ほかの端末で入れ直されたが、この端末では前に消していたので、入れていないもの</b>:${Object.entries(out).map(([st, c]) => (SKIPN[st] || st) + " " + c).join("・")}
     <div class="note">ほかの端末でもう一度読み込んだ(入れ直した)ものが、この端末で前に消したものと同じだったため、この端末では消したままにしている。どちらに合わせるか決める。</div>
     <div class="row" style="gap:.4rem;margin-top:.3rem"><button class="btn sm" data-skipin>入れる(ほかの端末に合わせる)</button><button class="btn ghost sm" data-skipout>入れない(消したままにする)</button></div></div>`; }
@@ -3612,6 +3613,10 @@ A2.reviveSkipped = async () => { const k = A2.S.meta.skipT || {}, tombs = A2.S.m
   for (const st of ["notetypes", "decks", "subjects", "stages", "notes", "cards", "exsub"]) { const recs = Object.values(k[st] || {}).filter(r => r && !(A2.S[st] && A2.S[st].has(r.id))); if (!recs.length) continue;
     recs.forEach(r => { if (tombs[st]) delete tombs[st][r.id]; }); await A2.save(st, recs); n += recs.length; }   // 新しい時刻で入れる:ほかのどの端末の古い消した印にも勝つ
   await A2.setMeta("tombs", tombs); await A2.setMeta("skipT", {}); return n; };
+/* r7.47 12/25 23:58 に Chromebook の「入れる(ほかの端末に合わせる)」で戻ってしまった、前に消したノート41・カード43を一度だけ消し直す(ごみ箱に入る) */
+A2.FIX1225 = {"notes":["n1797499766974922","n1798085790041168","n1798085790053188","n1798085790056570","n1798085790058125","n1798085790063148","n1798085790071737","n1798085790073903","n1798085790076312","n179808579007860","n1798085790081963","n179808579008647","n1798085790089925","n1798085790092623","n179808579009560","n1798085790097779","n1798085790103310","n1798085790108705","n1798085790111215","n1798085790113295","n1798085790115960","n1798085790122331","n1798085790124465","n1798085790127358","n1798085790130602","n1798085790134760","n1798085790142888","n1798085790146379","n1798085790152729","n1798085790157561","n1798085790161164","n1798085790164304","n1798085790169824","n1798085790174589","n1798096181237690","n1798096182806753","n1798096182849302","n1798096182905408","n1798096182916494","n1798096942306271","n1798096942331626"],"cards":["c1797499766705_1306","c1797499766837_2703","c1797499766974_2464","c1798085790041_3443","c1798085790053_3791","c1798085790056_3882","c1798085790058_346","c1798085790063_3859","c1798085790071_3510","c1798085790073_3592","c1798085790076_3827","c1798085790078_361","c1798085790081_3788","c1798085790086_3360","c1798085790089_3270","c1798085790092_3287","c1798085790095_3109","c1798085790097_3427","c1798085790103_3281","c1798085790108_3516","c1798085790111_3394","c1798085790113_3597","c1798085790115_3958","c1798085790122_3199","c1798085790124_3752","c1798085790127_3806","c1798085790130_3676","c1798085790134_3622","c1798085790142_3918","c1798085790146_3383","c1798085790152_0466","c1798085790157_0231","c1798085790161_0442","c1798085790164_0984","c1798085790169_0431","c1798085790174_0993","c1798096181237_3142","c1798096182806_0958","c1798096182849_0223","c1798096182905_0816","c1798096182916_0568","c1798096942306_0728","c1798096942331_0029"]};
+A2.fixRev1225 = async () => { let n = 0; await A2.setMeta("skipT", {}); for (const st of ["cards", "notes"]) { const ids = A2.FIX1225[st].filter(id => A2.S[st].has(id)); if (!ids.length) continue; await A2.remove(st, ids, { why: "12/25に誤って戻ったもの(消し直した)" }); n += ids.length; }
+  return n; };
 /* 今あるデータの数と目印:同期が済んだ2つの端末で、この目印が同じなら、今あるデータは同じ */
 function dataPrint(){ const st = [["cards", "カード"], ["notes", "ノート"], ["decks", "デッキ"], ["subjects", "分野"], ["notetypes", "ノートタイプ"]];
   let h = 5381; const cnt = st.map(([k, l]) => { const ids = [...A2.S[k].values()].map(x => x.id + ":" + (x.mod || 0)).sort(); ids.forEach(t => { for (let i = 0; i < t.length; i++) h = ((h << 5) + h + t.charCodeAt(i)) | 0; }); return l + " " + A2.S[k].size; });
@@ -6093,7 +6098,7 @@ if (document.readyState === "complete") boot1(); else { document.addEventListene
 /* ── exercise.js ── */
 /* Anki2 演習 — 材料(問題集・ばらの問題)・解法の地図・結果・画面いっぱいの演習。データは分野ごとに A2.S.exsub */
 "use strict";
-window.APP_VER_EX = "r7.46";
+window.APP_VER_EX = "r7.47";
 const EXK = [ ["常に", "常に意識", "読んでいるあいだ、ずっと意識すること"], ["もし", "もし〜なら", "何かに出会ったら、こうする"], ["型", "問題の型", "この型の問題が出たら、こう解く"], ["手順", "手順", "この順番で進める"] ];
 let EXV = { fview: "flow", fopen: [], flink: null, fsx: {}, sub: null, tab: "材料", area: null, kind: "常に", mat: null, run: null, mopen: {}, mstep: {}, adding: false };
 /* r5.17 お試し:EXV.trial = { sid, doc(写し), subj?, ent? } のあいだは、その分野の記録を写しに向ける。写しは保存しない */
@@ -8116,7 +8121,7 @@ document.addEventListener("input", e => { const t = e.target; if (!V.sheet) retu
    ・変わった分のファイルがたまったら、どれかの端末が全体のファイル(sync/notes/… など)にまとめ直し、古いものを片づける
    ・記録は1件ずつ見比べて、新しいほうを残す。消した印も伝える。復習の記録は足すだけ */
 "use strict";
-window.APP_VER_SYNC = "r7.46";
+window.APP_VER_SYNC = "r7.47";
 const SYNC = { busy: false, err: "", last: 0, timer: null, note: "", again: false, p: null };
 const STORES_SYNC = ["notetypes", "decks", "subjects", "stages", "notes", "cards", "revlog", "exsub", "memos", "wh", "cfg"];   // 先に入れ物(ノートタイプ・デッキ)、次にノート、それからカードと記録
 const conn = () => A2.S.meta.conn || null;
@@ -8202,7 +8207,7 @@ const rkSee = (st, id, mod) => { const m = RK()[st] = RK()[st] || {}; if (!(m[id
 const isEmptyF = v => A2.emptyField(v);
 async function applyRecs(recsBy, delBy){ let n = 0; const tombs = A2.S.meta.tombs || {}, M = A2.S.meta; M.held = M.held || [];
   for (const st of STORES_SYNC) { const put = [], gone = [];
-    ((recsBy || {})[st] || []).forEach(r => { rkSee(st, r.id, r.mod); const l = A2.S[st].get(r.id), t = (tombs[st] || {})[r.id]; if (t && t.seen != null && (r.mod || 0) <= t.seen) { if (!l && st !== "revlog") { M.skipT = M.skipT || {}; (M.skipT[st] = M.skipT[st] || {})[r.id] = r; } return; }   // 前の版の消した印(seen なし)は、受け取りを邪魔しない
+    ((recsBy || {})[st] || []).forEach(r => { rkSee(st, r.id, r.mod); const l = A2.S[st].get(r.id), t = (tombs[st] || {})[r.id]; if (t && t.seen != null && (r.mod || 0) <= t.seen) return;   // r7.47 消した人が見ていた版は、どこから届いても入れない(「入れ直された」とは扱わない)   // 前の版の消した印(seen なし)は、受け取りを邪魔しない
       if (!l || (r.mod || 0) > (l.mod || 0)) {
         if (l) { SYNC.prevs.push({ st, rec: l }); SYNC.sum.up++; } else SYNC.sum.add++; put.push(r); if (t) delete tombs[st][r.id]; if (M.skipT && M.skipT[st]) delete M.skipT[st][r.id]; } });
     Object.entries(((delBy || {})[st]) || {}).forEach(([id, dv]) => { if (typeof dv !== "object" || dv == null) return;   // 前の版の印(見ていた版が分からない)は当てはめない
@@ -8291,6 +8296,7 @@ async function syncOnce(){ const c = conn(); SYNC.busy = true; SYNC.err = ""; if
     try { const back = await A2.repairStudied(); if (back) { toast("片づけで消してしまった、最近学習したカード " + back + "枚を戻した"); SYNC.again = true; if (!V.rv && !V.sheet) render(); } } catch (e) { console.error(e); if (typeof logErr === "function") logErr("同期のあとの片づけ:" + (e.message || e)); }
     /* 一度だけ:全部の中身がそろってから、戻ってしまったものを消す(あなたの指示) */
     if (M.rkReady && !M.cleanupRevived1 && !SYNC.err) { M.cleanupRevived1 = { at: Date.now(), n: 0 }; await A2.setMeta("cleanupRevived1", M.cleanupRevived1); try { const r = await A2.cleanupRevived(); M.cleanupRevived1 = { at: Date.now(), n: r.n }; await A2.setMeta("cleanupRevived1", M.cleanupRevived1); if (r.n) { toast("戻ってしまったもの " + r.n + "件を消した(その他 › ごみ箱 から戻せる)"); SYNC.again = true; if (!V.rv && !V.sheet) render(); } } catch (e) { console.error(e); if (typeof logErr === "function") logErr("同期のあとの片づけ:" + (e.message || e)); } }
+    if (M.rkReady && !M.fixRev1225 && !SYNC.err) { try { const r = await A2.fixRev1225(); M.fixRev1225 = { at: Date.now(), n: r }; await A2.setMeta("fixRev1225", M.fixRev1225); if (r) { toast("12/25に戻ってしまった消したカード " + r + "件を消し直した(ごみ箱から戻せる)"); SYNC.again = true; if (!V.rv && !V.sheet) render(); } } catch (e) { console.error(e); } }
     if (SYNC.manual) { SYNC.manual = false; const s = M.lastSum; toast("同期した:受け取った 追加" + s.add + "・更新" + s.up + "/送った " + s.sent + ""); }
     if (changed) { const probs = await A2.check(false); if (probs.length) console.warn("点検で気になったところ(自動では直さない):", probs); }
     if (SYNC.gone) { const g = SYNC.gone; SYNC.gone = 0; toast("ほかの端末で消した " + g + "件を、この端末でも消した(ごみ箱から戻せる)"); if (!V.rv && !V.sheet) render(); }
