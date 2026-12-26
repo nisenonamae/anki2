@@ -21,6 +21,7 @@ html,body{margin:0;height:100%;background:var(--paper);color:var(--ink);font-fam
 .x:hover{background:var(--rule)}
 .x:focus-visible{outline:2px solid var(--wave)}
 .tw{position:absolute;right:38px;top:10px;height:22px;padding:0 6px;border:0;background:none;color:var(--sub);font-size:14px;cursor:pointer;border-radius:4px}.tw:hover{background:var(--rule)}
+.tl.off{opacity:.55;border-style:dashed}
 .tl{position:absolute;left:50%;top:7px;transform:translateX(-50%);z-index:2;font:600 14px/26px system-ui;font-variant-numeric:tabular-nums;padding:0 12px;border-radius:999px;border:1px solid var(--ink);background:var(--cap);color:var(--ink);cursor:pointer}
 .ov{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;padding:16px}.ovc{background:var(--paper);color:var(--ink);border-radius:10px;padding:16px 18px;width:min(100%,360px);display:grid;gap:10px}.ovc h3{margin:0;font-size:17px}.ovc p{margin:0;font-size:13px;color:var(--sub)}
 .mins{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.mins button{padding:12px 0;border:1px solid var(--rule);border-radius:8px;background:var(--cap);font:600 20px/1 system-ui;color:var(--ink);cursor:pointer}.mins button small{font-size:11px;font-weight:400}.mins button.on{border-color:var(--ink)}
@@ -33,7 +34,7 @@ iframe{border:0;width:100%;height:100%;display:block;background:var(--paper)}
 iframe+iframe{border-left:1px solid var(--rule)}
 </style></head><body>
 <div class="top">
-  <span class="ver">duo d2</span>
+  <span class="ver">duo d3</span>
   <div class="hd" id="hL"><span class="t"><i>W</i><i>A</i><i>S</i><i>D</i></span></div>
   <div class="hd" id="hR"><span class="t"><i>↑</i><i>←</i><i>↓</i><i>→</i></span><span class="z"><b>Z</b> 戻す</span></div>
   <button class="tw" id="tw" title="速さを計る">⏱</button><span class="tl" id="tl" hidden></span>
@@ -60,8 +61,12 @@ document.getElementById("x").onclick = () => { if (TR && !confirm("計ってい�
 /* 速さを計る:2画面のまま決めた時間だけ。記録は左の枠(同期する枠)に残す */
 let TR = null, trT = null; const tl = document.getElementById("tl");
 function ov(html){ const o = document.createElement("div"); o.className = "ov"; o.innerHTML = `<div class="ovc">${html}</div>`; document.body.appendChild(o); o.addEventListener("click", e => { if (e.target === o) o.remove(); }); return o; }
-window.A2duoTrial = min => { const t0 = Date.now(); TR = { t0, t1: t0 + min * 60e3, min }; try { localStorage.setItem("a2wtmin", String(min)); } catch (e) {} tl.hidden = false; clearInterval(trT); trT = setInterval(trTick, 250); trTick(); };
-function trTick(){ if (!TR) return; const left = TR.t1 - Date.now(); if (left <= 0) { trEnd(); return; } tl.textContent = "⏱ " + Math.floor(left / 60000) + ":" + String(Math.floor(left / 1000) % 60).padStart(2, "0"); }
+window.A2duoTrial = min => { const t0 = Date.now(); TR = { t0, min, act: 0, last: t0 }; try { localStorage.setItem("a2wtmin", String(min)); } catch (e) {} tl.hidden = false; clearInterval(trT); trT = setInterval(trTick, 250); trTick(); };
+/* 時間が進むのは、どちらかの枠で復習しているときだけ(カードが出ていて止めていない) */
+const paneOn = s => { try { const w = F[s].contentWindow; return !!(w && w.A2wtActive && w.A2wtActive()); } catch (e) { return false; } };
+function trTick(){ if (!TR) return; const now = Date.now(), on = document.visibilityState === "visible" && !document.querySelector(".ov") && (paneOn("L") || paneOn("R")); if (on) TR.act += Math.min(now - TR.last, 2000); TR.last = now;
+  const left = TR.min * 60e3 - TR.act; if (left <= 0) { TR.t1 = now; trEnd(); return; } tl.classList.toggle("off", !on); tl.title = on ? "押すとやめる" : "復習していないので止まっている(押すとやめる)";
+  tl.textContent = (on ? "⏱ " : "⏸ ") + Math.floor(left / 60000) + ":" + String(Math.floor(left / 1000) % 60).padStart(2, "0"); }
 function trStop(){ TR = null; clearInterval(trT); tl.hidden = true; }
 async function trEnd(){ const o = TR; trStop(); const w = F.L.contentWindow; if (!o || !w || !w.A2wtSave) return; const v = await w.A2wtSave("duo2", o.t0, o.t1, o.min); try { w.A2se("done"); } catch (e) {}
   const x = ov(`<h3>計り終わった</h3>${w.A2wtResultHtml(v)}<button class="okb">閉じる</button>`); x.querySelector(".okb").onclick = () => x.remove(); }

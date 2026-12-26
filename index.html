@@ -194,6 +194,7 @@ mjx-container:not([display]) svg{vertical-align:-.25ex}.cardbox .cloze{color:var
 .deck.dord .dmv{flex:none;width:2rem;height:2rem;border:1px solid var(--rule);background:var(--white);border-radius:4px;font-size:.95rem;color:var(--sub)}.deck.dord .dmv:disabled{opacity:.3}.dtree .deck .tg{border:0;background:none;width:1.2rem;padding:0;color:var(--sub);font-size:.8rem}
 .gear{border:1px solid var(--rule);background:var(--white);border-radius:4px;width:2rem;height:1.9rem;padding:0;font-size:.9rem}
 /* 統計 */
+#wtpill.off{opacity:.55;border-style:dashed}
 #wtpill{position:fixed;top:.5rem;left:50%;transform:translateX(-50%);z-index:9000;font:600 .95rem/1 inherit;font-variant-numeric:tabular-nums;padding:.35rem .8rem;border-radius:999px;border:1px solid var(--ink);background:var(--white);color:var(--ink);cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.12)}
 #wtres{position:fixed;inset:0;z-index:9500;background:rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;padding:1rem}.wtcard{background:var(--paper);border-radius:10px;padding:1rem 1.1rem;width:min(100%,360px);display:grid;gap:.6rem}.wtcard h3{margin:0}
 .wtbig{display:grid;gap:.1rem}.wtbig small{color:var(--sub);font-size:.8rem}.wtbig b{font-size:2.2rem;line-height:1.1}.wtbig b small{font-size:.9rem;margin-left:.2rem}.wtbig span{font-size:.85rem}
@@ -1912,7 +1913,7 @@ A2.fixFromRecord = async items => { const fix = []; items.forEach(({ c, r }) => 
     fix.push(x); }); if (fix.length) await A2.save("cards", fix); return fix.length; };
 /* 記録が正:カードの状態が復習の記録と食い違っていたら、記録どおりに直す(全部の端末で自動に) */
 A2.healFromRecords = async () => { const au = A2.audit(); if (!au.bad.length) return 0; return await A2.fixFromRecord(au.bad); };
-A2.VER = "r7.55";
+A2.VER = "r7.56";
 window.A2 = A2;
 
 </script>
@@ -1920,7 +1921,7 @@ window.A2 = A2;
 /* ── app.js ── */
 /* Anki2 r1 — 画面。データは core.js の A2.S にある */
 "use strict";
-const APP_VERSION = "r7.55"; window.APP_VER_APP = APP_VERSION;
+const APP_VERSION = "r7.56"; window.APP_VER_APP = APP_VERSION;
 const $ = id => document.getElementById(id), esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const CATS0 = [ { id: "study", name: "学習系" }, { id: "regime", name: "体制系" }, { id: "culture", name: "教養系" } ];
 // r6.66 分類は自由に足す・名前を変える・並べ替える・消せる(cfg "cats" に入れて同期する)
@@ -4699,9 +4700,14 @@ function wtSheet(){ const last = +(localStorage.getItem("a2wtmin") || 10), w = r
   return `<h3>速さを計る</h3><p class="note" style="margin-top:0">今のやり方(<b>${WAY_LAB[w]}</b>)で、決めた時間だけ復習する。終わると減った枚数が出る。計っている間は止めない。</p><div class="wtmins">${[5, 10, 15, 20].map(m => `<button class="${m === last ? "on" : ""}" data-wtgo="${m}">${m}<small>分</small></button>`).join("")}</div>`; }
 function wtStart(min){ try { localStorage.setItem("a2wtmin", String(min)); } catch (e) {} const w = rvWay();
   if (w === "duo2") { try { if (parent !== window && parent.A2duoTrial) { parent.A2duoTrial(min); return; } } catch (e) {} }
-  const t0 = Date.now(); WT.on = { w, t0, t1: t0 + min * 60e3, min }; clearInterval(WT.tm); WT.tm = setInterval(wtTick, 250); wtTick(); }
+  const t0 = Date.now(); WT.on = { w, t0, min, act: 0, last: t0 }; clearInterval(WT.tm); WT.tm = setInterval(wtTick, 250); wtTick(); }
+/* r7.56 時間が進むのは、復習しているときだけ(カードが出ていて、止めていない・ほかの画面を開いていない・見えている) */
+function wtActive(){ const r = V.rv; return document.visibilityState === "visible" && !!r && !!rvCur() && !V.sheet && !r.wait && !(r.pzw && Object.keys(r.pzw).length); }
+window.A2wtActive = () => { try { return wtActive(); } catch (e) { return false; } };
 function wtTick(){ const o = WT.on; if (!o) return; let el = $("wtpill"); if (!el) { el = document.createElement("button"); el.id = "wtpill"; el.type = "button"; el.title = "押すとやめる"; document.body.appendChild(el); el.onclick = () => { if (confirm("計るのをやめる?(記録しない)")) wtStop(); }; }
-  const left = o.t1 - Date.now(); if (left <= 0) { wtEnd(); return; } el.textContent = "⏱ " + Math.floor(left / 60000) + ":" + String(Math.floor(left / 1000) % 60).padStart(2, "0"); }
+  const now = Date.now(), on = wtActive(); if (on) o.act += Math.min(now - o.last, 2000); o.last = now;
+  const left = o.min * 60e3 - o.act; if (left <= 0) { o.t1 = now; wtEnd(); return; } el.classList.toggle("off", !on); el.title = on ? "押すとやめる" : "復習していないので止まっている(押すとやめる)";
+  el.textContent = (on ? "⏱ " : "⏸ ") + Math.floor(left / 60000) + ":" + String(Math.floor(left / 1000) % 60).padStart(2, "0"); }
 function wtStop(){ WT.on = null; clearInterval(WT.tm); const el = $("wtpill"); if (el) el.remove(); }
 async function wtEnd(){ const o = WT.on; wtStop(); if (!o) return; const v = await wtSave(o.w, o.t0, o.t1, o.min); se("done"); wtShow(v); }
 function wtShow(v){ const old = $("wtres"); if (old) old.remove(); const w = document.createElement("div"); w.id = "wtres"; w.innerHTML = `<div class="wtcard"><h3>計り終わった</h3>${A2wtResultHtml(v)}<button class="btn" data-wtclose>閉じる</button></div>`; document.body.appendChild(w); }
@@ -6173,7 +6179,7 @@ if (document.readyState === "complete") boot1(); else { document.addEventListene
 /* ── exercise.js ── */
 /* Anki2 演習 — 材料(問題集・ばらの問題)・解法の地図・結果・画面いっぱいの演習。データは分野ごとに A2.S.exsub */
 "use strict";
-window.APP_VER_EX = "r7.55";
+window.APP_VER_EX = "r7.56";
 const EXK = [ ["常に", "常に意識", "読んでいるあいだ、ずっと意識すること"], ["もし", "もし〜なら", "何かに出会ったら、こうする"], ["型", "問題の型", "この型の問題が出たら、こう解く"], ["手順", "手順", "この順番で進める"] ];
 let EXV = { fview: "flow", fopen: [], flink: null, fsx: {}, sub: null, tab: "材料", area: null, kind: "常に", mat: null, run: null, mopen: {}, mstep: {}, adding: false };
 /* r5.17 お試し:EXV.trial = { sid, doc(写し), subj?, ent? } のあいだは、その分野の記録を写しに向ける。写しは保存しない */
@@ -8352,7 +8358,7 @@ document.addEventListener("input", e => { const t = e.target; if (!V.sheet) retu
    ・変わった分のファイルがたまったら、どれかの端末が全体のファイル(sync/notes/… など)にまとめ直し、古いものを片づける
    ・記録は1件ずつ見比べて、新しいほうを残す。消した印も伝える。復習の記録は足すだけ */
 "use strict";
-window.APP_VER_SYNC = "r7.55";
+window.APP_VER_SYNC = "r7.56";
 const SYNC = { busy: false, err: "", last: 0, timer: null, note: "", again: false, p: null };
 const STORES_SYNC = ["notetypes", "decks", "subjects", "stages", "notes", "cards", "revlog", "exsub", "memos", "wh", "cfg"];   // 先に入れ物(ノートタイプ・デッキ)、次にノート、それからカードと記録
 const conn = () => A2.S.meta.conn || null;
