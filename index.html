@@ -1915,7 +1915,7 @@ A2.fixFromRecord = async items => { const fix = []; items.forEach(({ c, r }) => 
     fix.push(x); }); if (fix.length) await A2.save("cards", fix); return fix.length; };
 /* 記録が正:カードの状態が復習の記録と食い違っていたら、記録どおりに直す(全部の端末で自動に) */
 A2.healFromRecords = async () => { const au = A2.audit(); if (!au.bad.length) return 0; return await A2.fixFromRecord(au.bad); };
-A2.VER = "r7.58";
+A2.VER = "r7.59";
 window.A2 = A2;
 
 </script>
@@ -1923,7 +1923,7 @@ window.A2 = A2;
 /* ── app.js ── */
 /* Anki2 r1 — 画面。データは core.js の A2.S にある */
 "use strict";
-const APP_VERSION = "r7.58"; window.APP_VER_APP = APP_VERSION;
+const APP_VERSION = "r7.59"; window.APP_VER_APP = APP_VERSION;
 const $ = id => document.getElementById(id), esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const CATS0 = [ { id: "study", name: "学習系" }, { id: "regime", name: "体制系" }, { id: "culture", name: "教養系" } ];
 // r6.66 分類は自由に足す・名前を変える・並べ替える・消せる(cfg "cats" に入れて同期する)
@@ -2633,9 +2633,9 @@ async function showInFrame(frame, card, back, fOver){ if (!frame || !card) retur
   const h = A2.history(card.id), info = { flowSym: nt.flowSym || "hide", id: card.id, back: !!back, state: card.st, reps: card.reps || 0, lapses: card.lapses || 0, ivl: card.ivl || 0, stability: card.s || null, difficulty: card.d || null, history: h.map(r => ({ t: r.t, grade: r.g, sec: Math.round((r.ms || 0) / 1000), x: r.x || null, src: A2.revSrc(r) })), stage: A2.stageInfo(card) };
   const isRv = frame.id === "rv-frame", media = await fieldMedia(fOver || note.f);
   if (frame.id === "pv-frame" && V.sheet && V.sheet.k === "card") { const Pb = pvState(); if (!back) V.sheet.pvb = {}; else Object.assign(Pb, { ans: 0, hint: "", gmore: false }); pvCtlRender(); }
-  const go2 = () => { try { frame.contentWindow.A2CARD = info; frame.contentWindow.A2MEDIA = media; frame.contentWindow.A2PREVIEW = !isRv; } catch (e) {} frame.contentWindow.a2show(html, css, "card card" + (card.ord + 1)); if (isRv) { zmAfterShow(frame); if (!back) fldAuto(frame, card); if (V.rv && V.rv.upz) setTimeout(() => { try { frame.contentWindow.postMessage({ a2paused: true }, "*"); } catch (e) {} }, 0); } };
+  const go2 = () => { try { frame.contentWindow.A2CARD = info; frame.contentWindow.A2MEDIA = media; frame.contentWindow.A2PREVIEW = !isRv; } catch (e) {} frame.contentWindow.a2show(html, css, "card card" + (card.ord + 1)); if (isRv && EC.on) ecOnShown(frame, card, back); if (isRv) { zmAfterShow(frame); if (!back) fldAuto(frame, card); if (V.rv && V.rv.upz) setTimeout(() => { try { frame.contentWindow.postMessage({ a2paused: true }, "*"); } catch (e) {} }, 0); } };
   if (frame.contentWindow && frame.contentWindow.a2show) go2(); else frame.addEventListener("load", go2, { once: true });
-  if (!isRv || A2.S.meta.autoplay === false || A2.optOf(card).noAuto) return;   // 自動で鳴らすのは復習のときだけ
+  if (!isRv || EC.on || A2.S.meta.autoplay === false || A2.optOf(card).noAuto) return;   // 自動で鳴らすのは復習のときだけ(目を閉じて復習では、読み上げのあとに鳴らす)
   const m = back ? /\[sound:([^\]]+)\]/.exec(A2.cardHtml(card, true, fOver).slice(A2.cardHtml(card, false, fOver).length)) : /\[sound:([^\]]+)\]/.exec(A2.cardHtml(card, false, fOver)); if (!m) return;
   const u = await A2.mediaUrl(m[1]); if (!u) return; const shown = V.rv && rvCur() === card;
   setTimeout(() => { try { if (frame.contentWindow.__a2selfPlay) return; } catch (e) {} if (V.rv && shown && rvCur() !== card) return; try { rvAudio && rvAudio.pause(); } catch (e) {} rvAudio = new Audio(u); rvAudio.play().catch(() => {}); }, 450); }
@@ -2766,7 +2766,14 @@ async function etaFinish(){ const r = V.rv; if (!r) return; const H = V.duo && V
 /* ───── r7.58 目を閉じて復習:カードを読み上げ、画面を見ずに指で答える(寝ころんだまま・目を閉じたまま) ─────
    画面は真っ黒(つけたまま)。問題のとき:タップか↓で答えを聞く・↑でもう一度聞く・←で直前を取り消す・→で飛ばす(この回は出さない)。
    答えのとき:←もう一度 ↓難しい ↑正解 →簡単(矢印キーと同じ)・タップでもう一度聞く。長押しで止める(もう一度長押しで終わる) */
-const EC = { on: false, ph: "q", pause: false, tm: null, cid: null, skip: new Set(), sid: 0 };
+const EC = { on: false, ph: "q", pause: false, tm: null, cid: null, skip: new Set(), sid: 0, shown: null, wait: null, frontT: "" };
+/* r7.59 読むのは、カードに実際に見えている文字だけ(隠してある答えや仕掛けの文字を読まない)。カードが画面に出たのを待ってから読む */
+function ecOnShown(frame, card, back){ EC.shown = { key: card.id + (back ? "|a" : "|q"), frame }; const w = EC.wait; if (w && w.key === EC.shown.key) { EC.wait = null; setTimeout(() => w.fn(ecFrameText(frame)), 180); } }
+function ecFrameText(frame){ try { const d = frame.contentDocument; return d && d.body ? d.body.innerText || "" : ""; } catch (e) { return ""; } }
+function ecWaitShown(card, back, fn){ const key = card.id + (back ? "|a" : "|q"); if (EC.shown && EC.shown.key === key) { setTimeout(() => fn(ecFrameText(EC.shown.frame)), 0); return; }
+  EC.wait = { key, fn }; setTimeout(() => { if (EC.wait && EC.wait.key === key && rvFrameEl) showInFrame(rvFrameEl, card, back); }, 400);   // 画面が描き直されないときは、こちらから出し直す
+  setTimeout(() => { if (EC.wait && EC.wait.key === key) { EC.wait = null; fn(null); } }, 2500); }
+const ecClean = t => { t = String(t || "").replace(/\[sound:[^\]]*\]/g, " "); if (/\\\(|\\\[|\$\$/.test(t)) t = t.replace(/\\\([\s\S]*?\\\)|\\\[[\s\S]*?\\\]|\$\$[\s\S]*?\$\$/g, " 式 "); return t.replace(/\s+/g, " ").trim(); };
 const ecOpt = () => { let o = {}; try { o = JSON.parse(localStorage.getItem("a2ec") || "{}"); } catch (e) {} return { rate: o.rate || 1, auto: o.auto || 0 }; };
 const ecSetOpt = o => { try { localStorage.setItem("a2ec", JSON.stringify(Object.assign(ecOpt(), o))); } catch (e) {} };
 function ecVoices(){ const vs = (window.speechSynthesis && speechSynthesis.getVoices()) || [], pick = re => vs.find(v => re.test(v.lang) && /google|natural|enhanced/i.test(v.name)) || vs.find(v => re.test(v.lang)); return { ja: pick(/^ja/i), en: pick(/^en[-_]US/i) || pick(/^en/i) }; }
@@ -2789,11 +2796,14 @@ function ecQ(){ if (!EC.on || EC.pause) return; const r = V.rv; if (!r) { ecEnd(
   while (c && EC.skip.has(c.id)) { r.answered.add(c.id); if (r.curMain) r.mi++; r.cur = null; if (V.duo) duoNext(r); else rvEnsure(); c = rvCur(); }
   if (!c) { if (r.wait) { const m = Math.max(1, Math.ceil((r.wait - Date.now()) / 60000)); ecStat("次のカードまで " + m + "分"); ecSay("次のカードまで、あと" + m + "分", () => { EC.tm = setTimeout(() => { if (EC.on && !EC.pause) { r.wait = null; ecQ(); } }, Math.max(3000, r.wait - Date.now() + 500)); }); return; }
     ecSay("今日の分は終わりです", () => ecEnd("目を閉じて復習が終わった")); return; }
-  render(); EC.ph = "q"; EC.cid = c.id; const t = ecText(c, false), snd = rvHasSound(c); ecStat("問題");
-  if (!t && !snd) { ecSay("見ないと解けないカードなので飛ばします", () => ecSkip()); return; }
-  ecSay(t, () => { if (snd) { try { rvReplay(); } catch (e) {} } ecAuto(); }); }
-function ecA(){ if (!EC.on) return; const c = rvCur(); if (!c) { ecQ(); return; } if (!V.rv.back) rvFlip(); EC.ph = "a"; ecStat("答え"); const t = ecText(c, true);
-  ecSay(t || "答えは見ないと分からないカードです", () => { try { if (rvHasSound(c)) rvReplay(); } catch (e) {} }); }
+  EC.ph = "q"; EC.cid = c.id; ecStat("問題"); const my = ++EC.sid; render();
+  ecWaitShown(c, false, vt => { if (!EC.on || EC.pause || EC.cid !== c.id || EC.ph !== "q" || my !== EC.sid) return; EC.frontT = vt != null ? ecClean(vt) : ""; EC.frontCid = c.id; const t = vt != null ? EC.frontT : ecText(c, false), snd = rvHasSound(c);
+    if (!t && !snd) { ecSay("見ないと解けないカードなので飛ばします", () => ecSkip()); return; }
+    ecSay(t, () => { if (snd) { try { rvReplay(); } catch (e) {} } ecAuto(); }); }); }
+function ecA(){ if (!EC.on) return; const c = rvCur(); if (!c) { ecQ(); return; } EC.ph = "a"; EC.cid = c.id; ecStat("答え"); const my = ++EC.sid; try { speechSynthesis.cancel(); } catch (e) {} clearTimeout(EC.tm); if (!V.rv.back) rvFlip();
+  ecWaitShown(c, true, vt => { if (!EC.on || EC.cid !== c.id || EC.ph !== "a" || my !== EC.sid) return; let t;
+    if (vt != null) { t = ecClean(vt); const f = EC.frontCid === c.id ? EC.frontT : ecText(c, false); if (f && t.startsWith(f)) t = t.slice(f.length).trim(); else if (f && t.includes(f)) t = t.replace(f, " ").trim(); } else t = ecText(c, true);
+    ecSay(t || "答えは見ないと分からないカードです", () => { try { if (rvHasSound(c)) rvReplay(); } catch (e) {} }); }); }
 function ecAuto(){ const a = ecOpt().auto; clearTimeout(EC.tm); if (a && EC.ph === "q") { const id = EC.cid; EC.tm = setTimeout(() => { if (EC.on && !EC.pause && EC.ph === "q" && EC.cid === id) ecA(); }, a * 1000); } }
 function ecSkip(){ const r = V.rv, c = rvCur(); if (c) { EC.skip.add(c.id); r.answered.add(c.id); if (r.curMain) r.mi++; r.cur = null; r.back = false; if (V.duo) duoNext(r); else rvEnsure(); } ecQ(); }
 async function ecRate(k){ if (EC.ph !== "a") return; clearTimeout(EC.tm); EC.sid++; try { speechSynthesis.cancel(); } catch (e) {} ecBuzz(k === 1 ? [40, 60, 40] : 25); await answer(k); setTimeout(ecQ, 350); }
@@ -6281,7 +6291,7 @@ if (document.readyState === "complete") boot1(); else { document.addEventListene
 /* ── exercise.js ── */
 /* Anki2 演習 — 材料(問題集・ばらの問題)・解法の地図・結果・画面いっぱいの演習。データは分野ごとに A2.S.exsub */
 "use strict";
-window.APP_VER_EX = "r7.58";
+window.APP_VER_EX = "r7.59";
 const EXK = [ ["常に", "常に意識", "読んでいるあいだ、ずっと意識すること"], ["もし", "もし〜なら", "何かに出会ったら、こうする"], ["型", "問題の型", "この型の問題が出たら、こう解く"], ["手順", "手順", "この順番で進める"] ];
 let EXV = { fview: "flow", fopen: [], flink: null, fsx: {}, sub: null, tab: "材料", area: null, kind: "常に", mat: null, run: null, mopen: {}, mstep: {}, adding: false };
 /* r5.17 お試し:EXV.trial = { sid, doc(写し), subj?, ent? } のあいだは、その分野の記録を写しに向ける。写しは保存しない */
@@ -8460,7 +8470,7 @@ document.addEventListener("input", e => { const t = e.target; if (!V.sheet) retu
    ・変わった分のファイルがたまったら、どれかの端末が全体のファイル(sync/notes/… など)にまとめ直し、古いものを片づける
    ・記録は1件ずつ見比べて、新しいほうを残す。消した印も伝える。復習の記録は足すだけ */
 "use strict";
-window.APP_VER_SYNC = "r7.58";
+window.APP_VER_SYNC = "r7.59";
 const SYNC = { busy: false, err: "", last: 0, timer: null, note: "", again: false, p: null };
 const STORES_SYNC = ["notetypes", "decks", "subjects", "stages", "notes", "cards", "revlog", "exsub", "memos", "wh", "cfg"];   // 先に入れ物(ノートタイプ・デッキ)、次にノート、それからカードと記録
 const conn = () => A2.S.meta.conn || null;
