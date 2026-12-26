@@ -1905,7 +1905,7 @@ A2.fixFromRecord = async items => { const fix = []; items.forEach(({ c, r }) => 
     fix.push(x); }); if (fix.length) await A2.save("cards", fix); return fix.length; };
 /* 記録が正:カードの状態が復習の記録と食い違っていたら、記録どおりに直す(全部の端末で自動に) */
 A2.healFromRecords = async () => { const au = A2.audit(); if (!au.bad.length) return 0; return await A2.fixFromRecord(au.bad); };
-A2.VER = "r7.51";
+A2.VER = "r7.52";
 window.A2 = A2;
 
 </script>
@@ -1913,7 +1913,7 @@ window.A2 = A2;
 /* ── app.js ── */
 /* Anki2 r1 — 画面。データは core.js の A2.S にある */
 "use strict";
-const APP_VERSION = "r7.51"; window.APP_VER_APP = APP_VERSION;
+const APP_VERSION = "r7.52"; window.APP_VER_APP = APP_VERSION;
 const $ = id => document.getElementById(id), esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const CATS0 = [ { id: "study", name: "学習系" }, { id: "regime", name: "体制系" }, { id: "culture", name: "教養系" } ];
 // r6.66 分類は自由に足す・名前を変える・並べ替える・消せる(cfg "cats" に入れて同期する)
@@ -6120,7 +6120,7 @@ if (document.readyState === "complete") boot1(); else { document.addEventListene
 /* ── exercise.js ── */
 /* Anki2 演習 — 材料(問題集・ばらの問題)・解法の地図・結果・画面いっぱいの演習。データは分野ごとに A2.S.exsub */
 "use strict";
-window.APP_VER_EX = "r7.51";
+window.APP_VER_EX = "r7.52";
 const EXK = [ ["常に", "常に意識", "読んでいるあいだ、ずっと意識すること"], ["もし", "もし〜なら", "何かに出会ったら、こうする"], ["型", "問題の型", "この型の問題が出たら、こう解く"], ["手順", "手順", "この順番で進める"] ];
 let EXV = { fview: "flow", fopen: [], flink: null, fsx: {}, sub: null, tab: "材料", area: null, kind: "常に", mat: null, run: null, mopen: {}, mstep: {}, adding: false };
 /* r5.17 お試し:EXV.trial = { sid, doc(写し), subj?, ent? } のあいだは、その分野の記録を写しに向ける。写しは保存しない */
@@ -6578,9 +6578,9 @@ function exRun(){ const s = exSubj(), doc = exDoc(s.id), r = EXV.run, m = exMat(
       ${(() => { const ok = exCanFinish(doc, m, q, r); return `<button class="btn xbig" data-xfinish${ok ? "" : " disabled"}>${r.trial ? (ok ? "終える(お試しなので記録しない)" : "出来を選ぶと終えられる") : ok ? "記録して終える" : "出来を選ぶと記録できる"}</button>`; })()}</div></div>`; }
   if (lsOn(m, q)) return lsRunHtml(doc, m, q, r, mm);
   if (r.how === "self") return `<div class="exfull">${head}${exRunTop(doc, m, q, r)}<div class="exscroll xself"><div class="bigtime" id="xbigt">${mm}</div><p class="note">${esc([q.qlist ? "設問 " + q.qlist.length : "", q.src || ""].filter(Boolean).join(" · "))}</p><p class="note">本や紙で解く。終わったら「解き終わった」。</p><button class="linkx" data-xprint="${s.id}|${m.id}|${q.id}">本文と設問を印刷する</button></div><div class="exfoot"><button class="btn xbig" data-xend>解き終わった</button></div></div>`;
-  const wr = exWriteHtml(m, q, r), sq = split && (!anno || !!(wr || critHtml)), panes = ["問題"].concat(sq ? ["設問"] : [], flowDuring ? ["流れ"] : [], ["地図"]), lab = { 問題: anno ? "本文と設問" : split ? "本文" : "問題", 設問: anno ? "答え" : "設問", 流れ: "フローチャート", 地図: "意識すること" }, pn = panes.includes(pane) ? pane : panes[0];
+  const wr = exWriteHtml(m, q, r), sq = split && (!anno || !!(wr || critHtml)), panes = ["問題"].concat(sq ? ["設問"] : [], flowDuring ? ["流れ"] : [], items.length ? ["地図"] : []), lab = { 問題: anno ? "本文と設問" : split ? "本文" : "問題", 設問: anno ? "答え" : "設問", 流れ: "フローチャート", 地図: "意識すること" }, pn = panes.includes(pane) ? pane : panes[0];
   return `<div class="exfull">${head}${exRunTop(doc, m, q, r)}${past.length ? `<div class="xprev"><span class="gb g-${past[0].g}">${past[0].g}</span>前回 ${exDayL(A2.dayOf(past[0].t))} · ${exMin(past[0].sec)}${past[0].note ? ` · ${esc(past[0].note)}` : ""}</div>` : ""}<div class="expanes${split ? " sp" : ""}"><div class="exseg">${panes.map(k => `<button data-xpane="${k}" aria-pressed="${pn === k}">${lab[k]}</button>`).join("")}</div>
-    <div class="expane p-問題${anno ? " hw" : ""}${pn === "問題" ? " on" : ""}">${anno ? hwDeskHtml(q, r.hw || (r.hw = { p: [], q: [] }), false, "run:" + r.mat + ":" + r.q + ":" + (r.t0 || "")) : prob}${split ? "" : exWriteHtml(m, q, r)}</div>${sq ? `<div class="expane p-設問${pn === "設問" ? " on" : ""}">${anno ? "" : qsHtml || '<p class="note">設問は入っていない。</p>'}${critHtml}${wr}</div>` : ""}${flowDuring ? `<div class="expane p-流れ${pn === "流れ" ? " on" : ""}">${flowHead}${exFlowView(doc, true)}</div>` : ""}<div class="expane p-地図${pn === "地図" ? " on" : ""}">${mapH}</div></div>${anno && pn === "問題" ? hwToolsHtml(r) : anno ? `<div class="atool-wide">${hwToolsHtml(r)}</div>` : ""}<div class="exfoot"><button class="btn xbig" data-xend>解き終わった</button></div></div>`; }
+    <div class="expane p-問題${anno ? " hw" : ""}${pn === "問題" ? " on" : ""}">${anno ? hwDeskHtml(q, r.hw || (r.hw = { p: [], q: [] }), false, "run:" + r.mat + ":" + r.q + ":" + (r.t0 || "")) : prob}${split ? "" : exWriteHtml(m, q, r)}</div>${sq ? `<div class="expane p-設問${pn === "設問" ? " on" : ""}">${anno ? "" : qsHtml || '<p class="note">設問は入っていない。</p>'}${critHtml}${wr}</div>` : ""}${flowDuring ? `<div class="expane p-流れ${pn === "流れ" ? " on" : ""}">${flowHead}${exFlowView(doc, true)}</div>` : ""}${items.length ? `<div class="expane p-地図${pn === "地図" ? " on" : ""}">${mapH}</div>` : ""}</div>${anno && pn === "問題" ? hwToolsHtml(r) : anno ? `<div class="atool-wide">${hwToolsHtml(r)}</div>` : ""}<div class="exfoot"><button class="btn xbig" data-xend>解き終わった</button></div></div>`; }
 /* 描き直しても、中で縦横にスクロールしていた場所(演習中の欄・フローチャート・タブの並び)を戻す */
 const scKey = el => el.className.split(" ")[0] + "|" + (el.dataset.lv || "") + "|" + (el.dataset.ck || "") + "|" + ((el.className.match(/p-\S+/) || [""])[0]);
 const SCSEL = "#app .expane, #app .exscroll, #app .xfwrap, #app .xfcols, #app .marea, #app .mkind, #app .exprob";
@@ -8299,7 +8299,7 @@ document.addEventListener("input", e => { const t = e.target; if (!V.sheet) retu
    ・変わった分のファイルがたまったら、どれかの端末が全体のファイル(sync/notes/… など)にまとめ直し、古いものを片づける
    ・記録は1件ずつ見比べて、新しいほうを残す。消した印も伝える。復習の記録は足すだけ */
 "use strict";
-window.APP_VER_SYNC = "r7.51";
+window.APP_VER_SYNC = "r7.52";
 const SYNC = { busy: false, err: "", last: 0, timer: null, note: "", again: false, p: null };
 const STORES_SYNC = ["notetypes", "decks", "subjects", "stages", "notes", "cards", "revlog", "exsub", "memos", "wh", "cfg"];   // 先に入れ物(ノートタイプ・デッキ)、次にノート、それからカードと記録
 const conn = () => A2.S.meta.conn || null;
