@@ -1913,7 +1913,7 @@ A2.fixFromRecord = async items => { const fix = []; items.forEach(({ c, r }) => 
     fix.push(x); }); if (fix.length) await A2.save("cards", fix); return fix.length; };
 /* 記録が正:カードの状態が復習の記録と食い違っていたら、記録どおりに直す(全部の端末で自動に) */
 A2.healFromRecords = async () => { const au = A2.audit(); if (!au.bad.length) return 0; return await A2.fixFromRecord(au.bad); };
-A2.VER = "r7.56";
+A2.VER = "r7.57";
 window.A2 = A2;
 
 </script>
@@ -1921,7 +1921,7 @@ window.A2 = A2;
 /* ── app.js ── */
 /* Anki2 r1 — 画面。データは core.js の A2.S にある */
 "use strict";
-const APP_VERSION = "r7.56"; window.APP_VER_APP = APP_VERSION;
+const APP_VERSION = "r7.57"; window.APP_VER_APP = APP_VERSION;
 const $ = id => document.getElementById(id), esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const CATS0 = [ { id: "study", name: "学習系" }, { id: "regime", name: "体制系" }, { id: "culture", name: "教養系" } ];
 // r6.66 分類は自由に足す・名前を変える・並べ替える・消せる(cfg "cats" に入れて同期する)
@@ -2024,7 +2024,7 @@ function paceOf(prefix){ const today = A2.today();
   const chain = [prefix, prefix ? prefix.split("::")[0] : null, ""].filter((x, i, a) => x != null && a.indexOf(x) === i); let rev = null, nw = null, src = "決め打ち";
   for (const p of chain) { const k = calc(p); if (rev == null && k.rev != null) { rev = k.rev; src = p ? "「" + p.split("::").pop() + "」の記録" : "全部の記録"; } if (nw == null && k.nw != null) nw = k.nw; if (rev != null && nw != null) break; }
   return paceCache.memo[prefix] = { rev: rev != null ? rev : 8, nw: nw != null ? nw : 20, src }; }
-const estMin = (prefix, k) => { const p = paceOf(prefix); return (k.r * p.rev + k.l * p.rev + k.n * p.nw) / 60; };
+const estMin = (prefix, k) => { try { const S = etaStats(prefix); return (k.n * (S.c1 + (S.aN - 1) * S.crep) + k.r * (S.rev + S.pf * S.aRel * S.crep) + (k.s || 0) * S.rev + (k.l || 0) * S.aL * S.crep) * etaBias(prefix.split("::")[0]) / 60000; } catch (e) { const p = paceOf(prefix); return (k.r * p.rev + k.l * p.rev + k.n * p.nw) / 60; } };   // r7.57 終わる時刻と同じ見積もり
 /* r5.12 復習のタブ:いちばん上で「カード|演習」を切り替える。片方だけを出して、まぜない */
 function ankiHome(){ const subs = [...A2.S.subjects.values()].filter(s => s.cat === V.cat); let due = 0, nw = 0, mins = 0;
   if (A2.S.decks.size) subs.forEach(s => { const k = A2.counts(s.name); due += k.l + k.r + (k.s || 0); nw += k.n; mins += estMin(s.name, k); });
@@ -2679,7 +2679,7 @@ function rvEnsure(){ const r = V.rv; if (!r || r.cur) return; rvPause(r, false);
 const rvCur = () => V.rv && V.rv.cur ? A2.S.cards.get(V.rv.cur) : null;
 function rvCounts(r){ const now = Date.now(), today = A2.today(); let n = 0, rv = 0, sg = 0; for (let i = r.mi; i < r.main.length; i++) { const c = A2.S.cards.get(r.main[i]); if (!c || c.susp || buriedNow(c) || r.answered.has(c.id) || ((isLearn(c) || c.st === "段階") && c.dueMs != null)) continue; if (c.st === "新規" && !A2.stageOf(c)) n++; else if (A2.stageOf(c)) sg++; else rv++; }   // 段階なしにした段階の途中のカードは、ふつうの復習として数える(下線と同じ見方)
   const L = rvLearning(r), lNow = L.filter(c => c.dueMs <= now + LEARN_AHEAD()), l = lNow.filter(c => !A2.stageOf(c)).length, lToday = L.filter(c => A2.dayOf(c.dueMs) === today).length; sg += lNow.filter(c => !!A2.stageOf(c)).length; return { n, l, r: rv, s: sg, rest: n + rv + sg + lToday }; }
-function mkStudy(prefix, filter, title, noPace, ids){ const r = { title: title || prefix, prefix, filter, ids: ids || new Set(filter ? [] : A2.deckIds(prefix)), mi: 0, cur: null, back: false, t0: Date.now(), cardT0: Date.now(), done: 0, again: 0, hist: [], answered: new Set() };
+function mkStudy(prefix, filter, title, noPace, ids){ const r = { title: title || prefix, prefix, filter, ids: ids || new Set(filter ? [] : A2.deckIds(prefix)), mi: 0, cur: null, back: false, t0: Date.now(), ts0: Date.now(), cardT0: Date.now(), done: 0, again: 0, hist: [], answered: new Set() };
   r.main = buildMain(r); try { A2.tts && A2.tts.prefetch(r.main.concat(rvLearning(r).map(c => c.id))); } catch (e) {} if (!noPace) { const P = rpLoad(); if (P && !P.done && P.prefix === prefix && P.title === r.title && (P.hasF ? PACEf === filter : !filter)) rpAttach(r, P); } const p = rvPick(r); return p.done ? null : r; }
 function startStudy(prefix, filter, title){ GMS.pace = null; GMS.log = null; GMS.fx = null; RWS.safe = null; RWS.anim = false; V.duo = null; V.duoPick = null;
   const r = mkStudy(prefix, filter, title); if (!r) { toast("今はここに出すカードがない"); render(); return; }
@@ -2720,9 +2720,51 @@ function duoNextLabel(r){ const D = V.duo, me = D.rs.indexOf(r), n = D.rs.length
 setInterval(() => { const r = V.rv; if (r && r.wait && Date.now() >= r.wait) { r.wait = null; render(); } else if (r && r.wait) { const el = $("rvwait"); if (el) el.textContent = rvWaitText(r.wait); } }, 2000);
 const rvWaitText = t => { const m = Math.max(0, Math.ceil((t - Date.now()) / 60000)), d = new Date(t); return "あと " + m + "分(" + d.getHours() + ":" + String(d.getMinutes()).padStart(2, "0") + ")"; };
 let wake = null; async function wakeOn(){ try { wake = await navigator.wakeLock.request("screen"); } catch (e) {} } function wakeOff(){ try { wake && wake.release(); } catch (e) {} wake = null; }
+/* ───── r7.57 終わる時刻を自分の記録から当てる ─────
+   1枚ずつ「今日あと何回出て、1回に何秒かかるか」を見積もって足す(新規は覚えるまで何回も出る・復習は一部が「もう一度」で戻る)。
+   1回の秒数は、過去60日の自分の記録(答えと答えのあいだの時間)と、今の回のペースを混ぜる。
+   さらに、見積もりと実際の終わりのずれを回ごとに覚えて、次から直す(cfg の eta:bias。同期する) */
+const ETA_CAP = 180e3, ETA_DEF = { aN: 2.5, aRel: 1.5, aL: 1.5, pf: .12, c1: 20e3, crep: 12e3, rev: 10e3 };
+let etaC = null;
+function etaBase(){ const today = A2.today(); if (etaC && etaC.n === A2.S.revlog.size && etaC.day === today) return etaC;
+  const all = [...A2.S.revlog.values()].sort((a, b) => a.t - b.t), first = new Map(), L = []; let prev = null;
+  for (const r of all) { if (!first.has(r.cid)) first.set(r.cid, r.t); if (r.kind === 4 || (r.x && /^(handover|reset|back)$/.test(String(r.x.stage)))) continue;
+    const g = prev ? r.t - prev.t : Infinity, c = r.w === "duo2" || !(g > 0 && g <= ETA_CAP) ? Math.min(r.ms || 8000, ETA_CAP) : g; prev = r;
+    L.push({ r, c, cat: r.kind === 0 && first.get(r.cid) === r.t ? "new1" : (r.kind === 1 || r.kind === 5) ? "rev" : "rep" }); }
+  const cd = new Map(); L.forEach(x => { if (today - A2.dayOf(x.r.t) > 60) return; const k = x.r.cid + "|" + A2.dayOf(x.r.t); (cd.get(k) || cd.set(k, []).get(k)).push(x); });
+  return etaC = { n: A2.S.revlog.size, day: today, L, cd: [...cd.values()], memo: {} }; }
+function etaStats(prefix){ const B = etaBase(); if (B.memo[prefix]) return B.memo[prefix];
+  const calc = p => { const ids = p ? new Set(A2.deckIds(p)) : null, o = { aN: [], aRel: [], aL: [], c1: [], crep: [], rev: [], f: 0, nr: 0 };
+    for (const D of B.cd) { const c = A2.S.cards.get(D[0].r.cid); if (!c || (ids && !ids.has(c.deck))) continue; if (D[0].cat === "new1") o.aN.push(D.length);
+      D.forEach((x, i) => { if (x.cat === "rev") { o.rev.push(x.c); o.nr++; if (x.r.g === 1) { o.f++; o.aRel.push(D.length - i - 1); } } else if (x.cat === "new1") o.c1.push(x.c); else o.crep.push(x.c); if (i < D.length - 1 && x.cat !== "rev") o.aL.push(D.length - i - 1); }); }
+    const m = (a, n) => a.length >= n ? a.reduce((s, v) => s + v, 0) / a.length : null; return { aN: m(o.aN, 5), aRel: m(o.aRel, 5), aL: m(o.aL, 10), c1: m(o.c1, 5), crep: m(o.crep, 10), rev: m(o.rev, 20), pf: o.nr >= 20 ? o.f / o.nr : null }; };
+  const res = {}; for (const p of [prefix, prefix ? prefix.split("::")[0] : null, ""].filter((x, i, a) => x != null && a.indexOf(x) === i)) { const k = calc(p); for (const key in k) if (res[key] == null && k[key] != null) res[key] = k[key]; }
+  for (const key in ETA_DEF) if (res[key] == null) res[key] = ETA_DEF[key]; return B.memo[prefix] = res; }
+const etaTop = r => (r.prefix || "").split("::")[0];
+function etaBias(top){ const v = (A2.S.cfg.get("eta:bias") || {}).v || {}, p = (v.p || {})[top]; const b = p && p.n >= 5 ? p.b : v.g && v.g.n >= 3 ? v.g.b : 0; return Math.exp(Math.max(-.7, Math.min(.7, b))); }
+/* 1つの回(デッキ)の残り:ms と 内訳 */
+function etaOne(r, sessL){ const S = etaStats(r.prefix || ""), k = rvCounts(r), l = Math.max(0, k.rest - k.n - k.r - k.s), mine = sessL.filter(x => r.ids.has((A2.S.cards.get(x.r.cid) || {}).deck));
+  const bl = (cat, h, w = 8) => { const xs = mine.filter(x => x.cat === cat); return (xs.reduce((s, x) => s + x.c, 0) + w * h) / (xs.length + w); };
+  const c1 = bl("new1", S.c1), crep = bl("rep", S.crep), rev = bl("rev", S.rev), rv = mine.filter(x => x.cat === "rev"), pf = (rv.filter(x => x.r.g === 1).length + 10 * S.pf) / (rv.length + 10);
+  let ms = k.n * (c1 + (S.aN - 1) * crep) + k.r * (rev + pf * S.aRel * crep) + k.s * rev + l * S.aL * crep;
+  const cur = rvCur(); if (cur && r === V.rv) { const exp = cur.st === "新規" ? c1 : isLearn(cur) ? crep : rev; ms -= Math.min(exp, Math.max(0, Date.now() - (r.cardT0 || Date.now()))); }
+  const today = A2.today(), due = rvLearning(r).filter(c => A2.dayOf(c.dueMs) === today).map(c => c.dueMs), last = due.length ? Math.max(...due) + crep : 0;
+  return { ms: Math.max(0, ms), last, k, l, cards: k.rest, bias: etaBias(etaTop(r)) }; }
+/* 今の勉強全体(交互ならすべてのデッキ)の終わる時刻 */
+function etaNow(){ const r = V.rv; if (!r) return null; const rs = V.duo && V.duo.rs.includes(r) ? V.duo.rs : [r], t0 = Math.min(...rs.map(x => x.ts0 || x.t0)), sessL = etaBase().L.filter(x => x.r.t >= t0);
+  let ms = 0, last = 0, cards = 0, done = 0, n = 0, rv = 0, l = 0; const b = etaBias(etaTop(r)); rs.forEach(x => { const e = etaOne(x, sessL); ms += e.ms; last = Math.max(last, e.last); cards += e.cards; done += x.done; n += e.k.n; rv += e.k.r + e.k.s; l += e.l; });
+  const now = r.pz || Date.now(), fin = cards ? Math.max(now + ms * b, last) : null; return { fin, raw: ms, b, cards, done, n, rv, l, holder: V.duo && rs.length > 1 ? V.duo : r }; }
+/* 見積もりの答え合わせ:進みが 25・50・75% の時の見積もりを覚えておき、終わったらずれを記録 */
+function etaCheck(e){ const H = e.holder, r = V.rv; if (!H || !r || !e.cards) return; const prog = e.done / (e.done + e.cards); H.etaCk = H.etaCk || {};
+  for (const q of [.25, .5, .75]) if (prog >= q && !H.etaCk[q] && e.done >= 3) H.etaCk[q] = { el: Date.now() - r.t0, P: e.raw }; }
+async function etaFinish(){ const r = V.rv; if (!r) return; const H = V.duo && V.duo.rs.includes(r) ? V.duo : r; if (H.etaFin || !H.etaCk) return; H.etaFin = 1; const elEnd = Date.now() - r.t0, top = etaTop(r);
+  const lrs = Object.values(H.etaCk).filter(c => c.P > 30e3).map(c => Math.max(-1.5, Math.min(1.5, Math.log(Math.max(30e3, elEnd - c.el) / c.P)))); if (!lrs.length) return;
+  const cur = A2.S.cfg.get("eta:bias"), v = JSON.parse(JSON.stringify((cur && cur.v) || { g: { b: 0, n: 0 }, p: {} })), up = o => { lrs.forEach(x => { o.b += (x - o.b) * (o.n < 5 ? 1 / (o.n + 1) : .15); o.n++; }); return o; };
+  v.g = up(v.g || { b: 0, n: 0 }); v.p = v.p || {}; v.p[top] = up(v.p[top] || { b: 0, n: 0 }); await A2.save("cfg", [{ id: "eta:bias", v }]); }
 function rvTimeHtml(){ const r = V.rv; if (!r) return ""; const now = r.pz || Date.now(), el = (now - r.t0) / 1000, k = rvCounts(r), rest = k.rest, avg = r.done ? el / r.done : 0, card = (now - (r.cardT0 || r.t0)) / 1000, slow = r.cur && card > Math.max(10, avg * 1.5);
-  const pc = paceOf(r.prefix || ""), guess = k.n * pc.nw + (k.r + (k.rest - k.n - k.r)) * pc.rev, fin = rest ? new Date(now + (r.done >= 3 ? avg * rest : guess) * 1000) : null;
-  return `<div class="tb2"><small>経過</small><b>${mmss(el)}</b></div><div class="tb2"><small>1枚の平均</small><b>${avg ? (Math.round(avg * 10) / 10) + "<i>秒</i>" : "—"}</b></div><div class="tb2${slow ? " slow" : ""}"><small>このカード</small><b>${r.cur ? Math.round(card) + "<i>秒</i>" : "—"}</b></div><button class="tb2" data-pcset title="ペースを決める(決めた時間で終わらせる)"><small>終わる時刻</small><b>${fin ? fin.getHours() + ":" + String(fin.getMinutes()).padStart(2, "0") : "—"}</b></button>`; }
+  let e = null; try { e = etaNow(); if (e) etaCheck(e); } catch (er) { console.error(er); }   // r7.57 1枚ずつの見積もり(交互なら全部のデッキ)
+  const fin = e && e.fin ? new Date(e.fin) : null, tip = e && e.cards ? "あと約" + Math.max(1, Math.round((e.fin - now) / 60000)) + "分 · 新規" + e.n + "・復習" + e.rv + "・学習中" + e.l + (Math.abs(e.b - 1) > .03 ? " · これまでのずれで×" + e.b.toFixed(2) : "") + "(押すとペースを決める)" : "ペースを決める";
+  return `<div class="tb2"><small>経過</small><b>${mmss(el)}</b></div><div class="tb2"><small>1枚の平均</small><b>${avg ? (Math.round(avg * 10) / 10) + "<i>秒</i>" : "—"}</b></div><div class="tb2${slow ? " slow" : ""}"><small>このカード</small><b>${r.cur ? Math.round(card) + "<i>秒</i>" : "—"}</b></div><button class="tb2" data-pcset title="${esc(tip)}"><small>終わる時刻</small><b>${fin ? fin.getHours() + ":" + String(fin.getMinutes()).padStart(2, "0") : "—"}</b></button>`; }
 /* 中の枠だけ書き換える(枠そのものは残す)。書き換えの瞬間に押しても、押したことが消えないように */
 function rvTimeSet(el){ const t = document.createElement("div"); t.innerHTML = rvTimeHtml(); if (el.children.length !== t.children.length) { el.innerHTML = t.innerHTML; return; } [...t.children].forEach((c, i) => { const o = el.children[i]; if (o.tagName !== c.tagName) { o.replaceWith(c.cloneNode(true)); return; } if (o.innerHTML !== c.innerHTML) o.innerHTML = c.innerHTML; if (o.className !== c.className) o.className = c.className; }); }
 setInterval(() => { const el = $("rvtime"); if (el && V.rv && !V.rv.pc) rvTimeSet(el); }, 1000);
@@ -2845,7 +2887,7 @@ function rpChgHtml(){ const r = V.rv; if (!r || !r.pc) return ""; const s = rpSt
     ${(() => { const f = rpFc(s); return `<div class="pcfc"><span>今のペース</span>${f ? `<b>${rpClock(f.fin - s.W)}</b><small>1枚 ${Math.round(f.per)}秒</small>` : `<small>3枚終えると出る</small>`}<button data-pcfit${f ? "" : " disabled"}>これに合わせる</button></div>`; })()}
     <div class="pcg g5">${[-10, -5, 5, 15, 30].map(m => `<button data-pcr="${m}">${m < 0 ? "−" : "＋"}${Math.abs(m)}分</button>`).join("")}</div>${(() => { const LM = rpLimit(r, s); if (!LM) return `<div class="pclimx">限界の線は、始めて${rpMin(rpWin(s.P))}たつと出る(このペースの記録から出す)</div>`; const a = LM.av, h = LM.has, t = x => Math.round(x) + "秒";
       return `<div class="pclimx">限界まで <b>${rpMin(LM.need)}</b> 要る(残り時間 ${rpMin(Math.max(0, s.left))})<br>${["集中 ×" + LM.focus.toFixed(2)].concat(h.new ? ["新規 " + t(a.new)] : [], h.rev ? ["復習 " + t(a.rev)] : [], h.rel ? ["戻り " + t(a.rel)] : []).join("・")}</div>`; })()}${s.P.what === "all" ? rpOrderBtns(s.P.revFirst) : ""}${rpModeBtns(s.P.wall)}<button class="pcbig end" data-pcend>やめる</button>`; }
-function rvDone(){ if (V.rv && V.rv.pc && !V.rv.pc.done) { try { rpPaint(true); } catch (e) {} } const r = V.rv, sec = Math.round((Date.now() - r.t0) / 1000); return `<div class="result" style="margin-top:1rem"><b>おつかれさま。「${esc(r.title)}」の今の分は終わり</b><div class="note">${r.done}枚・もう一度 ${r.again}・${Math.floor(sec / 60)}分${sec % 60}秒・1枚 ${r.done ? (Math.round(sec / r.done * 10) / 10) : 0}秒</div></div>${r.pc ? rpResult(r.pc) : ""}<div class="row"><button class="btn" data-rvend>デッキへ戻る</button>${r.hist.length ? '<button class="btn ghost" data-rvundo>元に戻す</button>' : ""}</div>` + fixEndHtml(r) + rwSum() + gmSum(); }
+function rvDone(){ if (V.rv && V.rv.pc && !V.rv.pc.done) { try { rpPaint(true); } catch (e) {} } try { etaFinish(); } catch (e) {} const r = V.rv, sec = Math.round((Date.now() - r.t0) / 1000); return `<div class="result" style="margin-top:1rem"><b>おつかれさま。「${esc(r.title)}」の今の分は終わり</b><div class="note">${r.done}枚・もう一度 ${r.again}・${Math.floor(sec / 60)}分${sec % 60}秒・1枚 ${r.done ? (Math.round(sec / r.done * 10) / 10) : 0}秒</div></div>${r.pc ? rpResult(r.pc) : ""}<div class="row"><button class="btn" data-rvend>デッキへ戻る</button>${r.hist.length ? '<button class="btn ghost" data-rvundo>元に戻す</button>' : ""}</div>` + fixEndHtml(r) + rwSum() + gmSum(); }
 function fixEndHtml(r){ const all = fixOpen(); if (!all.length) return ""; const now = all.filter(m => m.t >= r.t0).length;
   return `<div class="fxend"><div><b>⚑ 直す箱 ${all.length}枚</b><small>${now ? "この復習で入れた " + now + "枚。" : ""}覚えているうちに直すと早い</small></div><button class="btn sm" data-fxbox>今直す</button></div>`; }
 /* 終えたカード:この復習で答えたカードのうち、今日はもう出てこないもの(次が明日以降・一時停止など)。「もう一度」や学習中は、まだ残り */
@@ -6179,7 +6221,7 @@ if (document.readyState === "complete") boot1(); else { document.addEventListene
 /* ── exercise.js ── */
 /* Anki2 演習 — 材料(問題集・ばらの問題)・解法の地図・結果・画面いっぱいの演習。データは分野ごとに A2.S.exsub */
 "use strict";
-window.APP_VER_EX = "r7.56";
+window.APP_VER_EX = "r7.57";
 const EXK = [ ["常に", "常に意識", "読んでいるあいだ、ずっと意識すること"], ["もし", "もし〜なら", "何かに出会ったら、こうする"], ["型", "問題の型", "この型の問題が出たら、こう解く"], ["手順", "手順", "この順番で進める"] ];
 let EXV = { fview: "flow", fopen: [], flink: null, fsx: {}, sub: null, tab: "材料", area: null, kind: "常に", mat: null, run: null, mopen: {}, mstep: {}, adding: false };
 /* r5.17 お試し:EXV.trial = { sid, doc(写し), subj?, ent? } のあいだは、その分野の記録を写しに向ける。写しは保存しない */
@@ -8358,7 +8400,7 @@ document.addEventListener("input", e => { const t = e.target; if (!V.sheet) retu
    ・変わった分のファイルがたまったら、どれかの端末が全体のファイル(sync/notes/… など)にまとめ直し、古いものを片づける
    ・記録は1件ずつ見比べて、新しいほうを残す。消した印も伝える。復習の記録は足すだけ */
 "use strict";
-window.APP_VER_SYNC = "r7.56";
+window.APP_VER_SYNC = "r7.57";
 const SYNC = { busy: false, err: "", last: 0, timer: null, note: "", again: false, p: null };
 const STORES_SYNC = ["notetypes", "decks", "subjects", "stages", "notes", "cards", "revlog", "exsub", "memos", "wh", "cfg"];   // 先に入れ物(ノートタイプ・デッキ)、次にノート、それからカードと記録
 const conn = () => A2.S.meta.conn || null;
