@@ -350,6 +350,7 @@ body.rvmode .wrap{max-width:none;padding:0}
 .xfexf{margin:.35rem 0 0;display:grid;gap:.3rem}.xfexf textarea,.xfexf input{width:100%;box-sizing:border-box;font-size:.85rem;padding:.35rem .45rem;border:1px solid var(--rule);border-radius:4px;background:var(--white);color:var(--ink);font-family:inherit}.xfexhid{margin:.3rem 0 0!important;font-size:.75rem}
 .xfouts{display:flex;flex-wrap:wrap;gap:.3rem .7rem;margin:.4rem 0 0;font-size:.8rem;color:var(--sub)}.xfouts i{font-style:normal;font-weight:700;color:var(--wave);margin-right:.2rem}
 .xfacts{display:flex;flex-wrap:wrap;gap:.4rem;margin-top:.55rem}
+.xpics{margin:.6rem 0;display:grid;gap:.5rem}.xpics img{display:block;width:auto;max-width:min(100%,640px);max-height:70vh;margin:0 auto;background:#fff;border:1px solid var(--rule);border-radius:6px}
 .xfempty{border:1px dashed var(--rule);border-radius:8px;padding:.8rem;text-align:center}.xfhint{margin:.4rem 0 0}
 .xfeo{display:flex;gap:.4rem;align-items:center;margin:.25rem 0;font-size:.82rem}.xfeo input{flex:0 0 9.5em;padding:.3rem .4rem;border:1px solid var(--rule);border-radius:3px;font:inherit}.xfeo span{flex:1;color:var(--sub);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 @media (prefers-reduced-motion:reduce){.xfn.pick{animation:none;box-shadow:0 0 0 3px color-mix(in srgb,var(--wave) 40%,transparent)}}
@@ -1900,7 +1901,7 @@ A2.fixFromRecord = async items => { const fix = []; items.forEach(({ c, r }) => 
     fix.push(x); }); if (fix.length) await A2.save("cards", fix); return fix.length; };
 /* 記録が正:カードの状態が復習の記録と食い違っていたら、記録どおりに直す(全部の端末で自動に) */
 A2.healFromRecords = async () => { const au = A2.audit(); if (!au.bad.length) return 0; return await A2.fixFromRecord(au.bad); };
-A2.VER = "r7.47";
+A2.VER = "r7.48";
 window.A2 = A2;
 
 </script>
@@ -1908,7 +1909,7 @@ window.A2 = A2;
 /* ── app.js ── */
 /* Anki2 r1 — 画面。データは core.js の A2.S にある */
 "use strict";
-const APP_VERSION = "r7.47"; window.APP_VER_APP = APP_VERSION;
+const APP_VERSION = "r7.48"; window.APP_VER_APP = APP_VERSION;
 const $ = id => document.getElementById(id), esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const CATS0 = [ { id: "study", name: "学習系" }, { id: "regime", name: "体制系" }, { id: "culture", name: "教養系" } ];
 // r6.66 分類は自由に足す・名前を変える・並べ替える・消せる(cfg "cats" に入れて同期する)
@@ -6098,7 +6099,7 @@ if (document.readyState === "complete") boot1(); else { document.addEventListene
 /* ── exercise.js ── */
 /* Anki2 演習 — 材料(問題集・ばらの問題)・解法の地図・結果・画面いっぱいの演習。データは分野ごとに A2.S.exsub */
 "use strict";
-window.APP_VER_EX = "r7.47";
+window.APP_VER_EX = "r7.48";
 const EXK = [ ["常に", "常に意識", "読んでいるあいだ、ずっと意識すること"], ["もし", "もし〜なら", "何かに出会ったら、こうする"], ["型", "問題の型", "この型の問題が出たら、こう解く"], ["手順", "手順", "この順番で進める"] ];
 let EXV = { fview: "flow", fopen: [], flink: null, fsx: {}, sub: null, tab: "材料", area: null, kind: "常に", mat: null, run: null, mopen: {}, mstep: {}, adding: false };
 /* r5.17 お試し:EXV.trial = { sid, doc(写し), subj?, ent? } のあいだは、その分野の記録を写しに向ける。写しは保存しない */
@@ -6541,7 +6542,7 @@ function exRun(){ const s = exSubj(), doc = exDoc(s.id), r = EXV.run, m = exMat(
   const qsHtml = q.qlist ? `<div class="exqs xql">${q.qlist.map(x => `<p><b>問${esc(x.n)}</b> ${escNl(x.t)}</p>`).join("")}</div>` : q.qs ? `<div class="exqs">${q.qs}</div>` : "";
   const critHtml = q.crit ? `<div class="xcritq"><b>減点の観点</b>${escNl(q.crit)}</div>` : "";
   const ansHtml = (q.alist ? `<b>模範解答</b>${q.alist.map(x => `<p><b>問${esc(x.n)}</b> ${escNl(x.t)}</p>`).join("")}` : q.ans ? `<b>解答</b><div>${q.ans}</div>` : "") + (q.expl ? `<b>解説</b><div>${plainQ ? escNl(q.expl) : q.expl}</div>` : "");
-  const prob = has ? `<div class="exprob">${q.ptext ? exReaderHtml(q, r, false) : q.body ? `<div class="exbody">${q.body}</div>` : ""}${split ? "" : qsHtml + critHtml}</div>` : `<div class="xfempty"><p class="note">この問題は、本文を入れていない問題(番号だけ)。手元の問題集で解く。</p></div>`;
+  const prob = has ? `<div class="exprob">${q.ptext ? exReaderHtml(q, r, false) : q.body ? `<div class="exbody">${q.body}</div>` : ""}${exPicsHtml(q)}${split ? "" : qsHtml + critHtml}</div>` : `<div class="xfempty"><p class="note">この問題は、本文を入れていない問題(番号だけ)。手元の問題集で解く。</p></div>`;
   const subl = kids => (kids || []).length ? `<ul class="exkids">${kids.map(k => `<li><b>${esc(k.h)}</b>${k.t ? " → " + esc(k.t) : ""}${subl(k.kids)}</li>`).join("")}</ul>` : "";
   const mapH = EXK.map(([k, t]) => { const its = items.filter(it => it.kind === k); return its.length ? `<h4 class="xrk k-${k}">${t}</h4>${its.map(it => `<div class="xchk${r.mark[it.id] ? " m-" + r.mark[it.id] : ""}"><div class="xc-t">${it.kind === "型" ? "<small>この型が出たら</small>" : it.kind === "もし" ? "<small>もし</small>" : ""}<b>${esc(it.h)}</b>${it.t ? `<span class="exact">${it.kind === "常に" ? "" : "→ "}${esc(it.t)}</span>` : ""}${it.kind === "手順" ? `<div class="exsteps">${(it.kids || []).map((x, j) => `<span>${j + 1}. ${esc(x.h)}</span>`).join("<i>→</i>")}</div>` : subl(it.kids)}</div><div class="xseg3"><button class="o" data-xmk="${it.id}|o" aria-pressed="${r.mark[it.id] === "o"}">できた</button><button class="x" data-xmk="${it.id}|x" aria-pressed="${r.mark[it.id] === "x"}">忘れた</button><button class="n" data-xmk="${it.id}|n" aria-pressed="${r.mark[it.id] === "n"}">出ず</button></div></div>`).join("")}` : ""; }).join("") || '<div class="xfempty"><p class="note">この問題につないだ一覧(常に・もし・型・手順)はない。</p></div>';
   const past = doc.hist.filter(h => h.mat === r.mat && h.q === r.q);
@@ -6821,12 +6822,12 @@ async function exRvClick(b, d, doc){
   if (b.hasAttribute("data-xqimp")) { V.sheet = { k: "x-imp" }; render(); return true; }
   if (d.xqexp != null && b.hasAttribute("data-xqexp")) { const t = exqExport(doc, d.xqexp || null); if (!t) { toast("本文や設問の入っている問題がない"); return true; } if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(() => toast("演習の問題をコピーした(" + (t.match(/^# 演習の問題$/gm) || []).length + "問)"), () => prompt("コピーしてください", t)); else prompt("コピーしてください", t); return true; }
   if (b.hasAttribute("data-xqiread")) { const t = $("xqi").value; V.sheet.text = t; V.sheet.plan = exqPlan(doc, exqParse(t)); render(); return true; }
-  if (b.hasAttribute("data-xqiapply")) { const pl = V.sheet.plan || []; if (!pl.length) return true; const n = exqApply(doc, pl); await exSave(doc); V.sheet = null; se("add"); toast("取り込んだ:" + n + "問"); render(); return true; }
+  if (b.hasAttribute("data-xqiapply")) { const pl = V.sheet.plan || []; if (!pl.length) return true; try { for (const p of pl) if (p.b.pics) p.b.pics = await exPicsSave(p.b.pics); } catch (e) { toast("絵を保存できなかった:" + (e && e.message || e)); return true; } const n = exqApply(doc, pl); await exSave(doc); V.sheet = null; se("add"); toast("取り込んだ:" + n + "問"); render(); return true; }
   if (d.xqovr) { const [mid, qid] = d.xqovr.split("|"), q = xqGet(doc, mid, qid); if (!q) return true; const a = exAxisRead("xq"); if (a.ent) q.ent = a.ent; else delete q.ent; if (a.rvt.length) q.rvt = a.rvt; else delete q.rvt; if (a.np) q.np = a.np; else delete q.np; await exSave(doc); toast("この問題だけ変えた"); render(); return true; }
   if (d.xqovr0) { const [mid, qid] = d.xqovr0.split("|"), q = xqGet(doc, mid, qid); if (!q) return true; delete q.ent; delete q.rvt; delete q.np; await exSave(doc); render(); return true; }
   const r = EXV.run; if (!r) return false;
   if (b.hasAttribute("data-xlap")) { r.readSec = r.sec; se("tick"); render(); return true; }
-  if (b.hasAttribute("data-xwcopy")) { const m = exMat(doc, r.mat), q = m.items.find(x => x.id === r.q), t = ["# お題", q.qlist ? q.qlist.map(x => x.t).join("\n") : String(q.qs || "").replace(/<[^>]+>/g, ""), q.crit ? "\n# 減点の観点\n" + q.crit : "", "\n# 自分の答え(" + exWc(r.write) + "語)", r.write || ""].join("\n");
+  if (b.hasAttribute("data-xwcopy")) { const m = exMat(doc, r.mat), q = m.items.find(x => x.id === r.q), t = ["# お題", q.qlist ? q.qlist.map(x => x.t).join("\n") : String(q.qs || "").replace(/<[^>]+>/g, ""), q.picd ? "\n# 絵の内容(問題の絵に描かれていること)\n" + q.picd : "", q.crit ? "\n# 減点の観点\n" + q.crit : "", "\n# 自分の答え(" + exWc(r.write) + "語)", r.write || ""].join("\n");
     if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(() => toast("答えをコピーした"), () => prompt("コピーしてください", t)); else prompt("コピーしてください", t); return true; }
   if (d.atool) { EXV.atool = d.atool; r.anStart = null; r.anTag = null; exAnnoRedraw(); return true; }
   if (b.hasAttribute("data-afs")) { EXV.afs = !EXV.afs; try { localStorage.setItem("a2afs", EXV.afs ? "1" : "0"); } catch (e) {} exAnnoRedraw(); return true; }
@@ -6860,7 +6861,20 @@ const exTileDate = (doc, m, q) => { const N = exQNext(doc, m, q); return N.next 
 const escNl = s => esc(String(s || "")).replace(/\n/g, "<br>");
 const exParas = t => String(t || "").replace(/\r/g, "").split(/\n\s*\n/).map(p => p.replace(/\s*\n\s*/g, " ").replace(/^\s*\[\d+\]\s*/, "").trim()).filter(Boolean);
 const exTok = p => String(p).split(/\s+/).filter(Boolean);
-const exHasText = q => !!(q && (q.ptext || q.body || q.qlist || q.qs));
+const exHasText = q => !!(q && (q.ptext || q.body || q.qlist || q.qs || (q.pics && q.pics.length)));
+/* 問題の絵(r7.48):取り込むときに data:image の行や <svg> を画像として端末のメディアに入れ(同期で media/ へ)、問題には名前だけ持つ。同じ絵は同じ名前になるので、何度取り込んでも増えない */
+function exPicHash(t){ let h = 2166136261; for (let i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36); }
+function exSvgClean(t){ return String(t).replace(/<script[\s\S]*?<\/script>/gi, "").replace(/<foreignObject[\s\S]*?<\/foreignObject>/gi, "").replace(/\son[a-z]+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, "").replace(/(href\s*=\s*["'])\s*(?!#|data:image\/)[^"']*(["'])/gi, "$1#$2"); }
+async function exPicsSave(list){ const out = [];
+  for (const x of list) {
+    if (/^data:image\//.test(x)) { const m = /^data:(image\/[a-z+]+);base64,(.*)$/.exec(x); const bin = atob(m[2]), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i); const blob = new Blob([u8], { type: m[1] }); out.push(await mediaSave(blob, "ex_" + exPicHash(x) + "." + (MEDIA_EXT[m[1]] || "png"), true)); }
+    else if (/^<svg/i.test(x)) { let t = exSvgClean(x); if (!/xmlns=/.test(t)) t = t.replace(/^<svg/i, '<svg xmlns="http://www.w3.org/2000/svg"'); out.push(await mediaSave(new Blob([t], { type: "image/svg+xml" }), "ex_" + exPicHash(t) + ".svg", true)); }
+    else out.push(x); }
+  return out; }
+const exPicsHtml = q => q && q.pics && q.pics.length ? `<div class="xpics">${q.pics.map(n => `<img data-a2m="${esc(n)}" alt="問題の絵">`).join("")}</div>` : "";
+/* 画面に出た問題の絵に、メディアの中身をつなぐ */
+(function(){ const fill = () => document.querySelectorAll("img[data-a2m]:not([src])").forEach(im => { const n = im.getAttribute("data-a2m"); im.setAttribute("src", "data:image/gif;base64,R0lGODlhAQABAAAAACw="); A2.mediaUrl(n).then(u => { if (u) im.src = u; else im.alt = "絵が見つからない(" + n + ")"; }, () => {}); });
+  const go = () => { try { new MutationObserver(fill).observe(document.body, { childList: true, subtree: true }); fill(); } catch (e) {} }; if (document.body) go(); else document.addEventListener("DOMContentLoaded", go); })();
 const exAnHas = an => !!(an && ((an.m || []).length || (an.sl || []).length || Object.keys(an.tg || {}).length || Object.keys(an.memo || {}).length));
 const exWpm = (q, r) => q && q.words ? Math.round(q.words / Math.max(1, r.readSec || r.sec) * 60) : 0;
 const exWc = t => String(t || "").trim() ? String(t).trim().split(/\s+/).length : 0;
@@ -6924,7 +6938,7 @@ function exDedParse(t){ const items = []; String(t || "").replace(/\r/g, "").spl
 function exDedGrade(total){ const o = exRvOpt(); return total <= 0 ? "○" : total <= (+o.dedT || 5) ? "△" : "×"; }
 /* ── 演習の問題を文で取り込む・まとめてコピー ── */
 const EXQ_META = { 問題集: "mat", 番号: "no", 名前: "no", ノートタイプ: "ent", 復習の型: "rvt", 出典: "src", 語数: "words", 領域: "area", 音源: "audio" };
-const EXQ_FORMAT = ["# 演習の問題", "## 問題集:やっておきたい英語長文500(ばらの問題なら「ばら」。「英語長文::500」のように :: で区切ると、デッキの下のデッキになる)", "## 番号:12(ばらの問題なら、問題の名前)", "## ノートタイプ:長文読解", "## 出典:2019 東大 1(B)", "## 語数:520", "## 領域:(問題集とちがうときだけ)", "## 音源:(リスニングの URL。書くと読み上げでなく、この音源を流す)", "## 話し手", "- Lecturer:男(リスニング。男・女はなくてよい)", "## 台本", "Lecturer: Today I want to talk about …(1行 = 1発言。「名前: 英文」。空行は少し長めの間)", "## 本文", "段落ごとに空行。段落番号は書かない", "## 設問", "### 問1", "…", "## 模範解答", "### 問1", "…", "## 解説", "…", "## 設問の印", "- 問1:2R3", "## ★ポイント", "- フローチャートの箱の見出し", "## 箱の例", "- 箱の見出し:見たもの → したこと(段落など。なくてよい)", "- 上の箱の見出し > 箱の見出し:…(見出しが同じ箱が2つ以上あるとき)", "## 減点の観点", "(自由英作文:何を見て減点するか)"].join("\n");
+const EXQ_FORMAT = ["# 演習の問題", "## 問題集:やっておきたい英語長文500(ばらの問題なら「ばら」。「英語長文::500」のように :: で区切ると、デッキの下のデッキになる)", "## 番号:12(ばらの問題なら、問題の名前)", "## ノートタイプ:長文読解", "## 出典:2019 東大 1(B)", "## 語数:520", "## 領域:(問題集とちがうときだけ)", "## 音源:(リスニングの URL。書くと読み上げでなく、この音源を流す)", "## 話し手", "- Lecturer:男(リスニング。男・女はなくてよい)", "## 台本", "Lecturer: Today I want to talk about …(1行 = 1発言。「名前: 英文」。空行は少し長めの間)", "## 本文", "段落ごとに空行。段落番号は書かない", "## 設問", "### 問1", "…", "## 模範解答", "### 問1", "…", "## 解説", "…", "## 設問の印", "- 問1:2R3", "## ★ポイント", "- フローチャートの箱の見出し", "## 箱の例", "- 箱の見出し:見たもの → したこと(段落など。なくてよい)", "- 上の箱の見出し > 箱の見出し:…(見出しが同じ箱が2つ以上あるとき)", "## 減点の観点", "(自由英作文:何を見て減点するか)", "## 絵", "(問題に絵・図があるとき。1枚ごとに data:image/…;base64,… の1行か <svg>…</svg>。取り込むと画像として保存し、問題の画面に出す)", "## 絵の説明", "(絵に描かれていることを文で。解く画面には出さず、添削の道具へコピーするときに付ける)"].join("\n");
 function exqParse(text){ const out = []; let cur = null, sec = null, sub = null;
   String(text || "").replace(/\r/g, "").split("\n").forEach(raw => { const t = raw.trim(); let m;
     if (/^#\s*演習の問題\s*$/.test(t)) { cur = { meta: {}, sec: {} }; out.push(cur); sec = null; sub = null; return; }
@@ -6937,6 +6951,7 @@ function exqParse(text){ const out = []; let cur = null, sec = null, sub = null;
   const list = s => s ? (s.subs.length ? s.subs.map(x => ({ n: qn(x.h), t: txt(x.lines) })).filter(x => x.t || x.n) : txt(s.lines) ? [{ n: "1", t: txt(s.lines) }] : []) : null;
   const secOf = (b, ...ks) => { for (const k of ks) if (b.sec[k]) return b.sec[k]; return null; };
   return out.map(b => { const M = b.meta, o = { mat: M.mat || "", loose: /^ばら/.test(M.mat || ""), no: (M.no || "").trim(), entName: M.ent || "", rvt: [], src: M.src, words: M.words ? +String(M.words).replace(/[^0-9]/g, "") || null : undefined, area: M.area, audio: M.audio };
+    const s絵 = secOf(b, "絵", "図", "イラスト"); if (s絵) { const raw = txt(s絵.lines), P = []; raw.replace(/data:image\/(?:png|jpe?g|gif|webp|svg\+xml);base64,[A-Za-z0-9+\/=]+/g, x => { P.push(x); return ""; }).replace(/<svg[\s\S]*?<\/svg>/gi, x => { P.push(x); return ""; }).split("\n").forEach(l => { l = l.replace(/^\s*[-*・]\s*/, "").trim(); if (/^[^\s<>"']+\.(png|jpe?g|gif|webp|svg)$/i.test(l)) P.push(l); }); if (P.length) o.pics = P; } { const s絵説 = secOf(b, "絵の説明", "絵の内容"); if (s絵説 && txt(s絵説.lines)) o.picd = txt(s絵説.lines); }
     const s本文 = secOf(b, "本文"), s設問 = secOf(b, "設問"), s答 = secOf(b, "模範解答", "解答"), s解説 = secOf(b, "解説"), s印 = secOf(b, "設問の印"), s星 = secOf(b, "★ポイント", "ポイント", "★"), s観点 = secOf(b, "減点の観点"), s例 = secOf(b, "箱の例");
     if (s本文) o.ptext = exParas(txt(s本文.lines));
     if (s設問) o.qlist = list(s設問); if (s答) o.alist = list(s答);
@@ -6955,14 +6970,14 @@ function exqPlan(doc, blocks){ const areas = exAreas(doc), newM = new Set();
     const area = b.area || (q && q.area) || (m && m.area) || (ent && areas.includes(ent.area) ? ent.area : "");
     if (b.stars && b.stars.length) { const root = area ? xfRoot(doc, false, area) : null; b.stars.forEach(h => { if (!root || !xfFindH(doc, root, h)) warn.push("★「" + h + "」が" + (area ? "「" + area + "」の" : "") + "フローチャートに見つからない → ★ は付けない"); }); }
     const unb = []; if (b.bex && b.bex.length) { const T = xfExTargets(doc, area); b.bex.forEach(e => { if (e.bad) return unb.push({ line: e.line, why: "「箱の見出し:例」の形になっていない" }); const r = area ? xfExResolve(T, e.path) : { why: "領域が決まっていない" }; if (!r.nd) unb.push({ line: e.line, why: (area && !T.length ? "「" + area + "」のフローチャートがまだない" : r.why) }); }); }
-    const parts = [b.ptext ? "本文 " + b.ptext.length + "段落" : "", b.bex && b.bex.length > unb.length ? "箱の例 " + (b.bex.length - unb.length) : "", b.words ? b.words + "語" : "", b.qlist ? "設問 " + b.qlist.length : "", b.alist ? "模範解答 " + b.alist.length : "", b.expl ? "解説" : "", b.qtags ? "設問の印 " + Object.keys(b.qtags).length : "", b.stars ? "★ " + b.stars.length : "", b.crit ? "減点の観点" : "", b.audio ? "音源" : ""].filter(Boolean);
+    const parts = [b.ptext ? "本文 " + b.ptext.length + "段落" : "", b.bex && b.bex.length > unb.length ? "箱の例 " + (b.bex.length - unb.length) : "", b.words ? b.words + "語" : "", b.qlist ? "設問 " + b.qlist.length : "", b.alist ? "模範解答 " + b.alist.length : "", b.expl ? "解説" : "", b.qtags ? "設問の印 " + Object.keys(b.qtags).length : "", b.stars ? "★ " + b.stars.length : "", b.crit ? "減点の観点" : "", b.audio ? "音源" : "", b.pics ? "絵 " + b.pics.length : ""].filter(Boolean);
     const first = kind === "new" && !newM.has(b.mat); if (kind === "new") newM.add(b.mat);
     return { b, kind, ent, area, first, unb, title: (b.loose ? "ばらの問題 · " : b.mat + " · ") + b.no, det: (kind === "upd" ? "書き換える:" : "") + (parts.join(" · ") || "中身なし") + (first ? " · 問題集「" + b.mat + "」を作る(" + (ent ? ent.name : "ノートタイプなし") + "" + ")" : ""), warn }; }); }
 function exqApply(doc, plan){ let n = 0; const areas = exAreas(doc);
   plan.forEach(p => { const b = p.b; let m = b.loose ? null : doc.mats.find(x => x.name === b.mat);
     if (!b.loose && !m) { m = { id: "M" + A2.uid(), name: b.mat, kind: "", area: p.area || "", items: [], rvt: b.rvt.length ? b.rvt : ["redo"] }; if (p.ent) m.ent = p.ent.id; if (m.rvt.includes("one")) m.how = "self"; doc.mats.push(m); }
     const items = b.loose ? doc.loose : m.items; let q = items.find(x => x.n === b.no); if (!q) { q = { id: (b.loose ? "L" : "q") + A2.uid() + (b.loose ? "" : b.no), n: b.no, s: "" }; items.push(q); }
-    ["src", "audio", "ptext", "qlist", "alist", "expl", "qtags", "crit", "spk", "script"].forEach(k => { if (b[k] != null && b[k] !== "") q[k] = b[k]; }); if (b.words) q.words = b.words; if (b.ptext) delete q.body; if (b.qlist) { delete q.qs; q.np = Math.max(1, b.qlist.length); } if (b.alist) delete q.ans;
+    ["src", "audio", "ptext", "qlist", "alist", "expl", "qtags", "crit", "spk", "script", "pics", "picd"].forEach(k => { if (b[k] != null && b[k] !== "") q[k] = b[k]; }); if (b.words) q.words = b.words; if (b.ptext) delete q.body; if (b.qlist) { delete q.qs; q.np = Math.max(1, b.qlist.length); } if (b.alist) delete q.ans;
     if (b.area && (b.loose || b.area !== m.area)) q.area = b.area; else if (b.loose && !q.area && p.area) q.area = p.area;
     const mm = b.loose ? {} : m; if (p.ent && p.ent.id !== mm.ent) q.ent = p.ent.id; if (b.rvt.length && JSON.stringify(b.rvt) !== JSON.stringify(mm.rvt || ["redo"])) q.rvt = b.rvt;
     if (b.stars && b.stars.length) { const a = q.area || (m && m.area) || "", root = a ? xfRoot(doc, false, a) : null; if (root) { q.fx = q.fx || {}; const ids = b.stars.map(h => xfFindH(doc, root, h)).filter(Boolean); q.fx.pts = [...new Set((q.fx.pts || []).concat(ids))]; } }
@@ -6978,7 +6993,7 @@ function exqExport(doc, mid){ const mats = mid ? [exMat(doc, mid)] : exAllMats(d
     if (q.qtags && Object.keys(q.qtags).length) L.push("## 設問の印", Object.entries(q.qtags).map(([n, t]) => "- 問" + n + ":" + t).join("\n"));
     const ar = xqArea(doc, m.id, q), rt = ar ? xfRoot(doc, false, ar) : null, st = rt ? xqNames(doc, rt, (q.fx && q.fx.pts) || []) : []; if (st.length) L.push("## ★ポイント", st.map(([, h]) => "- " + h).join("\n"));
     { const mine = []; xfEachNode(doc, x => (x.ex || []).forEach(e => { if (e.mid === m.id && e.qid === q.id) mine.push([x, e]); })); if (mine.length) { const T = xfExTargets(doc, ar); L.push("## 箱の例", mine.map(([x, e]) => "- " + xfExPath(T, x).join(" > ") + ":" + xfExOut(e.t, e.p)).join("\n")); } }
-    if (q.crit) L.push("## 減点の観点", q.crit); out.push(L.join("\n")); }));
+    if (q.crit) L.push("## 減点の観点", q.crit); if (q.pics && q.pics.length) L.push("## 絵", q.pics.join("\n")); if (q.picd) L.push("## 絵の説明", q.picd); out.push(L.join("\n")); }));
   return out.join("\n\n"); }
 function exImpSheet(sh){ const pl = sh.plan;
   return `<h3>演習の問題を取り込む</h3><p class="note" style="margin:-.2rem 0 .4rem">「英語演習づくり」で出た文を貼る。いくつ続けて書いてもよい。</p>
@@ -7176,7 +7191,7 @@ function exPeek(){ const P = EXV.peek, doc = exDoc(P.sid), m = exMat(doc, P.mid)
     <div class="exscroll xpeek"><p class="note xpk-note">見るだけ。時間は計らず、記録も予定も変わらない。</p>
       <div class="card xpk-info">${info.map(([k, v, raw]) => `<div><span>${k}</span><b>${raw ? v : esc(v)}</b></div>`).join("")}</div><div style="margin:-.2rem 0 .6rem;text-align:right"><button class="linkx" data-xq="${esc(P.mid)}|${esc(P.qid)}">名前・記録・直す</button></div>
       ${empty ? '<div class="xfempty"><p class="note">この問題には、本文・設問・解答が入っていない(番号だけ)。手元の問題集で解く。</p></div>' : ""}
-      ${sec("本文", q.ptext ? q.ptext.length + "段落" + (q.words ? " · " + q.words + "語" : "") : "", body)}${q.audio ? `<div class="xaud"><audio controls preload="none" src="${esc(q.audio)}"></audio></div>` : ""}
+      ${sec("本文", q.ptext ? q.ptext.length + "段落" + (q.words ? " · " + q.words + "語" : "") : "", body)}${q.pics && q.pics.length ? sec("絵", q.pics.length + "枚", exPicsHtml(q)) : ""}${q.audio ? `<div class="xaud"><audio controls preload="none" src="${esc(q.audio)}"></audio></div>` : ""}
       ${sec("設問", q.qlist ? q.qlist.length + "つ" : "", qs)}${sec("模範解答", "", ans)}${sec("解説", "", q.expl ? `<div class="exprob">${plainQ ? escNl(q.expl) : q.expl}</div>` : "")}
       ${sec("設問の印", "", Object.keys(tags).length ? `<div class="card xpk-list">${Object.entries(tags).map(([n, t]) => `<span>問${esc(n)} <b>${esc(t)}</b></span>`).join("")}</div>` : "")}
       ${sec("★ポイント", area ? "「" + area + "」のフローチャート" : "", stars.length ? `<div class="card xpk-list">${stars.map(([, h]) => `<span>★ ${esc(h)}</span>`).join("")}</div>` : "")}
@@ -8121,7 +8136,7 @@ document.addEventListener("input", e => { const t = e.target; if (!V.sheet) retu
    ・変わった分のファイルがたまったら、どれかの端末が全体のファイル(sync/notes/… など)にまとめ直し、古いものを片づける
    ・記録は1件ずつ見比べて、新しいほうを残す。消した印も伝える。復習の記録は足すだけ */
 "use strict";
-window.APP_VER_SYNC = "r7.47";
+window.APP_VER_SYNC = "r7.48";
 const SYNC = { busy: false, err: "", last: 0, timer: null, note: "", again: false, p: null };
 const STORES_SYNC = ["notetypes", "decks", "subjects", "stages", "notes", "cards", "revlog", "exsub", "memos", "wh", "cfg"];   // 先に入れ物(ノートタイプ・デッキ)、次にノート、それからカードと記録
 const conn = () => A2.S.meta.conn || null;
