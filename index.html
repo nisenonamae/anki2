@@ -194,6 +194,12 @@ mjx-container:not([display]) svg{vertical-align:-.25ex}.cardbox .cloze{color:var
 .deck.dord .dmv{flex:none;width:2rem;height:2rem;border:1px solid var(--rule);background:var(--white);border-radius:4px;font-size:.95rem;color:var(--sub)}.deck.dord .dmv:disabled{opacity:.3}.dtree .deck .tg{border:0;background:none;width:1.2rem;padding:0;color:var(--sub);font-size:.8rem}
 .gear{border:1px solid var(--rule);background:var(--white);border-radius:4px;width:2rem;height:1.9rem;padding:0;font-size:.9rem}
 /* 統計 */
+#wtpill{position:fixed;top:.5rem;left:50%;transform:translateX(-50%);z-index:9000;font:600 .95rem/1 inherit;font-variant-numeric:tabular-nums;padding:.35rem .8rem;border-radius:999px;border:1px solid var(--ink);background:var(--white);color:var(--ink);cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.12)}
+#wtres{position:fixed;inset:0;z-index:9500;background:rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;padding:1rem}.wtcard{background:var(--paper);border-radius:10px;padding:1rem 1.1rem;width:min(100%,360px);display:grid;gap:.6rem}.wtcard h3{margin:0}
+.wtbig{display:grid;gap:.1rem}.wtbig small{color:var(--sub);font-size:.8rem}.wtbig b{font-size:2.2rem;line-height:1.1}.wtbig b small{font-size:.9rem;margin-left:.2rem}.wtbig span{font-size:.85rem}
+.wtrows{display:grid;gap:.2rem}.wtr{display:grid;grid-template-columns:1fr auto 3rem;gap:.5rem;align-items:baseline;font-size:.85rem;padding:.2rem .4rem;border-radius:5px}.wtr.me{background:var(--wave-soft)}.wtr b small{font-weight:400;font-size:.7rem;color:var(--sub)}.wtr>small{color:var(--sub);text-align:right}.wtnext{margin:0;font-size:.9rem}
+.wtmins{display:grid;grid-template-columns:repeat(4,1fr);gap:.5rem}.wtmins button{padding:.8rem 0;border:1px solid var(--rule);border-radius:8px;background:var(--white);font:600 1.4rem/1 inherit;color:var(--ink);cursor:pointer}.wtmins button small{font-size:.75rem;font-weight:400;margin-left:.1rem}.wtmins button.on{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+.wtlog{margin-top:.5rem;display:grid;gap:.15rem;font-size:.78rem}.wtlog div{display:grid;grid-template-columns:6.5rem 6.5rem 5.5rem 1fr;gap:.4rem;color:var(--sub)}.wtlog small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .wayt{display:grid;gap:.3rem}.wayr{display:grid;grid-template-columns:7.5rem 6rem 1fr auto;align-items:baseline;gap:.5rem;padding:.35rem .5rem;border-radius:6px;background:var(--sheet)}.wayr.top{background:var(--ok-soft)}.wayr .wayn{font-size:.85rem}.wayr b{font-size:1.25rem}.wayr b small{font-size:.7rem;font-weight:400;margin-left:.15rem;color:var(--sub)}.waya,.wayc{font-size:.75rem;color:var(--sub)}
 .chart{background:var(--white);border:1px solid var(--rule);border-radius:6px;padding:.55rem .65rem .4rem;margin:.5rem 0}
 .chart h4{margin:0 0 .3rem;font-size:.88rem}.chart h4 small{font-weight:400;color:var(--sub);font-size:.72rem;margin-left:.4rem}
@@ -1906,7 +1912,7 @@ A2.fixFromRecord = async items => { const fix = []; items.forEach(({ c, r }) => 
     fix.push(x); }); if (fix.length) await A2.save("cards", fix); return fix.length; };
 /* 記録が正:カードの状態が復習の記録と食い違っていたら、記録どおりに直す(全部の端末で自動に) */
 A2.healFromRecords = async () => { const au = A2.audit(); if (!au.bad.length) return 0; return await A2.fixFromRecord(au.bad); };
-A2.VER = "r7.54";
+A2.VER = "r7.55";
 window.A2 = A2;
 
 </script>
@@ -1914,7 +1920,7 @@ window.A2 = A2;
 /* ── app.js ── */
 /* Anki2 r1 — 画面。データは core.js の A2.S にある */
 "use strict";
-const APP_VERSION = "r7.54"; window.APP_VER_APP = APP_VERSION;
+const APP_VERSION = "r7.55"; window.APP_VER_APP = APP_VERSION;
 const $ = id => document.getElementById(id), esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const CATS0 = [ { id: "study", name: "学習系" }, { id: "regime", name: "体制系" }, { id: "culture", name: "教養系" } ];
 // r6.66 分類は自由に足す・名前を変える・並べ替える・消せる(cfg "cats" に入れて同期する)
@@ -4670,9 +4676,43 @@ function waySpeed(rv){ const by = { one: [], alt: [], duo2: [] };
   rv.forEach(r => { if (r.kind === 4 || (r.x && (r.x.stage === "handover" || r.x.stage === "reset" || r.x.stage === "back"))) return; if (!(r.kind === 5 || (r.g >= 1 && r.g <= 4))) return; const w = r.w || (r.t < WAY_T0 ? "one" : null); if (w && by[w]) by[w].push(r); });
   return Object.entries(by).map(([w, L]) => { L.sort((a, b) => a.t - b.t); let n = 0, ms = 0; for (let i = 1; i < L.length; i++) { const g = L[i].t - L[i - 1].t; if (g > 0 && g <= 300e3) { if (L[i].g !== 1) n++; ms += g; } }   // 「もう一度」はカードが減らないので数えない(時間には入れる)
     const F = L.filter(r => r.g >= 1 && r.g <= 4), ag = F.filter(r => r.g === 1).length; return { w, all: L.length, n, rate: ms ? n / (ms / 60000) : null, again: F.length ? ag / F.length : null, days: new Set(L.map(r => A2.dayOf(r.t))).size }; }); }
-function waySpeedHtml(rv){ const S = waySpeed(rv), lab = { one: "1つずつ", alt: "1画面で交互", duo2: "2画面で同時" }, best = Math.max(0, ...S.filter(x => x.n >= 30).map(x => x.rate || 0));
+function waySpeedHtml(rv){ const T = wtAll(); if (T.length) return wtStatsHtml(T); const S = waySpeed(rv), lab = { one: "1つずつ", alt: "1画面で交互", duo2: "2画面で同時" }, best = Math.max(0, ...S.filter(x => x.n >= 30).map(x => x.rate || 0));
   if (!S.some(x => x.w !== "one" && x.all)) return ""; 
   return `<div class="chart"><h4>やり方ごとの速さ<small>カードが減った速さ(もう一度は数えない)</small></h4><div class="wayt">${S.map(x => `<div class="wayr${x.n >= 30 && x.rate === best ? " top" : ""}"><span class="wayn">${lab[x.w]}</span><b>${x.rate != null && x.n >= 5 ? x.rate.toFixed(1) : "—"}<small>枚/分</small></b><span class="waya">${x.again != null ? "もう一度 " + Math.round(x.again * 100) + "%" : ""}</span><span class="wayc">${x.all}枚${x.n < 30 && x.all ? " · まだ少ない" : ""}</span></div>`).join("")}</div><p class="note" style="margin:.3rem 0 0">デッキで速さは大きく変わる。比べるときは上でデッキをしぼる。</p></div>`; }
+/* r7.55 速さを計る:時間を決めて、今のやり方(1つずつ・1画面で交互・2画面で同時)で復習し、減った枚数を記録する。
+   同じ時間・同じデッキで A→B→A→B と計れば、集中の度合いの差が打ち消し合う。記録は cfg の waytrial:開始時刻(同期する) */
+const WAY_LAB = { one: "1つずつ", alt: "1画面で交互", duo2: "2画面で同時" };
+const WT = { on: null, tm: null };
+function wtCount(w, t0, t1){ let red = 0, ag = 0; const decks = new Set();
+  for (const r of A2.S.revlog.values()) { if (r.t < t0 || r.t > t1 || (r.w || "one") !== w) continue; if (r.kind === 4 || (r.x && /^(handover|reset|back)$/.test(String(r.x.stage)))) continue;
+    if (r.g === 1) ag++; else if (r.kind === 5 || (r.g >= 2 && r.g <= 4)) red++; else continue; const c = A2.S.cards.get(r.cid), d = c && A2.S.decks.get(c.deck); if (d) decks.add(d.name.split("::").slice(-2).join("::")); }
+  return { red, ag, decks: [...decks] }; }
+async function wtSave(w, t0, t1, min){ const c = wtCount(w, t0, t1), v = { w, t0, t1, min, red: c.red, ag: c.ag, decks: c.decks }; if (c.red + c.ag) await A2.save("cfg", [{ id: "waytrial:" + t0, v }]); return v; }   // 1枚も答えなかった回は残さない
+const wtAll = () => [...A2.S.cfg.values()].filter(x => /^waytrial:/.test(x.id) && x.v && x.v.min).map(x => x.v).sort((a, b) => a.t0 - b.t0);
+function wtSum(){ const by = {}; wtAll().forEach(v => { const o = by[v.w] = by[v.w] || { n: 0, min: 0, red: 0, ag: 0 }; o.n++; o.min += v.min; o.red += v.red; o.ag += v.ag; }); return by; }
+/* 終わったときの結果(index.html でも duo.html でも同じ文) */
+window.A2wtResultHtml = v => { const S = wtSum(), rate = v.red / v.min, nx = ["alt", "duo2"].filter(w => w !== v.w).sort((a, b) => ((S[a] || {}).n || 0) - ((S[b] || {}).n || 0))[0];   // 2画面と交互をくらべる。少ないほうを次に
+  const rows = Object.keys(WAY_LAB).filter(w => S[w]).map(w => `<div class="wtr${w === v.w ? " me" : ""}"><span>${WAY_LAB[w]}</span><b>${(S[w].red / S[w].min).toFixed(1)}<small>枚/分</small></b><small>${S[w].n}回</small></div>`).join("");
+  return `<div class="wtbig"><small>${WAY_LAB[v.w]} · ${v.min}分</small><b>${v.red}<small>枚減った</small></b><span>${rate.toFixed(1)}枚/分 · もう一度 ${v.ag}</span></div>${rows ? `<div class="wtrows">${rows}</div>` : ""}${nx ? `<p class="wtnext">次は <b>${WAY_LAB[nx]}</b> で ${v.min}分。同じデッキで</p>` : ""}`; };
+window.A2wtSave = wtSave; window.A2se = k => se(k);
+function wtSheet(){ const last = +(localStorage.getItem("a2wtmin") || 10), w = rvWay();
+  return `<h3>速さを計る</h3><p class="note" style="margin-top:0">今のやり方(<b>${WAY_LAB[w]}</b>)で、決めた時間だけ復習する。終わると減った枚数が出る。計っている間は止めない。</p><div class="wtmins">${[5, 10, 15, 20].map(m => `<button class="${m === last ? "on" : ""}" data-wtgo="${m}">${m}<small>分</small></button>`).join("")}</div>`; }
+function wtStart(min){ try { localStorage.setItem("a2wtmin", String(min)); } catch (e) {} const w = rvWay();
+  if (w === "duo2") { try { if (parent !== window && parent.A2duoTrial) { parent.A2duoTrial(min); return; } } catch (e) {} }
+  const t0 = Date.now(); WT.on = { w, t0, t1: t0 + min * 60e3, min }; clearInterval(WT.tm); WT.tm = setInterval(wtTick, 250); wtTick(); }
+function wtTick(){ const o = WT.on; if (!o) return; let el = $("wtpill"); if (!el) { el = document.createElement("button"); el.id = "wtpill"; el.type = "button"; el.title = "押すとやめる"; document.body.appendChild(el); el.onclick = () => { if (confirm("計るのをやめる?(記録しない)")) wtStop(); }; }
+  const left = o.t1 - Date.now(); if (left <= 0) { wtEnd(); return; } el.textContent = "⏱ " + Math.floor(left / 60000) + ":" + String(Math.floor(left / 1000) % 60).padStart(2, "0"); }
+function wtStop(){ WT.on = null; clearInterval(WT.tm); const el = $("wtpill"); if (el) el.remove(); }
+async function wtEnd(){ const o = WT.on; wtStop(); if (!o) return; const v = await wtSave(o.w, o.t0, o.t1, o.min); se("done"); wtShow(v); }
+function wtShow(v){ const old = $("wtres"); if (old) old.remove(); const w = document.createElement("div"); w.id = "wtres"; w.innerHTML = `<div class="wtcard"><h3>計り終わった</h3>${A2wtResultHtml(v)}<button class="btn" data-wtclose>閉じる</button></div>`; document.body.appendChild(w); }
+document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("button"); if (!b) return;
+  if (b.hasAttribute("data-wtopen")) { V.sheet = { k: "wt" }; render(); return; }
+  if (b.dataset.wtgo) { V.sheet = null; render(); wtStart(+b.dataset.wtgo); return; }
+  if (b.hasAttribute("data-wtclose")) { const w = $("wtres"); if (w) w.remove(); return; } });
+function wtStatsHtml(T){ const S = wtSum(), best = Math.max(...Object.values(S).map(o => o.red / o.min));
+  return `<div class="chart"><h4>やり方ごとの速さ<small>時間を決めて計った結果 · 1分あたりに減った枚数</small></h4><div class="wayt">${Object.keys(WAY_LAB).filter(w => S[w]).map(w => { const o = S[w], r = o.red / o.min; return `<div class="wayr${r === best && Object.keys(S).length > 1 ? " top" : ""}"><span class="wayn">${WAY_LAB[w]}</span><b>${r.toFixed(1)}<small>枚/分</small></b><span class="waya">もう一度 ${o.red + o.ag ? Math.round(o.ag / (o.red + o.ag) * 100) : 0}%</span><span class="wayc">${o.n}回 · ${o.min}分</span></div>`; }).join("")}</div>
+    <div class="wtlog">${T.slice(-8).reverse().map(v => `<div><span>${A2.dayStr(A2.dayOf(v.t0))} ${new Date(v.t0).toTimeString().slice(0, 5)}</span><span>${WAY_LAB[v.w]}</span><span>${v.min}分 ${v.red}枚</span><small>${esc((v.decks || []).join("・"))}</small></div>`).join("")}</div>
+    <p class="note" style="margin:.3rem 0 0">復習の「その他 › 速さを計る」で計る。同じデッキ・同じ時間帯で、A→B→A→B と交互に計ると比べやすい。</p></div>`; }
 function stats(){ const today = A2.today(), sc = V.stScope || "all";
   const inScope = d => { if (!d) return false; if (sc === "all") return true; if (sc.startsWith("cat:")) { const s = [...A2.S.subjects.values()].find(x => x.name === d.name.split("::")[0]); return s && s.cat === sc.slice(4); } const nm = sc.slice(5); return d.name === nm || d.name.startsWith(nm + "::"); };
   const cards = [...A2.S.cards.values()].filter(c => inScope(A2.S.decks.get(c.deck))), cset = new Set(cards.map(c => c.id)), rv = [...A2.S.revlog.values()].filter(r => cset.has(r.cid)), days = V.stDays || 90;
@@ -5199,8 +5239,9 @@ function sheetHtml(){ const sh = V.sheet; if (!sh) return "";
   if (sh.k === "newdeck") { const subs = [...A2.S.subjects.values()], sid = sh.sid || (subs.find(x => x.cat === V.cat) || subs[0] || {}).id; if (!subs.length) return '<h3>デッキを作る</h3><p class="note">先に分野を作る。</p>'; const s = A2.S.subjects.get(sid), parents = [...A2.S.decks.values()].filter(d => d.name.split("::")[0] === s.name).map(d => d.name.split("::").slice(1).join("::")).filter(Boolean);
     return `<h3>デッキを作る</h3><div class="f"><label>分野</label><select id="nd-s">${subs.map(x => `<option value="${x.id}"${x.id === sid ? " selected" : ""}>${esc(x.name)}</option>`).join("")}</select></div><div class="f"><label>どのデッキの中に作るか</label><select id="nd-p"><option value="">(分野のすぐ下)</option>${[...new Set(parents)].sort((() => { const L = A2.dordOf(s.id); return L ? A2.dordRel(L) : (a, b) => a.localeCompare(b, "ja"); })()).map(p => `<option value="${esc(p)}">${esc(p.replace(/::/g, " › "))}</option>`).join("")}</select></div><div class="f"><label>デッキの名前</label><input id="nd-n" style="width:100%;padding:.4rem .5rem;border:1px solid var(--rule);border-radius:3px"></div><button class="btn" data-ndsave>作る</button>`; }
   if (sh.k === "custom") return `<h3>カスタム学習</h3><p class="note" style="margin-top:0">検索の書き方で集めたカードを、今だけ回す。</p><div class="mlist">${[["is:due prop:lapses>2", "忘れやすいカード"], ["flag:1", "赤い旗のカード"], ["rated:1", "今日復習したカード"], ["tag:leech", "何度も忘れたカード(leech)"]].map(([q, t]) => `<button data-custgo="${esc(q)}"><b>${t}</b><small>${esc(q)}</small></button>`).join("")}</div><div class="f" style="margin-top:.5rem"><label>自分で書く</label><input id="cust-q" placeholder="例:deck:英語* is:due" style="width:100%;padding:.4rem .5rem;border:1px solid var(--rule);border-radius:3px"></div><button class="btn sm" data-custgo="">このカードで回す</button>`;
+  if (sh.k === "wt") return wtSheet();
   if (sh.k === "rvmore") { const c = A2.S.cards.get(sh.id), n = A2.S.notes.get(c.nid); return `<h3>このカード</h3><div class="delrow"><button class="bigedit" data-rvedit><i>✎</i>カードを編集<small>直すと、見た目がすぐ変わる</small></button>${(() => { const k = [...A2.S.cards.values()].filter(x => x.nid === c.nid).length; return `<button class="bigdel" data-rvdel title="ノートごと消す(新規ならすぐ。PC では Delete キー)"><i>🗑</i>消す<small>ノートごと${k > 1 ? "・" + k + "枚" : ""}</small></button>${k > 1 ? `<button class="bigdel" data-rvdel1 title="このカードだけ消す(同じノートのほかのカードは残す)"><i>🗑</i>1枚だけ<small>ほかは残す</small></button>` : ""}`; })()}</div><div class="flgrid">${["なし", "赤", "橙", "緑", "青", "桃", "水", "紫"].map((t, i) => `<button data-setflag="${i}" aria-pressed="${(c.flag || 0) === i}"><span class="fl" style="background:${FL[i] || "transparent"}"></span>${t}</button>`).join("")}</div>
-      <div class="bigacts"><button data-rvask><i>?</i>AIに解説してもらう</button><button data-toybox><i>◆</i>動き図の箱</button><button data-aichat><i>↗</i>${whAiChat() ? "開くチャットを変える" : "開くチャットを決める"}</button><button data-rvmark><i>★</i>${n.tags.includes("marked") ? "印を外す" : "印を付ける"}</button><button data-rvbury><i>⏭</i>明日へ延期</button><button data-rvsusp><i>⏸</i>一時停止</button><button data-pcset><i>⏱</i>ペース</button><button data-rvwh><i>📦</i>倉庫に戻す</button><button data-rvinfo><i>ⓘ</i>カードの情報</button><button data-rvbrowse><i>🔎</i>ブラウザで見る</button><button data-rvstg><i>▤</i>段階</button><button data-rvreplay><i>🔊</i>音をもう一度</button><button data-rvfs><i>⛶</i>${fsDoc().fullscreenElement ? "全画面をやめる" : "全画面にする"}</button><button data-wbtoggle><i>✐</i>${WB.on ? "ホワイトボードを閉じる" : "ホワイトボード"}</button><button data-rvmemo><i>📝</i>このデッキのメモ${rvCur() && memoOpenN(rvCur().deck) ? "(" + memoOpenN(rvCur().deck) + ")" : ""}</button><button data-rvrec><i>●</i>録音(自分の声)</button><button data-voice><i>🎤</i>声で操作 ${VOICE.on ? "入" : "切"}</button></div>`; }
+      <div class="bigacts"><button data-wtopen><i>⏱</i>速さを計る</button><button data-rvask><i>?</i>AIに解説してもらう</button><button data-toybox><i>◆</i>動き図の箱</button><button data-aichat><i>↗</i>${whAiChat() ? "開くチャットを変える" : "開くチャットを決める"}</button><button data-rvmark><i>★</i>${n.tags.includes("marked") ? "印を外す" : "印を付ける"}</button><button data-rvbury><i>⏭</i>明日へ延期</button><button data-rvsusp><i>⏸</i>一時停止</button><button data-pcset><i>⏱</i>ペース</button><button data-rvwh><i>📦</i>倉庫に戻す</button><button data-rvinfo><i>ⓘ</i>カードの情報</button><button data-rvbrowse><i>🔎</i>ブラウザで見る</button><button data-rvstg><i>▤</i>段階</button><button data-rvreplay><i>🔊</i>音をもう一度</button><button data-rvfs><i>⛶</i>${fsDoc().fullscreenElement ? "全画面をやめる" : "全画面にする"}</button><button data-wbtoggle><i>✐</i>${WB.on ? "ホワイトボードを閉じる" : "ホワイトボード"}</button><button data-rvmemo><i>📝</i>このデッキのメモ${rvCur() && memoOpenN(rvCur().deck) ? "(" + memoOpenN(rvCur().deck) + ")" : ""}</button><button data-rvrec><i>●</i>録音(自分の声)</button><button data-voice><i>🎤</i>声で操作 ${VOICE.on ? "入" : "切"}</button></div>`; }
   if (sh.k === "flag") return `<h3>旗</h3><div class="flgrid">${["なし", "赤", "橙", "緑", "青", "桃", "水", "紫"].map((t, i) => `<button data-setflag="${i}"><span class="fl" style="background:${FL[i] || "transparent"}"></span>${t}</button>`).join("")}</div>`;
   if (sh.k === "info") { const c = A2.S.cards.get(sh.id), n = A2.S.notes.get(c.nid), today = A2.today(), revs = [...A2.S.revlog.values()].filter(r => r.cid === c.id).sort((a, b) => b.t - a.t);
     setTimeout(() => mediaDiag(c.id), 0);
@@ -6132,7 +6173,7 @@ if (document.readyState === "complete") boot1(); else { document.addEventListene
 /* ── exercise.js ── */
 /* Anki2 演習 — 材料(問題集・ばらの問題)・解法の地図・結果・画面いっぱいの演習。データは分野ごとに A2.S.exsub */
 "use strict";
-window.APP_VER_EX = "r7.54";
+window.APP_VER_EX = "r7.55";
 const EXK = [ ["常に", "常に意識", "読んでいるあいだ、ずっと意識すること"], ["もし", "もし〜なら", "何かに出会ったら、こうする"], ["型", "問題の型", "この型の問題が出たら、こう解く"], ["手順", "手順", "この順番で進める"] ];
 let EXV = { fview: "flow", fopen: [], flink: null, fsx: {}, sub: null, tab: "材料", area: null, kind: "常に", mat: null, run: null, mopen: {}, mstep: {}, adding: false };
 /* r5.17 お試し:EXV.trial = { sid, doc(写し), subj?, ent? } のあいだは、その分野の記録を写しに向ける。写しは保存しない */
@@ -8311,7 +8352,7 @@ document.addEventListener("input", e => { const t = e.target; if (!V.sheet) retu
    ・変わった分のファイルがたまったら、どれかの端末が全体のファイル(sync/notes/… など)にまとめ直し、古いものを片づける
    ・記録は1件ずつ見比べて、新しいほうを残す。消した印も伝える。復習の記録は足すだけ */
 "use strict";
-window.APP_VER_SYNC = "r7.54";
+window.APP_VER_SYNC = "r7.55";
 const SYNC = { busy: false, err: "", last: 0, timer: null, note: "", again: false, p: null };
 const STORES_SYNC = ["notetypes", "decks", "subjects", "stages", "notes", "cards", "revlog", "exsub", "memos", "wh", "cfg"];   // 先に入れ物(ノートタイプ・デッキ)、次にノート、それからカードと記録
 const conn = () => A2.S.meta.conn || null;
