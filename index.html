@@ -350,6 +350,7 @@ body.rvmode .wrap{max-width:none;padding:0}
 .xfexf{margin:.35rem 0 0;display:grid;gap:.3rem}.xfexf textarea,.xfexf input{width:100%;box-sizing:border-box;font-size:.85rem;padding:.35rem .45rem;border:1px solid var(--rule);border-radius:4px;background:var(--white);color:var(--ink);font-family:inherit}.xfexhid{margin:.3rem 0 0!important;font-size:.75rem}
 .xfouts{display:flex;flex-wrap:wrap;gap:.3rem .7rem;margin:.4rem 0 0;font-size:.8rem;color:var(--sub)}.xfouts i{font-style:normal;font-weight:700;color:var(--wave);margin-right:.2rem}
 .xfacts{display:flex;flex-wrap:wrap;gap:.4rem;margin-top:.55rem}
+.xdest{display:grid;grid-template-columns:1fr 1.6fr;gap:.6rem}.xdest .f{margin-bottom:.5rem}.xdest select{width:100%}.xe2{display:grid;grid-template-columns:1.6fr 1fr;gap:.6rem}.xepics{display:flex;flex-wrap:wrap;gap:.5rem}.xepic{display:flex;flex-direction:column;align-items:center;gap:.2rem;font-size:.8rem}.xepic img{max-width:140px;max-height:110px;border:1px solid var(--rule);border-radius:4px;background:#fff}.xepic span{display:inline-flex;align-items:center;gap:.25rem;white-space:nowrap}.xepic input{width:auto!important;margin:0}.xeai{display:flex;gap:.4rem;margin-top:.7rem}.xeai input{flex:1;min-width:0;padding:.4rem .5rem;border:1px solid var(--rule);border-radius:3px}.xqplace{margin:-.2rem 0 .3rem}.xqchips{display:flex;flex-wrap:wrap;gap:.3rem;max-height:9rem;overflow:auto}.xqchips button{border:1px solid var(--rule);background:var(--white);border-radius:4px;padding:.15rem .5rem;font:inherit;font-size:.85rem;color:var(--ink);cursor:pointer}.xqplace .linkx{margin-left:.4rem}
 .xpics{margin:.6rem 0;display:grid;gap:.5rem}.xpics img{display:block;width:auto;max-width:min(100%,640px);max-height:70vh;margin:0 auto;background:#fff;border:1px solid var(--rule);border-radius:6px}
 .xfempty{border:1px dashed var(--rule);border-radius:8px;padding:.8rem;text-align:center}.xfhint{margin:.4rem 0 0}
 .xfeo{display:flex;gap:.4rem;align-items:center;margin:.25rem 0;font-size:.82rem}.xfeo input{flex:0 0 9.5em;padding:.3rem .4rem;border:1px solid var(--rule);border-radius:3px;font:inherit}.xfeo span{flex:1;color:var(--sub);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -1904,7 +1905,7 @@ A2.fixFromRecord = async items => { const fix = []; items.forEach(({ c, r }) => 
     fix.push(x); }); if (fix.length) await A2.save("cards", fix); return fix.length; };
 /* 記録が正:カードの状態が復習の記録と食い違っていたら、記録どおりに直す(全部の端末で自動に) */
 A2.healFromRecords = async () => { const au = A2.audit(); if (!au.bad.length) return 0; return await A2.fixFromRecord(au.bad); };
-A2.VER = "r7.50";
+A2.VER = "r7.51";
 window.A2 = A2;
 
 </script>
@@ -1912,7 +1913,7 @@ window.A2 = A2;
 /* ── app.js ── */
 /* Anki2 r1 — 画面。データは core.js の A2.S にある */
 "use strict";
-const APP_VERSION = "r7.50"; window.APP_VER_APP = APP_VERSION;
+const APP_VERSION = "r7.51"; window.APP_VER_APP = APP_VERSION;
 const $ = id => document.getElementById(id), esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const CATS0 = [ { id: "study", name: "学習系" }, { id: "regime", name: "体制系" }, { id: "culture", name: "教養系" } ];
 // r6.66 分類は自由に足す・名前を変える・並べ替える・消せる(cfg "cats" に入れて同期する)
@@ -5464,7 +5465,7 @@ window.addEventListener("resize", () => { if (MEMO.el && !MEMO.el.hidden) { memo
 if (MEMO.page) memoPost({ t: "hello" });
 
 function afterRender(y){ if (typeof memoAfter === "function") setTimeout(memoAfter, 0); if (!V.rv && WB.on) { WB.on = false; WB.pass = false; } if (typeof wbTB === "function") wbTB(); const old = $("sheetwrap");
-  if (V.sheet) { const keep = old && old.dataset.k === sheetKey() && (V.sheet.k === "card" || V.sheet.k === "whcard");
+  if (V.sheet) { const keep = old && old.dataset.k === sheetKey() && (V.sheet.k === "card" || V.sheet.k === "whcard" || V.sheet.k === "x-qe" || V.sheet.k === "x-mv");   // r7.51 書いている途中のほかの描き直しで、入れたものが消えないように
     const html0 = sheetHtml(); if (!V.sheet) { if (old) old.remove(); } else
     if (!keep) { const same = old && old.dataset.k === sheetKey(), sy = same ? (old.querySelector(".sheet") || {}).scrollTop || 0 : 0; if (old) old.remove(); const w = document.createElement("div"); w.id = "sheetwrap"; w.dataset.k = sheetKey(); if (same) w.classList.add("again"); w.innerHTML = `<div class="sheetbg" data-x></div><div class="sheet${V.sheet.k === "card" || V.sheet.k === "whcard" ? " wide" : ""}"><button class="close" data-x>閉じる</button>${html0}</div>`; document.body.appendChild(w); if (sy) w.querySelector(".sheet").scrollTop = sy;
       if (V.sheet.k === "card") { const c = A2.S.cards.get(V.sheet.id); showInFrame($("pv-frame"), stagePvCard(c, V.sheet.pv), !!V.sheet.back, V.sheet.draft); }
@@ -6119,7 +6120,7 @@ if (document.readyState === "complete") boot1(); else { document.addEventListene
 /* ── exercise.js ── */
 /* Anki2 演習 — 材料(問題集・ばらの問題)・解法の地図・結果・画面いっぱいの演習。データは分野ごとに A2.S.exsub */
 "use strict";
-window.APP_VER_EX = "r7.50";
+window.APP_VER_EX = "r7.51";
 const EXK = [ ["常に", "常に意識", "読んでいるあいだ、ずっと意識すること"], ["もし", "もし〜なら", "何かに出会ったら、こうする"], ["型", "問題の型", "この型の問題が出たら、こう解く"], ["手順", "手順", "この順番で進める"] ];
 let EXV = { fview: "flow", fopen: [], flink: null, fsx: {}, sub: null, tab: "材料", area: null, kind: "常に", mat: null, run: null, mopen: {}, mstep: {}, adding: false };
 /* r5.17 お試し:EXV.trial = { sid, doc(写し), subj?, ent? } のあいだは、その分野の記録を写しに向ける。写しは保存しない */
@@ -6838,11 +6839,12 @@ async function exRvClick(b, d, doc){
   if (b.hasAttribute("data-xentapply")) { const L = entList().map(x => Object.assign({}, x)); let n = 0; (V.sheet.plan || []).forEach(p => { const v = { name: p.name, parts: p.parts, unit: p.unit, rec: p.rec, area: p.area, redo: p.redo, light: p.light }; const t = p.old && L.find(x => x.id === p.old); if (t) Object.assign(t, v); else L.push(Object.assign({ id: "ent_" + A2.uid() }, v)); n++; });
     await entSave(L); V.sheet.plan = null; V.sheet.paste = ""; toast("入れた:" + n); render(); return true; }
   if (b.hasAttribute("data-xmplanall")) { EXV.mplanAll = !EXV.mplanAll; render(); return true; }
+  if (b.hasAttribute("data-xqiread")) { exqReadNow(); return true; }
+  if (b.hasAttribute("data-xqiapply")) { const sh = V.sheet, t = ($("xqi") || {}).value; if (t != null) sh.text = t; sh.sid = ($("xqi-sid") || {}).value || sh.sid || EXV.sub; sh.dest = ($("xqi-mat") || {}).value || ""; sh.nn = ($("xqi-new") || {}).value ? $("xqi-new").value.trim() : ""; if (sh.dest === "+new" && !sh.nn) { toast("新しい問題集の名前を入れる"); $("xqi-new").focus(); return true; }
+    doc = exDocGet(sh.sid); sh.plan = exqPlan(doc, exqDest(exqParse(sh.text), doc, sh.dest, sh.nn)); const pl = sh.plan || []; if (!pl.length) { render(); return true; } try { for (const p of pl) if (p.b.pics) p.b.pics = await exPicsSave(p.b.pics); } catch (e) { toast("絵を保存できなかった:" + (e && e.message || e)); return true; } const n = exqApply(doc, pl); await exSave(doc); const where = [...new Set(pl.map(p => p.b.loose ? "ばらの問題" : p.b.mat))].join("・"), sname = (A2.S.subjects.get(sh.sid) || {}).name || ""; if (EXV.sub !== sh.sid && V.mode !== "ex") EXV.sub = sh.sid; V.sheet = null; se("add"); toast("取り込んだ:" + n + "問(" + sname + " › " + where + ")"); render(); return true; }
   if (!doc) return false;
-  if (b.hasAttribute("data-xqimp")) { V.sheet = { k: "x-imp" }; render(); return true; }
+  if (b.hasAttribute("data-xqimp")) { V.sheet = { k: "x-imp", sid: EXV.sub }; render(); return true; }
   if (d.xqexp != null && b.hasAttribute("data-xqexp")) { const t = exqExport(doc, d.xqexp || null); if (!t) { toast("本文や設問の入っている問題がない"); return true; } if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(() => toast("演習の問題をコピーした(" + (t.match(/^# 演習の問題$/gm) || []).length + "問)"), () => prompt("コピーしてください", t)); else prompt("コピーしてください", t); return true; }
-  if (b.hasAttribute("data-xqiread")) { const t = $("xqi").value; V.sheet.text = t; V.sheet.plan = exqPlan(doc, exqParse(t)); render(); return true; }
-  if (b.hasAttribute("data-xqiapply")) { const pl = V.sheet.plan || []; if (!pl.length) return true; try { for (const p of pl) if (p.b.pics) p.b.pics = await exPicsSave(p.b.pics); } catch (e) { toast("絵を保存できなかった:" + (e && e.message || e)); return true; } const n = exqApply(doc, pl); await exSave(doc); V.sheet = null; se("add"); toast("取り込んだ:" + n + "問"); render(); return true; }
   if (d.xqovr) { const [mid, qid] = d.xqovr.split("|"), q = xqGet(doc, mid, qid); if (!q) return true; const a = exAxisRead("xq"); if (a.ent) q.ent = a.ent; else delete q.ent; if (a.rvt.length) q.rvt = a.rvt; else delete q.rvt; if (a.np) q.np = a.np; else delete q.np; await exSave(doc); toast("この問題だけ変えた"); render(); return true; }
   if (d.xqovr0) { const [mid, qid] = d.xqovr0.split("|"), q = xqGet(doc, mid, qid); if (!q) return true; delete q.ent; delete q.rvt; delete q.np; await exSave(doc); render(); return true; }
   const r = EXV.run; if (!r) return false;
@@ -6981,7 +6983,7 @@ function exqParse(text){ const out = []; let cur = null, sec = null, sub = null;
     if (s観点) o.crit = txt(s観点.lines);
     if (s例) o.bex = s例.lines.map(l => l.replace(/^\s*[-*・]\s*/, "").trim()).filter(Boolean).map(l => { const m = /^(.+?)\s*[:：]\s*(.+)$/.exec(l); if (!m) return { line: l, bad: 1 }; const [t, p] = xfExSrc(m[2]); return { line: l, path: m[1].split(/\s*[>＞]\s*/), t, p }; });
     { const s話 = secOf(b, "話し手"), s台 = secOf(b, "台本"); if (s話) o.spk = lsParseSpk(s話.lines); if (s台) o.script = lsParseScript(s台.lines); }
-    return o; }).filter(o => o.no && (o.mat || o.loose)); }
+    return o; }).map(o => { if (!o.mat && !o.loose) o.loose = true; if (!o.no) o.no = o.src || ("取り込み " + A2.dayStr(A2.today())); return o; }).filter(o => o.no); }
 function xfFindH(doc, ch, h, d){ d = d || 0; if (!ch || d > 30) return null; for (const x of ch.n) { if (nrm(x.h) === nrm(h)) return x.id; const r = xfFindH(doc, xfInner(doc, x, false), h, d + 1); if (r) return r; } return null; }
 const exEntByName = n => n ? entList().find(t => t.name === n) || (n === "英作文" ? entList().find(t => t.id === "ent_write") : null) : null;
 function exqPlan(doc, blocks){ const areas = exAreas(doc), newM = new Set();
@@ -7016,13 +7018,154 @@ function exqExport(doc, mid){ const mats = mid ? [exMat(doc, mid)] : exAllMats(d
     if (q.crit) L.push("## 減点の観点", q.crit); if (q.pics && q.pics.length) L.push("## 絵", q.pics.join("\n")); if (q.picd) L.push("## 絵の説明", q.picd); out.push(L.join("\n")); }));
   return out.join("\n\n"); }
 function exImpSheet(sh){ const pl = sh.plan;
-  return `<h3>演習の問題を取り込む</h3><p class="note" style="margin:-.2rem 0 .4rem">「英語演習づくり」で出た文を貼る。いくつ続けて書いてもよい。</p>
+  return `<h3>演習の問題を取り込む</h3><p class="note" style="margin:-.2rem 0 .4rem">${sh.ai ? "AIの返事を貼る。貼るとすぐ読む。" : "「英語演習づくり」などで出た文を貼る。貼るとすぐ読む。いくつ続けてもよい。"}</p>
+    ${exDestHtml("xqi", sh.sid || EXV.sub, sh.dest || "", true, sh.nn)}
     <textarea id="xqi" rows="6" style="width:100%;font-size:.8rem" placeholder="# 演習の問題">${esc(sh.text || "")}</textarea><div class="row" style="margin:.3rem 0 .6rem"><button class="btn ghost sm" data-xqiread>読む</button></div>
     ${pl ? (pl.length ? `<h2>読んだ結果<small>${pl.length}問</small></h2><div class="card" style="padding:.2rem .6rem">${pl.map(p => `<div class="xip"><span class="xtag ${p.first ? "new" : p.kind}">${p.first ? "新しい問題集" : p.kind === "upd" ? "直す" : "足す"}</span><div><b>${esc(p.title)}</b><small>${esc(p.det)}</small></div></div>${p.warn.map(w => `<div class="xip"><span class="xtag warn">確かめる</span><div><small>${esc(w)}</small></div></div>`).join("")}`).join("")}</div>
       ${(() => { const U = pl.flatMap(p => (p.unb || []).map(u => Object.assign({ title: p.title }, u))); return U.length ? `<h2>結べなかった例<small>${U.length} · この例は入らない。ほかは取り込む</small></h2><div class="card" style="padding:.2rem .6rem">${U.map(u => `<div class="xip"><span class="xtag warn">例</span><div><b>${esc(u.line)}</b><small>${esc(u.title)} · ${esc(u.why)}</small></div></div>`).join("")}</div><p class="note">箱の見出しを直してから、もう一度取り込むと入る(同じ例は重ならない)。</p>` : ""; })()}
       <p class="note">今までの記録(○△×・予定・書き込み)は消えない。直すのは、文に書いてある節だけ。</p><div class="row"><button class="btn" data-xqiapply>取り込む</button></div>` : '<div class="card"><p class="note" style="margin:0">読めなかった。「# 演習の問題」で始まり、「## 問題集:」と「## 番号:」がある形か確かめる。</p></div>') : ""}
     <details class="morefld"><summary>書く形</summary><pre class="xqfmt">${esc(EXQ_FORMAT)}</pre></details>`; }
 
+/* ───── r7.51 問題を直す・移す:どの問題でも、入っている所(分野・問題集)から中身まで1つの画面で直す。ブラウザでまとめて移す。取り込むときに入れる先を選ぶ ───── */
+const exSubsAll = () => [...A2.S.subjects.values()].sort((a, b) => a.name.localeCompare(b.name, "ja"));
+/* 保存する分野の記録(まだなければ作って手元に置く。exDoc はないとき毎回別の空の記録を返すので、書き込むときはこちら) */
+const exDocGet = sid => { if (EXV.trial && sid === EXV.trial.sid) return EXV.trial.doc; let d = A2.S.exsub.get(sid); if (!d) { d = { id: sid, mats: [], loose: [], map: [], hist: [] }; A2.S.exsub.set(sid, d); } return d; };
+function exMatOpts(sid, cur, keep){ const doc = exDoc(sid), ms = doc.mats.slice().sort((a, b) => a.name.localeCompare(b.name, "ja"));
+  return (keep ? `<option value=""${!cur ? " selected" : ""}>文に書いてあるまま</option>` : "") + `<option value="loose"${cur === "loose" ? " selected" : ""}>ばらの問題</option>` + ms.map(m => `<option value="${m.id}"${cur === m.id ? " selected" : ""}>${esc(m.name)}(${m.items.length})</option>`).join("") + `<option value="+new"${cur === "+new" ? " selected" : ""}>+ 新しい問題集</option>`; }
+const exAreaOpts = (sid, cur) => `<option value="">(なし)</option>` + [...new Set(exAreas(exDoc(sid)).concat(cur ? [cur] : []))].map(a => `<option${a === cur ? " selected" : ""}>${esc(a)}</option>`).join("");
+function exDestHtml(px, sid, mid, keep, nn){ return `<div class="xdest"><div class="f"><label>分野</label><select id="${px}-sid" data-xdest="${px}"${keep ? ' data-keep="1"' : ""}>${exSubsAll().map(s => `<option value="${s.id}"${s.id === sid ? " selected" : ""}>${esc(s.name)}</option>`).join("")}</select></div><div class="f"><label>問題集</label><select id="${px}-mat" data-xdestm="${px}">${exMatOpts(sid, mid, keep)}</select></div></div>
+    <div class="f" id="${px}-neww"${mid === "+new" ? "" : " hidden"}><label>新しい問題集の名前<span class="lh">「::」で区切ると、デッキが入れ子になる</span></label>${inp(px + "-new", nn || "", "例:長文読解::やっておきたい英語長文300")}</div>`; }
+/* 書く形 ⇄ 記録 */
+const exListTxt = L => (L || []).map(x => "### 問" + x.n + "\n" + (x.t || "")).join("\n\n");
+function exTxtList(t){ t = String(t || "").replace(/\r/g, ""); if (!t.trim()) return null; if (!/^\s*###/m.test(t)) return [{ n: "1", t: t.trim() }];
+  const out = []; let cur = null; t.split("\n").forEach(l => { if (/^\s*###/.test(l)) { cur = { n: l.trim().replace(/^###\s*/, "").replace(/^問\s*/, "").replace(/[０-９]/g, c => String.fromCharCode(c.charCodeAt(0) - 65248)).trim() || String(out.length + 1), L: [] }; out.push(cur); } else if (cur) cur.L.push(l); else if (l.trim()) { cur = { n: "1", L: [l] }; out.push(cur); } });
+  return out.map(x => ({ n: x.n, t: x.L.join("\n").trim() })); }
+const exTagsTxt = o => Object.entries(o || {}).map(([k, v]) => "問" + k + ": " + v).join("\n");
+const exTagsParse = t => { const o = {}; String(t || "").split("\n").forEach(l => { const m = /^\s*[-*・]?\s*問?\s*([0-9０-９]+[^:：]*?)\s*[:：]\s*(\S+)/.exec(l); if (m) o[m[1].replace(/[０-９]/g, c => String.fromCharCode(c.charCodeAt(0) - 65248)).trim()] = m[2].trim(); }); return o; };
+const exSpkTxt = L => (L || []).map(x => "- " + x.n + (x.g ? ":" + x.g : "")).join("\n");
+const exScrTxt = L => (L || []).map(x => x.gap ? "" : (x.who ? x.who + ": " : "") + x.t).join("\n");
+const exQeVals = q => ({ n: q.n || "", src: q.src || "", words: q.words ? String(q.words) : "", audio: q.audio || "", body: q.ptext ? q.ptext.join("\n\n") : (q.body || ""), qs: q.qlist ? exListTxt(q.qlist) : (q.qs || ""), ans: q.alist ? exListTxt(q.alist) : (q.ans || ""),
+  expl: q.expl || "", crit: q.crit || "", tags: exTagsTxt(q.qtags), picd: q.picd || "", spk: exSpkTxt(q.spk), scr: exScrTxt(q.script) });
+/* 問題集ごとの決まり(ノートタイプ・領域・復習の型・設問の数)と同じなら持たない。ちがうときだけ、この問題に持たせる */
+function exQOverride(q, dm, eff){ const loose = dm.id === "loose";
+  if (eff.ent && (loose || eff.ent !== dm.ent)) q.ent = eff.ent; else delete q.ent;
+  if (eff.area && (loose || eff.area !== dm.area)) q.area = eff.area; else delete q.area;
+  const rv = eff.rvt && eff.rvt.length ? eff.rvt : ["redo"]; if (loose ? JSON.stringify(rv) !== '["redo"]' : JSON.stringify(rv) !== JSON.stringify(dm.rvt || ["redo"])) q.rvt = rv.slice(); else delete q.rvt;
+  if (eff.np && (loose || eff.np !== dm.np)) q.np = eff.np; else delete q.np; }
+/* 問題を移す。印・予定・書き込み・結果の記録・箱の例はついてくる。dest = "loose" | 問題集の id | { name: 新しい問題集の名前 } */
+function exMoveQ(sid, mid, qid, dsid, dest){ const sdoc = exDocGet(sid), sm = exMat(sdoc, mid), q = sm && sm.items.find(x => x.id === qid); if (!q) return null;
+  const ddoc = dsid === sid ? sdoc : exDocGet(dsid), eff = { ent: (exEntOf(sm, q) || {}).id || "", area: xqArea(sdoc, mid, q), rvt: exTypesOf(sm, q), np: q.np || sm.np || 0 };
+  if (ddoc !== sdoc && eff.area && !exAreas(ddoc).includes(eff.area)) eff.area = "";   // 移す先の分野にない領域は持っていかない
+  let dm = null;
+  if (dest && typeof dest === "object") { const nm = String(dest.name || "").trim(); dm = ddoc.mats.find(x => x.name === nm);
+    if (!dm) { dm = { id: "M" + A2.uid(), name: nm, kind: "", area: eff.area || "", items: [], rvt: eff.rvt.slice() }; if (eff.ent) dm.ent = eff.ent; if (dm.rvt.includes("one")) dm.how = "self"; ddoc.mats.push(dm); } }
+  else dm = dest === "loose" ? { id: "loose", name: "ばらの問題" } : ddoc.mats.find(x => x.id === dest);
+  if (!dm) return null;
+  if (!(ddoc === sdoc && dm.id === mid)) {
+    if (mid === "loose") sdoc.loose = sdoc.loose.filter(x => x !== q); else sm.items = sm.items.filter(x => x !== q);
+    (dm.id === "loose" ? ddoc.loose : dm.items).push(q);
+    const mine = (sdoc.hist || []).filter(h => h.mat === mid && h.q === q.id), lab = (dm.id === "loose" ? "" : dm.name.slice(0, 14) + " ") + q.n;
+    mine.forEach(h => { h.mat = dm.id; h.qn = lab; });
+    if (ddoc !== sdoc) { sdoc.hist = sdoc.hist.filter(h => !mine.includes(h)); ddoc.hist = (ddoc.hist || []).concat(mine); if (q.fx) delete q.fx.pts; }
+    else xfEachNode(sdoc, x => (x.ex || []).concat(x.mi || []).forEach(e => { if (e.mid === mid && e.qid === q.id) e.mid = dm.id; }));
+    exQOverride(q, dm, eff); }
+  return { sdoc, ddoc, m: dm.id === "loose" ? exMat(ddoc, "loose") : dm, q }; }
+const exPlace = (sid, mid) => { const s = A2.S.subjects.get(sid), doc = exDoc(sid), m = exMat(doc, mid); return (s ? s.name : "") + " › " + (m ? m.name : "ばらの問題"); };
+/* 問題を直す・作る(sh = { k:"x-qe", sid, mat, q } / 作るときは q なし) */
+function exQeSheet(sh){ const doc = exDoc(sh.sid), m = sh.q ? exMat(doc, sh.mat) : null, q = m ? m.items.find(x => x.id === sh.q) : null;
+  if (sh.q && !q) return `<h3>問題が見つからない</h3><p class="note">消されたか、ほかの端末で移されたかもしれない。</p>`;
+  const nq = q || { n: "", s: "" }, V0 = exQeVals(nq), ta = (id, v, rows, ph) => `<textarea id="xe-${id}" rows="${rows}" placeholder="${esc(ph || "")}" style="width:100%">${esc(v)}</textarea>`;
+  const ent = q ? (exEntOf(m, q) || {}).id || "" : "", area = q ? xqArea(doc, m.id, q) : "", np = q ? q.np || m.np || "" : "", pics = nq.pics || [], listen = !!(nq.spk || nq.script || /リスニング/.test((entGet(ent) || {}).name || ""));
+  return `<h3>${q ? "問題を直す" : "問題を作る"}</h3>
+    <h4 class="xsec">入れる所</h4>${exDestHtml("xe", sh.sid, q ? sh.mat : (sh.mat || "loose"), false)}
+    <h4 class="xsec">名前と解き方</h4>
+    <div class="f"><label>問題の名前<span class="lh">問題集の中なら番号でよい${q ? "。印・予定・これまでの演習は引き継ぐ" : ""}</span></label>${inp("xe-n", V0.n, "例:12")}</div>
+    <div class="xe2"><div class="f"><label>出典</label>${inp("xe-src", V0.src, "例:2019 東大 1(B)")}</div><div class="f"><label>語数</label>${inp("xe-words", V0.words, "例:520")}</div></div>
+    ${exAxisHtml("xe", ent, [], np, false)}
+    <div class="f"><label>見ながら解く解法の地図(領域)</label><select id="xe-a">${exAreaOpts(sh.sid, area)}</select></div>
+    <h4 class="xsec">中身<small>入れると演習の画面に出る</small></h4>
+    <div class="f"><label>本文<span class="lh">段落は空行で区切る</span></label>${ta("body", V0.body, 6)}</div>
+    <div class="f"><label>設問<span class="lh">「### 問1」の行で設問を分ける</span></label>${ta("qs", V0.qs, 4, "### 問1\n…\n\n### 問2\n…")}</div>
+    <div class="f"><label>模範解答<span class="lh">設問と同じく「### 問1」で分ける</span></label>${ta("ans", V0.ans, 4, "### 問1\n…")}</div>
+    <div class="f"><label>解説</label>${ta("expl", V0.expl, 3)}</div>
+    <details class="morefld"${V0.crit || V0.tags || pics.length || V0.picd || V0.audio || listen ? " open" : ""}><summary>減点の観点・設問の印・絵・音源</summary>
+      <div class="f"><label>減点の観点</label>${ta("crit", V0.crit, 3)}</div>
+      <div class="f"><label>設問の印<span class="lh">1行に1つ。例:問1: T</span></label>${ta("tags", V0.tags, 2, "問1: T")}</div>
+      ${pics.length ? `<div class="f"><label>絵</label><div class="xepics">${pics.map((p, i) => `<label class="xepic"><img data-a2m="${esc(p)}" alt="問題の絵"><span><input type="checkbox" data-xepicrm="${i}"> 消す</span></label>`).join("")}</div></div>` : ""}
+      <div class="f"><label>絵の説明<span class="lh">添削へのコピーに付く</span></label>${ta("picd", V0.picd, 2)}</div>
+      <div class="f"><label>音源(URL)</label>${inp("xe-audio", V0.audio, "https://…/audio.mp3")}</div>
+      ${listen ? `<div class="f"><label>話し手<span class="lh">1行に1人。例:- Tom:男</span></label>${ta("spk", V0.spk, 2)}</div><div class="f"><label>台本<span class="lh">「話し手: せりふ」。空行で間</span></label>${ta("scr", V0.scr, 4)}</div>` : ""}
+    </details>
+    <div class="row" style="margin-top:.8rem;gap:.5rem;flex-wrap:wrap"><button class="btn" data-xqesave>${q ? "保存" : "作る"}</button>${q ? "" : '<button class="btn ghost" data-xqesave data-go="1">作ってすぐ演習する</button>'}${q ? `<button class="linkx" data-xqedel style="color:var(--shu);margin-left:auto">この問題を消す</button>` : ""}</div>
+    ${q ? `<div class="xeai"><input id="xe-aiw" placeholder="AIに直してほしいこと(空なら、まちがいを探して直す)"><button class="btn ghost sm" data-xqeai>AIで直す</button></div>` : ""}`; }
+async function exQeSave(go){ const sh = V.sheet, val = id => { const el = $("xe-" + id); return el ? el.value : null; }, n = (val("n") || "").trim();
+  if (!n) { toast("問題の名前を入れる"); $("xe-n").focus(); return; }
+  const dsid = val("sid") || sh.sid, dsel = val("mat") || "loose", nn = (val("new") || "").trim();
+  if (dsel === "+new" && !nn) { toast("新しい問題集の名前を入れる"); $("xe-new").focus(); return; }
+  const dd0 = exDoc(dsid), dm0 = dsel === "loose" ? null : dsel === "+new" ? dd0.mats.find(x => x.name === nn) : dd0.mats.find(x => x.id === dsel), dItems = dsel === "loose" ? dd0.loose : dm0 ? dm0.items : [];
+  if (dItems.some(x => x.id !== sh.q && x.n === n)) { toast("入れる先に「" + n + "」という問題がもうある。名前を変える"); $("xe-n").focus(); return; }
+  let mid = sh.mat; const sdoc = exDocGet(sh.sid); let q = sh.q ? xqGet(sdoc, mid, sh.q) : null; if (sh.q && !q) return;
+  if (!q) { q = { id: "L" + A2.uid(), n, s: "" }; sdoc.loose.push(q); mid = "loose"; }
+  const ax = exAxisRead("xe"), wantArea = val("a") || "", V0 = exQeVals(q);
+  const r = exMoveQ(sh.sid, mid, q.id, dsid, dsel === "+new" ? { name: nn } : dsel); if (!r) { toast("入れる先が見つからない"); return; }
+  exQOverride(q, r.m, { ent: ax.ent, area: wantArea, rvt: exTypesOf(r.m, q), np: ax.np });
+  if (q.n !== n) { q.n = n; (r.ddoc.hist || []).forEach(h => { if (h.mat === r.m.id && h.q === q.id) h.qn = (r.m.id === "loose" ? "" : r.m.name.slice(0, 14) + " ") + n; }); }
+  const ch = k => { const v = val(k); return v != null && v !== V0[k]; }, plain = (k, f) => { if (!ch(k)) return; const v = val(k).trim(); if (v) q[f] = v; else delete q[f]; };
+  plain("src", "src"); plain("audio", "audio"); plain("expl", "expl"); plain("crit", "crit"); plain("picd", "picd");
+  if (ch("words")) { const w = +String(val("words")).replace(/[^0-9]/g, ""); if (w) q.words = w; else delete q.words; }
+  if (ch("body")) { const v = val("body"); delete q.body; if (v.trim()) q.ptext = exParas(v); else delete q.ptext; }
+  [["qs", "qlist", "qs"], ["ans", "alist", "ans"]].forEach(([k, lk, sk]) => { if (!ch(k)) return; const v = val(k);
+    if (!v.trim()) { delete q[lk]; delete q[sk]; } else if (!q[lk] && q[sk] != null && !/^\s*###/m.test(v)) q[sk] = v; else { q[lk] = exTxtList(v); delete q[sk]; } });
+  if (ch("tags")) { const o = exTagsParse(val("tags")); if (Object.keys(o).length) q.qtags = o; else delete q.qtags; }
+  if (ch("spk")) { const L = lsParseSpk(val("spk").split("\n")); if (L.length) q.spk = L; else delete q.spk; }
+  if (ch("scr")) { const L = lsParseScript(val("scr").split("\n")); if (L.some(x => !x.gap)) q.script = L; else delete q.script; }
+  { const rm = new Set([...document.querySelectorAll("[data-xepicrm]")].filter(x => x.checked).map(x => +x.dataset.xepicrm)); if (rm.size && q.pics) { q.pics = q.pics.filter((_, i) => !rm.has(i)); if (!q.pics.length) delete q.pics; } }
+  await exSave(r.sdoc); if (r.ddoc !== r.sdoc) await exSave(r.ddoc); se("add");
+  const moved = !(sh.q && sh.sid === dsid && sh.mat === r.m.id);
+  if (EXV.peek && EXV.peek.qid === q.id) { EXV.peek.sid = dsid; EXV.peek.mid = r.m.id; }
+  if (go) { EXV.sub = dsid; V.sheet = null; exStart(r.m.id, q.id); return; }
+  toast(!sh.q ? "作った:" + exPlace(dsid, r.m.id) : moved ? "移した:" + exPlace(dsid, r.m.id) : "保存した");
+  if (sh.back === "x-q") { EXV.sub = dsid; V.sheet = { k: "x-q", mat: r.m.id, q: q.id }; } else V.sheet = null; render(); }
+/* 1問を「# 演習の問題」の文に(AIで直す用) */
+function exqExportOne(doc, m, q){ const fake = Object.assign({}, doc, { mats: m.id === "loose" ? [] : [Object.assign({}, m, { items: [q] })], loose: m.id === "loose" ? [q] : [] });
+  return exqExport(fake, m.id) || ["# 演習の問題", "## 問題集:" + (m.id === "loose" ? "ばら" : m.name), "## 番号:" + q.n].join("\n"); }
+/* まとめて移す(ブラウザで選んだ問題) */
+function exMvSheet(sh){ const k0 = (sh.keys[0] || "").split("|");
+  return `<h3>選んだ ${sh.keys.length}問を移す</h3><p class="note" style="margin-top:0">印・予定・書き込み・これまでの演習もついていく。</p>${exDestHtml("xmv", k0[0] || EXV.sub, k0[1] || "loose", false)}<div class="row"><button class="btn" data-xmvgo>移す</button></div>`; }
+async function exMvGo(){ const sh = V.sheet, dsid = $("xmv-sid").value, dsel = $("xmv-mat").value, nn = ($("xmv-new") || {}).value ? $("xmv-new").value.trim() : "";
+  if (dsel === "+new" && !nn) { toast("新しい問題集の名前を入れる"); $("xmv-new").focus(); return; }
+  const docs = new Set(); let n = 0, ren = 0;
+  for (const k of sh.keys) { const [sid, mid, qid] = k.split("|"), sdoc = exDocGet(sid), q = xqGet(sdoc, mid, qid); if (!q) continue;
+    const dd = exDocGet(dsid), dm = dsel === "loose" ? null : dsel === "+new" ? dd.mats.find(x => x.name === nn) : dd.mats.find(x => x.id === dsel), its = dsel === "loose" ? dd.loose : dm ? dm.items : [];
+    if (!(sid === dsid && (dm ? dm.id : "loose") === mid) && its.some(x => x.n === q.n)) { const b0 = q.n; let i = 2; while (its.some(x => x.n === b0 + "-" + i)) i++; q.n = b0 + "-" + i; ren++; }
+    const r = exMoveQ(sid, mid, qid, dsid, dsel === "+new" ? { name: nn } : dsel); if (!r) continue; docs.add(r.sdoc); docs.add(r.ddoc); n++; }
+  for (const d0 of docs) await exSave(d0); V.bxsel = {}; V.sheet = null; se("add"); toast("移した " + n + "問" + (ren ? "(同じ名前があったので " + ren + "問は「-2」などを付けた)" : "") + ":" + exPlace(dsid, dsel === "+new" ? ((exDoc(dsid).mats.find(x => x.name === nn) || {}).id || "loose") : dsel)); render(); }
+/* 取り込むとき:入れる先を変える */
+function exqDest(blocks, doc, dest, nn){ blocks.forEach(b => { if (dest === "loose") b.loose = true; else if (dest === "+new" && nn) { b.loose = false; b.mat = nn; } else if (dest && dest !== "+new") { const m = doc.mats.find(x => x.id === dest); if (m) { b.loose = false; b.mat = m.name; } } }); return blocks; }
+function exqReadNow(){ const sh = V.sheet; if (!sh || sh.k !== "x-imp") return; const t = ($("xqi") || {}).value; if (t != null) sh.text = t; sh.sid = ($("xqi-sid") || {}).value || sh.sid || EXV.sub; sh.dest = ($("xqi-mat") || {}).value || ""; sh.nn = ($("xqi-new") || {}).value ? $("xqi-new").value.trim() : (sh.nn || "");
+  const doc = exDoc(sh.sid); sh.plan = sh.text && sh.text.trim() ? exqPlan(doc, exqDest(exqParse(sh.text), doc, sh.dest, sh.nn)) : null; render(); }
+document.addEventListener("change", e => { const t = e.target; if (!t || !t.dataset) return;
+  if (px0(t) === "xqi" && V.sheet && V.sheet.k === "x-imp") { V.sheet.sid = ($("xqi-sid") || {}).value || V.sheet.sid; V.sheet.dest = ($("xqi-mat") || {}).value || ""; }
+  if (t.dataset.xdest) { const px = t.dataset.xdest, keep = !!t.dataset.keep, ms = $(px + "-mat"), ar = $(px + "-a"), cur = ms ? ms.value : ""; if (ms) { const ok = [...exDoc(t.value).mats.map(m => m.id), "loose", "+new", keep ? "" : null].includes(cur); ms.innerHTML = exMatOpts(t.value, ok ? cur : (keep ? "" : "loose"), keep); }
+    if (ar) ar.innerHTML = exAreaOpts(t.value, ar.value); const w = $(px + "-neww"); if (w && ms) w.hidden = ms.value !== "+new"; if (px === "xqi" && V.sheet && V.sheet.plan) exqReadNow(); return; }
+  if (t.dataset.xdestm) { const px = t.dataset.xdestm, w = $(px + "-neww"); if (w) { w.hidden = t.value !== "+new"; if (t.value === "+new") { const i = $(px + "-new"); if (i) i.focus(); } } if (px === "xqi" && V.sheet && V.sheet.plan && t.value !== "+new") exqReadNow(); return; } });
+const px0 = t => (t.id || "").split("-")[0];
+document.addEventListener("paste", e => { if (e.target && e.target.id === "xqi") setTimeout(exqReadNow, 0); });
+document.addEventListener("input", e => { const t = e.target; if (!t || !V.sheet || V.sheet.k !== "x-imp") return; if (t.id === "xqi") V.sheet.text = t.value; if (t.id === "xqi-new") V.sheet.nn = t.value.trim(); });
+document.addEventListener("click", async e => { const b = e.target.closest && e.target.closest("button"); if (!b || b.disabled) return; const d = b.dataset;
+  if (d.xqe) { const [sid, mid, qid] = d.xqe.split("|"); V.sheet = { k: "x-qe", id: qid, sid, mat: mid, q: qid, back: V.sheet && V.sheet.k === "x-q" ? "x-q" : null }; render(); return; }
+  if (b.hasAttribute("data-xqenew")) { V.sheet = { k: "x-qe", sid: EXV.sub, mat: "loose" }; render(); setTimeout(() => { const el = $("xe-n"); if (el) el.focus(); }, 60); return; }
+  if (!V.sheet) return;
+  if (V.sheet.k === "x-qe" && b.hasAttribute("data-xqesave")) { await exQeSave(!!d.go); return; }
+  if (V.sheet.k === "x-qe" && b.hasAttribute("data-xqedel")) { const sh = V.sheet, doc = exDocGet(sh.sid), m = exMat(doc, sh.mat), q = m && m.items.find(x => x.id === sh.q); if (!q || !confirm("「" + q.n + "」を消す?(本文・設問・印・予定も消える。結果のタブの記録は残る)")) return;
+    if (sh.mat === "loose") doc.loose = doc.loose.filter(x => x !== q); else m.items = m.items.filter(x => x !== q); await exSave(doc); V.sheet = null; toast("消した"); render(); return; }
+  if (V.sheet.k === "x-qe" && b.hasAttribute("data-xqeai")) { const sh = V.sheet, doc = exDoc(sh.sid), m = exMat(doc, sh.mat), q = m && m.items.find(x => x.id === sh.q); if (!q) return; const want = ($("xe-aiw") || {}).value ? $("xe-aiw").value.trim() : "";
+    const t = ["次の演習の問題を直してほしい。", want ? "直してほしいこと:" + want : "まちがい(誤字・設問と模範解答のずれ・模範解答や解説の誤り)を探して直す。なければ、そのまま返す。", "",
+      "返し方:直したあとの全体を、下と同じ形(「# 演習の問題」から)で1つのコードブロックに入れて返す。「## 問題集」と「## 番号」の行は変えない(変えると別の問題として入る)。直さない節もそのまま書く。", "", exqExportOne(doc, m, q)].join("\n");
+    let ok = true; try { await navigator.clipboard.writeText(t); } catch (er) { ok = false; } const url = whAiChat(); if (url && ok) window.open(url, "_blank", "noopener");
+    if (!ok) prompt("コピーしてください", t); V.sheet = { k: "x-imp", sid: sh.sid, text: "", ai: 1 }; toast(url ? "頼む文をコピーした。開いたチャットに貼り、返事をここに貼る" : "頼む文をコピーした。いつものチャットに貼り、返事をここに貼る"); render(); setTimeout(() => { const el = $("xqi"); if (el) el.focus(); }, 60); return; }
+  if (b.hasAttribute("data-bxmv")) { const sel = Object.keys(V.bxsel || {}).filter(k => V.bxsel[k]); if (!sel.length) return; V.sheet = { k: "x-mv", keys: sel }; render(); return; }
+  if (V.sheet.k === "x-mv" && b.hasAttribute("data-xmvgo")) { await exMvGo(); return; } });
 /* ───── r5.14 復習の型を2つの層に:能力を上げる層(一発・解き直し)は今のまま/基礎を保つ層(反復・領域)は卒業させず FSRS で回す ─────
    反復:段階のあいだは段階の間隔。最後の段階をクリアしたら FSRS を0から(q.sch.rep = { f:{s,d,last}, due, iv, lc, lb })
    領域:領域1つを FSRS の1枚として回す(doc.arf[領域] = { s, d, last, lc, lb })。間隔には領域ごとの上限
@@ -7209,7 +7352,7 @@ function exPeek(){ const P = EXV.peek, doc = exDoc(P.sid), m = exMat(doc, P.mid)
   const empty = !body && !qs && !ans && !q.expl;
   return `<div class="exfull"><div class="exbar"><button class="back" data-xpeekback>‹ 戻る</button><div class="xrt"><small>${esc(m.id === "loose" ? "ばらの問題" : m.name)} · 見るだけ</small><b>${esc(q.n)}</b></div><button class="xpause" data-xpeekgo="${prev ? prev.id : ""}"${prev ? "" : " disabled"}>‹ 前</button><button class="xpause" data-xpeekgo="${next ? next.id : ""}"${next ? "" : " disabled"}>次 ›</button></div>
     <div class="exscroll xpeek"><p class="note xpk-note">見るだけ。時間は計らず、記録も予定も変わらない。</p>
-      <div class="card xpk-info">${info.map(([k, v, raw]) => `<div><span>${k}</span><b>${raw ? v : esc(v)}</b></div>`).join("")}</div><div style="margin:-.2rem 0 .6rem;text-align:right"><button class="linkx" data-xq="${esc(P.mid)}|${esc(P.qid)}">名前・記録・直す</button></div>
+      <div class="card xpk-info">${info.map(([k, v, raw]) => `<div><span>${k}</span><b>${raw ? v : esc(v)}</b></div>`).join("")}</div><div style="margin:-.2rem 0 .6rem;text-align:right"><button class="linkx" data-xq="${esc(P.mid)}|${esc(P.qid)}">これまでの演習</button><button class="linkx" data-xqe="${esc(P.sid)}|${esc(P.mid)}|${esc(P.qid)}" style="margin-left:1rem">直す・移す</button></div>
       ${empty ? '<div class="xfempty"><p class="note">この問題には、本文・設問・解答が入っていない(番号だけ)。手元の問題集で解く。</p></div>' : ""}
       ${sec("本文", q.ptext ? q.ptext.length + "段落" + (q.words ? " · " + q.words + "語" : "") : "", body)}${q.pics && q.pics.length ? sec("絵", q.pics.length + "枚", exPicsHtml(q)) : ""}${q.audio ? `<div class="xaud"><audio controls preload="none" src="${esc(q.audio)}"></audio></div>` : ""}
       ${sec("設問", q.qlist ? q.qlist.length + "つ" : "", qs)}${sec("模範解答", "", ans)}${sec("解説", "", q.expl ? `<div class="exprob">${plainQ ? escNl(q.expl) : q.expl}</div>` : "")}
@@ -7232,7 +7375,7 @@ function exBrowser(){ const f = V.bx || (V.bx = {}), rows = [], subs = [...A2.S.
   const sel = (id, opts, v, all) => `<select id="${id}"><option value="">${all}</option>${opts.map(([k, l]) => `<option value="${esc(k)}"${v === k ? " selected" : ""}>${esc(l)}</option>`).join("")}</select>`, shown = rows.slice(0, V.bxmax || 200), any = ["sub", "mat", "ent", "st", "s", "q"].some(k => f[k]);
   return `<div class="bsearch"><input id="bxq" placeholder="言葉で探す(問題集・番号・出典・本文・設問・解答)" value="${esc(f.q || "")}"></div>
     <div class="bfbar"><div class="bfsel">${sel("bx-sub", subs.map(s => [s.id, s.name]), f.sub || "", "すべての分野")}${sel("bx-mat", mats, f.mat || "", "すべての問題集")}${sel("bx-ent", [["-", "ノートタイプなし"]].concat(entList().map(t => [t.id, t.name])), f.ent || "", "すべてのノートタイプ")}${sel("bx-st", [["新規", "新規"], ["今日", "今日"], ["復習", "復習待ち"], ["保留", "保留"]], f.st || "", "すべての状態")}${sel("bx-s", [["○", "○ できた"], ["△", "△ あやしい"], ["×", "× できなかった"], ["-", "まだ"]], f.s || "", "すべての印")}</div>${any ? '<div class="bfchips"><button class="linkx" data-bxclear>絞り込みを消す</button></div>' : ""}</div>
-    ${(() => { V.bxlist = rows.map(({ s, m, q }) => s.id + "|" + m.id + "|" + q.id); const sel = Object.keys(V.bxsel || {}).filter(k => V.bxsel[k]); return `<div class="bsort"><select id="bx-sort">${[["due", "次の復習"], ["R", "見込みの低い順"], ["mat", "デッキ"]].map(([k, t]) => `<option value="${k}"${(f.sort || "due") === k ? " selected" : ""}>${t}</option>`).join("")}</select><span>${rows.length}問${sel.length ? " · " + sel.length + "問を選んでいる" : ""}</span>${rows.length ? (sel.length && sel.length >= rows.length ? '<button class="linkx" data-bxnone style="margin-left:auto">選ぶのをやめる</button>' : '<button class="linkx" data-bxall style="margin-left:auto">全部選ぶ</button>') : ""}</div>${sel.length ? `<div class="bact"><button class="btn ghost sm" data-bxsusp>保留の切り替え</button><button class="btn sm" data-bxdel style="background:var(--shu);border-color:var(--shu)">選んだ ${sel.length}問を消す</button><button class="linkx" data-bxnone>選ぶのをやめる</button></div>` : ""}`; })()}
+    ${(() => { V.bxlist = rows.map(({ s, m, q }) => s.id + "|" + m.id + "|" + q.id); const sel = Object.keys(V.bxsel || {}).filter(k => V.bxsel[k]); return `<div class="bsort"><select id="bx-sort">${[["due", "次の復習"], ["R", "見込みの低い順"], ["mat", "デッキ"]].map(([k, t]) => `<option value="${k}"${(f.sort || "due") === k ? " selected" : ""}>${t}</option>`).join("")}</select><span>${rows.length}問${sel.length ? " · " + sel.length + "問を選んでいる" : ""}</span>${rows.length ? (sel.length && sel.length >= rows.length ? '<button class="linkx" data-bxnone style="margin-left:auto">選ぶのをやめる</button>' : '<button class="linkx" data-bxall style="margin-left:auto">全部選ぶ</button>') : ""}</div>${sel.length ? `<div class="bact"><button class="btn ghost sm" data-bxmv>移す</button><button class="btn ghost sm" data-bxsusp>保留の切り替え</button><button class="btn sm" data-bxdel style="background:var(--shu);border-color:var(--shu)">選んだ ${sel.length}問を消す</button><button class="linkx" data-bxnone>選ぶのをやめる</button></div>` : ""}`; })()}
     <div class="btable">${shown.map(({ s, doc, m, q, e, ty }) => { const N = exQNext(doc, m, q); const key = s.id + "|" + m.id + "|" + q.id; return `<div class="xbrow${(V.bxsel || {})[key] ? " on" : ""}"><input type="checkbox" data-bxsel="${key}"${(V.bxsel || {})[key] ? " checked" : ""} aria-label="選ぶ"><button class="xbr-b" data-xpeekopen="${key}"><span class="gb big g-${q.s || ""}">${q.s || "・"}</span><div class="xbr-m"><b>${esc((m.id === "loose" ? "ばら · " : m.name + " · ") + q.n)}</b><div class="meta">${esc(s.name)} · ${esc(e ? e.name : "ノートタイプなし")} · ${esc(exPartsTxt(m, q))}${" · " + pcInfo(doc, m, q).t}${exHasText(q) ? "" : " · 番号だけ"}</div><div class="xbr-t">${""}</div></div><span class="chev">›</span></button></div>`; }).join("") || '<p class="note" style="padding:.8rem">見つからない。</p>'}</div>
     ${rows.length > shown.length ? `<button class="madd" data-bxmore>あと ${rows.length - shown.length} 問を出す</button>` : ""}`; }
 document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("button"); if (!b || b.disabled) return; const d = b.dataset;
@@ -7264,20 +7407,20 @@ document.addEventListener("input", e => { const t = e.target; if (!t || t.id !==
 
 /* ───── 下から出る画面(演習) ───── */
 const inp = (id, v, ph) => `<input id="${id}" value="${esc(v || "")}" placeholder="${esc(ph || "")}" style="width:100%;padding:.4rem .5rem;border:1px solid var(--rule);border-radius:3px">`;
-function exSheet(sh){ if (!sh || !/^x-/.test(sh.k)) return null; if (sh.k === "x-mipick") return miPickSheet(sh); if (sh.k === "x-ent") return exEntSheet(sh); if (sh.k === "x-start") return exStartSheet(sh); if (sh.k === "x-imp") return exImpSheet(sh); if (sh.k === "x-rvopt") return pcOptSheet(); if (sh.k === "x-pdeck") return pcLooseSheet(); const s = exSubj(), doc = s ? exDoc(s.id) : null, areas = doc ? exAreas(doc) : [];
+function exSheet(sh){ if (!sh || !/^x-/.test(sh.k)) return null; if (sh.k === "x-qe") return exQeSheet(sh); if (sh.k === "x-mv") return exMvSheet(sh); if (sh.k === "x-mipick") return miPickSheet(sh); if (sh.k === "x-ent") return exEntSheet(sh); if (sh.k === "x-start") return exStartSheet(sh); if (sh.k === "x-imp") return exImpSheet(sh); if (sh.k === "x-rvopt") return pcOptSheet(); if (sh.k === "x-pdeck") return pcLooseSheet(); const s = exSubj(), doc = s ? exDoc(s.id) : null, areas = doc ? exAreas(doc) : [];
   const areaSel = (id, v) => `<select id="${id}"><option value="">(なし)</option>${areas.map(a => `<option${a === v ? " selected" : ""}>${esc(a)}</option>`).join("")}</select>`;
   if (sh.k === "x-mat") { const m = sh.id ? doc.mats.find(x => x.id === sh.id) : null;
     return `<h3>${m ? "問題集を直す" : "問題集を足す"}</h3><div class="f"><label>名前<span class="lh">「長文読解::やっておきたい英語長文300」のように「::」で区切ると、デッキが入れ子になる</span></label>${inp("xm-n", m && m.name, "例:長文読解::やっておきたい英語長文300")}</div><div class="f"><label>1日の新しい問題<span class="lh">まだ解いていない問題を、1日に何題まで出すか</span></label><input id="xm-nd" type="number" min="0" max="50" value="${m ? pcNday(doc, m) : 1}" style="width:6rem;padding:.4rem .5rem;border:1px solid var(--rule);border-radius:3px"></div><div class="f"><label>種類(なくてよい)</label>${inp("xm-k", m && m.kind, "例:問題集・過去問・長文")}</div>
       ${exAxisHtml("xm", m ? m.ent || "" : "", m ? exTypesOf(m, null) : ["redo"], m && m.np || "")}<div class="f"><label>見ながら解く解法の地図</label>${areaSel("xm-a", m && m.area)}</div>
-      ${m ? `<div class="f"><label>問題を足す(番号を空白で区切る。例:121 122 または 121-130)</label>${inp("xm-add", "", "")}</div>` : `<div class="f"><label>問題の番号</label>${inp("xm-r", "", "例:1-120(連番)、2015-2024、または 1 2 3 5 のように並べる")}</div>`}
+      ${m ? `<div class="f"><label>この問題集の問題<span class="lh">押すと、その問題を直す・ほかへ移す・消す</span></label><div class="xqchips">${m.items.map(q => `<button data-xqe="${esc(EXV.sub)}|${m.id}|${q.id}">${esc(q.n)}</button>`).join("") || '<span class="note">まだない</span>'}</div></div><div class="f"><label>問題を足す(番号を空白で区切る。例:121 122 または 121-130)</label>${inp("xm-add", "", "")}</div>` : `<div class="f"><label>問題の番号</label>${inp("xm-r", "", "例:1-120(連番)、2015-2024、または 1 2 3 5 のように並べる")}</div>`}
       <div class="row"><button class="btn" data-xmatsave="${m ? m.id : ""}">${m ? "直す" : "足す"}</button>${m ? '<button class="linkx" data-xmatdel style="color:var(--shu);margin-left:auto">この問題集を消す</button>' : ""}</div>`; }
   if (sh.k === "x-loose") { const q = sh.id ? doc.loose.find(x => x.id === sh.id) : {}; const ta = (id, v, ph, rows) => `<textarea id="${id}" rows="${rows || 3}" placeholder="${ph}" style="width:100%">${esc(v || "")}</textarea>`;
     return `<h3>${sh.id ? "問題を直す" : "問題を1つ足す"}</h3><div class="f"><label>問題の名前</label>${inp("xl-n", q.n, "例:全統記述模試 大問3")}</div><div class="f"><label>出どころ(なくてよい)</label>${inp("xl-s", q.src, "例:模試・10月")}</div>${exAxisHtml("xl", q.ent || "", q.rvt || ["redo"], q.np || "")}<div class="f"><label>見ながら解く解法の地図</label>${areaSel("xl-a", q.area)}</div>
       <details class="morefld"${q.body ? " open" : ""}><summary>本文・設問・解答も入れる(なくてよい。入れると演習の画面に出る)</summary><div class="f"><label>本文</label>${ta("xl-b", q.ptext ? q.ptext.join("\n\n") : q.body, "", 5)}</div><div class="f"><label>設問</label>${ta("xl-q", q.qs, "")}</div><div class="f"><label>解答</label>${ta("xl-ans", q.ans, "")}</div><div class="f"><label>解説</label>${ta("xl-e", q.expl, "")}</div><div class="f"><label>音源(URL・なくてよい)</label>${inp("xl-au", q.audio, "https://…/audio.mp3")}</div></details>
       <div class="row" style="margin-top:.5rem"><button class="btn" data-xloosesave="${sh.id || ""}">${sh.id ? "直す" : "足す"}</button>${sh.id ? "" : '<button class="btn ghost" data-xloosesave="" data-go="1">足してすぐ演習する</button>'}${sh.id ? '<button class="linkx" data-xloosedel style="color:var(--shu);margin-left:auto">消す</button>' : ""}</div>`; }
   if (sh.k === "x-q") { const m = exMat(doc, sh.mat), q = m.items.find(x => x.id === sh.q), hs = doc.hist.filter(h => h.mat === sh.mat && h.q === sh.q);
-    return `<h3>${esc(m.id === "loose" ? q.n : m.name + " " + q.n)}</h3><div class="note">今の印:<span class="gb g-${q.s || ""}">${q.s || "まだ"}</span>・演習 ${hs.length}回</div>${exQPlanHtml(doc, m, q)}${exQFlow(doc, sh.mat, q)}<h2>これまでの演習</h2>${hs.length ? `<div class="xlist">${hs.map(h => exHistRow(h, false)).join("")}</div>` : '<p class="note">まだない。</p>'}
-      <div class="row" style="margin-top:.6rem"><button class="btn shu" data-xstart="${sh.mat}|${sh.q}">この問題で演習する</button><button class="btn ghost" data-xpeek="${sh.mat}|${sh.q}">中身を見る</button>${m.id === "loose" ? `<button class="linkx" data-xlooseedit="${q.id}">直す</button>` : `<button class="linkx" data-xqren>名前を変える</button>`}</div>
+    return `<h3>${esc(m.id === "loose" ? q.n : m.name + " " + q.n)}</h3><div class="note xqplace">${esc(exPlace(EXV.sub, m.id))} <button class="linkx" data-xqe="${esc(EXV.sub)}|${esc(sh.mat)}|${esc(sh.q)}">移す</button></div><div class="note">今の印:<span class="gb g-${q.s || ""}">${q.s || "まだ"}</span>・演習 ${hs.length}回</div>${exQPlanHtml(doc, m, q)}${exQFlow(doc, sh.mat, q)}<h2>これまでの演習</h2>${hs.length ? `<div class="xlist">${hs.map(h => exHistRow(h, false)).join("")}</div>` : '<p class="note">まだない。</p>'}
+      <div class="row" style="margin-top:.6rem"><button class="btn shu" data-xstart="${sh.mat}|${sh.q}">この問題で演習する</button><button class="btn ghost" data-xpeek="${sh.mat}|${sh.q}">中身を見る</button><button class="btn ghost" data-xqe="${esc(EXV.sub)}|${esc(sh.mat)}|${esc(sh.q)}">直す</button></div>
       ${sh.ren && m.id !== "loose" ? `<div class="f" style="margin-top:.6rem"><label>問題の名前<span class="lh">印・予定・これまでの演習は、そのまま引き継ぐ</span></label>${inp("xqn-n", q.n, "例:12")}</div><div class="row"><button class="btn" data-xqrensave>変える</button><button class="btn ghost" data-xqren>やめる</button></div>` : ""}`; }
   if (sh.k === "x-h") { const h = doc.hist.find(x => x.id === sh.id), items = doc.map.filter(it => (h.marks || {})[it.id]), hq = h.hw && xqGet(doc, h.mat, h.q);
     return `<h3>${esc(h.qn)}</h3><div class="note">${A2.dayStr(A2.dayOf(h.t))}・${exTm(h.sec)}・<span class="gb g-${h.g}">${h.g}</span></div>${hq ? `<h2>手書きの書き込み</h2>${hwDeskHtml(hq, h.hw, true, "h-" + h.id)}${miSelBtn("h-" + h.id, h.mat, h.q)}` : ""}${h.note ? `<div class="pkv"><span class="k">気づいたこと</span><span class="v">${esc(h.note)}</span></div>` : ""}
@@ -7359,12 +7502,12 @@ document.addEventListener("click", async e => { const b = e.target.closest("butt
     Object.assign(m, { name: n, kind: $("xm-k").value.trim(), area: $("xm-a").value }); if ($("xm-nd")) m.nday = Math.max(0, Math.min(50, +$("xm-nd").value || 0)); { const ax = exAxisRead("xm"); if (ax.ent) m.ent = ax.ent; else delete m.ent; m.rvt = ax.rvt.length ? ax.rvt : ["redo"]; if (ax.np) m.np = ax.np; else delete m.np; } await exSave(doc); V.sheet = null; se("add"); render(); return; }
   if (b.hasAttribute("data-xmatdel")) { if (!confirm("この問題集を消す?(結果の記録は残る)")) return; doc.mats = doc.mats.filter(x => x.id !== V.sheet.id); await exSave(doc); V.sheet = null; EXV.mat = null; render(); return; }
   if (d.xmat) { EXV.mat = d.xmat; go({}); return; } if (b.hasAttribute("data-xbacksub")) { EXV.mat = null; go({}); return; }
-  if (b.hasAttribute("data-xloosenew")) { V.sheet = { k: "x-loose" }; render(); return; }
+  if (b.hasAttribute("data-xloosenew")) { V.sheet = { k: "x-qe", sid: EXV.sub, mat: "loose" }; render(); setTimeout(() => { const el = $("xe-n"); if (el) el.focus(); }, 60); return; }
   if (b.hasAttribute("data-xqren") && V.sheet && V.sheet.k === "x-q") { V.sheet.ren = !V.sheet.ren; render(); if (V.sheet.ren) setTimeout(() => { const el = $("xqn-n"); if (el) { el.focus(); el.select(); } }, 50); return; }
   if (b.hasAttribute("data-xqrensave") && V.sheet && V.sheet.k === "x-q") { const m = exMat(doc, V.sheet.mat), q = m && m.items.find(x => x.id === V.sheet.q), nm = ($("xqn-n") || {}).value ? $("xqn-n").value.trim() : ""; if (!q) return; if (!nm) { $("xqn-n").focus(); return; }
     if (nm === q.n) { V.sheet.ren = false; render(); return; } if (m.items.some(x => x.id !== q.id && x.n === nm)) { toast("この問題集に、同じ名前の問題がもうある"); $("xqn-n").focus(); return; }
     q.n = nm; doc.hist.forEach(h => { if (h.mat === m.id && h.q === q.id) h.qn = m.name.slice(0, 14) + " " + nm; }); V.sheet.ren = false; await exSave(doc); se("tick"); toast("名前を変えた"); render(); return; }
-  if (d.xlooseedit) { V.sheet = { k: "x-loose", id: d.xlooseedit }; render(); return; }
+  if (d.xlooseedit) { V.sheet = { k: "x-qe", sid: EXV.sub, mat: "loose", q: d.xlooseedit }; render(); return; }
   if (d.xloosesave != null && b.hasAttribute("data-xloosesave")) { const n = $("xl-n").value.trim(); if (!n) { $("xl-n").focus(); return; } let q = doc.loose.find(x => x.id === d.xloosesave); if (!q) { q = { id: "L" + A2.uid(), s: "" }; doc.loose.push(q); }
     Object.assign(q, { n, src: $("xl-s").value.trim(), area: $("xl-a").value, body: $("xl-b").value.trim(), qs: $("xl-q").value.trim(), ans: $("xl-ans").value.trim(), expl: $("xl-e").value.trim(), audio: ($("xl-au") || {}).value ? $("xl-au").value.trim() : "" }); if (q.ptext) { q.ptext = exParas(q.body); delete q.body; } { const ax = exAxisRead("xl"); if (ax.ent) q.ent = ax.ent; else delete q.ent; q.rvt = ax.rvt.length ? ax.rvt : ["redo"]; if (ax.np) q.np = ax.np; else delete q.np; } await exSave(doc); se("add");
     if (d.go) { exStart("loose", q.id); return; } V.sheet = null; render(); return; }
@@ -7502,7 +7645,7 @@ function pcMakeHtml(){ const subs = [...A2.S.subjects.values()].sort((a, b) => a
   const doc = exDoc(EXV.sub), n = exAllMats(doc).reduce((a, m) => a + m.items.length, 0);
   const tile = (attr, t, s) => `<button class="pctile" ${attr}><b>${t}</b><small>${s}</small></button>`;
   return `<div class="f" style="margin-top:.8rem"><label>分野</label><select id="pm-sub">${subs.map(s => `<option value="${s.id}"${s.id === EXV.sub ? " selected" : ""}>${esc(s.name)}</option>`).join("")}</select><div class="note" style="margin-top:.2rem">問題 ${n}題 · 問題集 ${doc.mats.length}</div></div>
-    <div class="pctiles">${tile("data-xqimp", "取り込む", "「# 演習の問題」の文を貼る(英語演習づくりの出力など)")}${tile("data-xloosenew", "1問ずつ作る", "本文・設問・解答を書いて、ばらの問題に入れる")}${tile("data-xmatnew", "+ 問題集", "名前と番号を入れて、問題集(デッキ)を作る")}${tile('data-xentopen=""', "演習のノートタイプ", "画面の部品・判定の単位・記録すること。「このノートタイプを試す」でお試し")}${tile('data-xqexp=""', "まとめてコピー", "この分野の問題を「# 演習の問題」の文にする")}</div>
+    <div class="pctiles">${tile("data-xqimp", "取り込む", "「# 演習の問題」の文を貼る(英語演習づくりの出力など)")}${tile("data-xloosenew", "1問ずつ作る", "本文・設問・解答を書いて、好きな問題集に入れる")}${tile("data-xmatnew", "+ 問題集", "名前と番号を入れて、問題集(デッキ)を作る")}${tile('data-xentopen=""', "演習のノートタイプ", "画面の部品・判定の単位・記録すること。「このノートタイプを試す」でお試し")}${tile('data-xqexp=""', "まとめてコピー", "この分野の問題を「# 演習の問題」の文にする")}</div>
     <p class="note">作った問題は、復習の「問題」にデッキの新規として出る(1日に出す数はデッキの ⚙)。1回解くと FSRS で戻ってくる。</p>`; }
 /* 問題の一行(ブラウザ・中身を見る・問題を押した画面) */
 function pcInfo(doc, m, q){ const f = pcFs(doc, m, q), today = A2.today(); if (q.susp) return { t: "保留(出さない)", due: null, R: null, st: "保留" };
@@ -8156,7 +8299,7 @@ document.addEventListener("input", e => { const t = e.target; if (!V.sheet) retu
    ・変わった分のファイルがたまったら、どれかの端末が全体のファイル(sync/notes/… など)にまとめ直し、古いものを片づける
    ・記録は1件ずつ見比べて、新しいほうを残す。消した印も伝える。復習の記録は足すだけ */
 "use strict";
-window.APP_VER_SYNC = "r7.50";
+window.APP_VER_SYNC = "r7.51";
 const SYNC = { busy: false, err: "", last: 0, timer: null, note: "", again: false, p: null };
 const STORES_SYNC = ["notetypes", "decks", "subjects", "stages", "notes", "cards", "revlog", "exsub", "memos", "wh", "cfg"];   // 先に入れ物(ノートタイプ・デッキ)、次にノート、それからカードと記録
 const conn = () => A2.S.meta.conn || null;
