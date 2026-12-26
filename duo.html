@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Anki2 同時復習</title>
+<style>
+:root{--paper:#F6F3EC;--ink:#26221E;--sub:#6E665C;--rule:#DCD5C7;--wave:#2F4F8A;--shu:#B5432F;--cap:#FBF9F4}
+@media (prefers-color-scheme:dark){:root{--paper:#16130F;--ink:#ECE6DB;--sub:#A79E91;--rule:#3A332A;--wave:#8FA9DA;--shu:#E0735F;--cap:#221E18}}
+html,body{margin:0;height:100%;background:var(--paper);color:var(--ink);font-family:system-ui,-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif;overflow:hidden}
+.top{display:grid;grid-template-columns:1fr 1fr;height:42px;border-bottom:1px solid var(--rule);position:relative}
+.hd{display:flex;align-items:center;justify-content:center;gap:10px;position:relative}
+.hd+.hd{border-left:1px solid var(--rule)}
+.hd::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:2px;background:var(--wave);opacity:0;transition:opacity .5s}
+.hd.hit::after{opacity:1;transition:none}
+.t{display:grid;grid-template-columns:repeat(3,19px);grid-template-rows:16px 16px;gap:2px}
+.t i{font-style:normal;font-size:11px;line-height:16px;font-weight:600;text-align:center;border:1px solid var(--rule);border-radius:3px;background:var(--cap);color:var(--sub)}
+.t i:first-child{grid-column:2}
+.t i:not(:first-child){grid-row:2}
+.hd.hit .t i{border-color:var(--wave);color:var(--wave)}
+.z{font-size:12px;color:var(--sub)}
+.z b{font-weight:500;border:1px solid var(--rule);border-radius:3px;padding:0 4px;background:var(--cap)}
+.x{position:absolute;right:8px;top:10px;width:22px;height:22px;border:0;background:none;color:var(--sub);font-size:16px;cursor:pointer;border-radius:4px}
+.x:hover{background:var(--rule)}
+.x:focus-visible{outline:2px solid var(--wave)}
+.ver{position:absolute;left:8px;top:14px;font-size:10px;color:var(--sub);opacity:.6}
+.w{display:grid;grid-template-columns:1fr 1fr;height:calc(100vh - 43px)}
+iframe{border:0;width:100%;height:100%;display:block;background:var(--paper)}
+iframe+iframe{border-left:1px solid var(--rule)}
+</style></head><body>
+<div class="top">
+  <span class="ver">duo d1</span>
+  <div class="hd" id="hL"><span class="t"><i>W</i><i>A</i><i>S</i><i>D</i></span></div>
+  <div class="hd" id="hR"><span class="t"><i>↑</i><i>←</i><i>↓</i><i>→</i></span><span class="z"><b>Z</b> 戻す</span></div>
+  <button class="x" id="x" title="同時復習をやめる" aria-label="同時復習をやめる">×</button>
+</div>
+<div class="w"><iframe id="L" src="index.html?pane=L" title="左"></iframe><iframe id="R" src="index.html?pane=R" title="右"></iframe></div>
+<script>
+/* 同時復習:左の枠は W A S D、右の枠は矢印キー。Z は最後に答えたほうを1枚戻す。
+   ↑=正解(3) ←=もう一度(1) ↓=答えを見る/難しい(2) →=簡単(4) ― Anki2 の矢印キーと同じ */
+const F = { L: document.getElementById("L"), R: document.getElementById("R") };
+const MAP = { w: ["L", "ArrowUp"], a: ["L", "ArrowLeft"], s: ["L", "ArrowDown"], d: ["L", "ArrowRight"],
+  ArrowUp: ["R", "ArrowUp"], ArrowLeft: ["R", "ArrowLeft"], ArrowDown: ["R", "ArrowDown"], ArrowRight: ["R", "ArrowRight"] };
+let last = null; const tm = {};
+function hit(side){ const h = document.getElementById("h" + side); h.classList.add("hit"); clearTimeout(tm[side]); tm[side] = setTimeout(() => h.classList.remove("hit"), 140); }
+/* 振り分け:使ったら true。枠の中のキーは index.html がここへ渡してくる(メモ・書き板の中からも) */
+window.A2duoKey = (key, rep, from) => { const k = key.length === 1 ? key.toLowerCase() : key;
+  if (k === "z") { const w = last && F[last].contentWindow; if (w && w.A2paneUndo && w.A2paneUndo()) { hit(last); return true; } return false; }
+  const m = MAP[k]; if (!m) return false; const [side, sk] = m, w = F[side].contentWindow;
+  if (w && w.A2paneKey && w.A2paneKey(sk, rep)) { last = side; hit(side); return true; }
+  return from !== side;   // 相手の枠が復習中でなければ、こちらの枠では使わない(取り違えて答えないように)
+};
+window.addEventListener("keydown", e => { if (e.ctrlKey || e.metaKey || e.altKey || e.isComposing || e.keyCode === 229) return; if (A2duoKey(e.key, e.repeat, "")) e.preventDefault(); }, true);
+document.getElementById("x").onclick = () => { location.href = "index.html"; };
+</script>
+</body></html>
