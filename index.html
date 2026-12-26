@@ -194,6 +194,7 @@ mjx-container:not([display]) svg{vertical-align:-.25ex}.cardbox .cloze{color:var
 .deck.dord .dmv{flex:none;width:2rem;height:2rem;border:1px solid var(--rule);background:var(--white);border-radius:4px;font-size:.95rem;color:var(--sub)}.deck.dord .dmv:disabled{opacity:.3}.dtree .deck .tg{border:0;background:none;width:1.2rem;padding:0;color:var(--sub);font-size:.8rem}
 .gear{border:1px solid var(--rule);background:var(--white);border-radius:4px;width:2rem;height:1.9rem;padding:0;font-size:.9rem}
 /* 統計 */
+.wayt{display:grid;gap:.3rem}.wayr{display:grid;grid-template-columns:7.5rem 6rem 1fr auto;align-items:baseline;gap:.5rem;padding:.35rem .5rem;border-radius:6px;background:var(--sheet)}.wayr.top{background:var(--ok-soft)}.wayr .wayn{font-size:.85rem}.wayr b{font-size:1.25rem}.wayr b small{font-size:.7rem;font-weight:400;margin-left:.15rem;color:var(--sub)}.waya,.wayc{font-size:.75rem;color:var(--sub)}
 .chart{background:var(--white);border:1px solid var(--rule);border-radius:6px;padding:.55rem .65rem .4rem;margin:.5rem 0}
 .chart h4{margin:0 0 .3rem;font-size:.88rem}.chart h4 small{font-weight:400;color:var(--sub);font-size:.72rem;margin-left:.4rem}
 .chart svg{width:100%;height:auto;display:block}.chart .lg{display:flex;gap:.8rem;font-size:.7rem;color:var(--sub);flex-wrap:wrap;margin-top:.2rem}
@@ -1905,7 +1906,7 @@ A2.fixFromRecord = async items => { const fix = []; items.forEach(({ c, r }) => 
     fix.push(x); }); if (fix.length) await A2.save("cards", fix); return fix.length; };
 /* 記録が正:カードの状態が復習の記録と食い違っていたら、記録どおりに直す(全部の端末で自動に) */
 A2.healFromRecords = async () => { const au = A2.audit(); if (!au.bad.length) return 0; return await A2.fixFromRecord(au.bad); };
-A2.VER = "r7.52";
+A2.VER = "r7.53";
 window.A2 = A2;
 
 </script>
@@ -1913,7 +1914,7 @@ window.A2 = A2;
 /* ── app.js ── */
 /* Anki2 r1 — 画面。データは core.js の A2.S にある */
 "use strict";
-const APP_VERSION = "r7.52"; window.APP_VER_APP = APP_VERSION;
+const APP_VERSION = "r7.53"; window.APP_VER_APP = APP_VERSION;
 const $ = id => document.getElementById(id), esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const CATS0 = [ { id: "study", name: "学習系" }, { id: "regime", name: "体制系" }, { id: "culture", name: "教養系" } ];
 // r6.66 分類は自由に足す・名前を変える・並べ替える・消せる(cfg "cats" に入れて同期する)
@@ -3601,7 +3602,7 @@ async function answer(k){ if (TOY.open) toyClose(true); const r = V.rv, c = rvCu
   if (o.lapse && c.lapses >= (+opt.leech || 8) && !note.tags.includes("leech")) { note.tags.push("leech"); toast("何度も忘れているので「leech」のタグを付けた(作り直しを考えるとよい)"); }
   const srdSib = (A2.S.notetypes.get((A2.S.notes.get(c.nid) || {}).nt) || {}).gen === "srd";   // そろばんの段は、同じノートでも別々の練習。1つやっても他の段は延期しない
   if (opt.burySib && !srdSib) for (const s of A2.S.cards.values()) if (s.nid === c.nid && s.id !== c.id && !s.susp && (s.st === "新規" || s.st === "復習")) { snap.sibs.push(JSON.parse(JSON.stringify(s))); s.bury = true; s.buryDay = today; s.burySib = true; }
-  const rl = { id: "r" + now, cid: c.id, t: now, g: k, ivl: o.st === "復習" ? o.ivl : -Math.round(o.wait * 60), last, ms: Math.round(sec * 1000), kind: snap.c.st === "新規" || snap.c.st === "学習中" ? 0 : snap.c.st === "再学習" ? 2 : 1 };
+  const rl = { id: "r" + now, cid: c.id, t: now, g: k, ivl: o.st === "復習" ? o.ivl : -Math.round(o.wait * 60), last, ms: Math.round(sec * 1000), kind: snap.c.st === "新規" || snap.c.st === "学習中" ? 0 : snap.c.st === "再学習" ? 2 : 1, w: rvWay() };
   rl.src = "a2"; if (r.px) rl.x = Object.assign({}, r.px); if (r.pSec) { rl.x = Object.assign(rl.x || {}, { shownSec: Math.round(sec) }); rl.ms = Math.round(r.pSec * 1000); } snap.px = r.px; snap.pSec = r.pSec; snap.sug = r.sug; r.px = null; r.pSec = null; r.sug = null;
   Object.values(nt.auto || {}).forEach(r0 => { const [rr, arg] = String(r0 || "").split("|"); if (rr === "pagelog") { const v = pageValue(arg).replace(/^[\s,、]+/, ""); if (v) rl.x = Object.assign(rl.x || {}, { page: v }); } });
   rwMark(rw0, c, k, rl); snap.rl = rl.id; r.hist.push(snap); if (r.pc) rpNote(r, c.id, snap.c.st, (rl.ms || 0) / 1000);
@@ -4159,7 +4160,7 @@ const rvToolsHtml = (r, c) => { const recOn = REC.mr && REC.for === "rv", hasRec
 /* 段階のカードの判定:記録には kind 5・g 0 で残す(FSRSは数えない)。最後の段階のクリアで、FSRSを0から始める */
 async function stageAnswer(kind){ if (TOY.open) toyClose(true); const r = V.rv, c = rvCur(); if (!c) return; const S0 = A2.stageOf(c); if (!S0) return; const now = Date.now(), today = A2.dayOf(now), sec = (now - (r.cardT0 || r.t0)) / 1000, note = A2.S.notes.get(c.nid);
   const o = A2.stageNext(c, kind, now); if (!o) return; const rw0 = rwPre(c), gm0 = gmPre(c), snap = { c: JSON.parse(JSON.stringify(c)), f: JSON.parse(JSON.stringify(note.f)), mi: r.mi, cur: r.cur, curMain: r.curMain, done: r.done, again: r.again, sibs: [] }, rls = [];
-  rls.push({ id: "r" + now, cid: c.id, t: now, g: 0, kind: 5, ivl: o.hand ? 0 : o.again ? -Math.round(A2.STAGE_AGAIN_MS / 1000) : (o.dueDay - today), last: 0, ms: Math.round(sec * 1000), src: "a2", x: { stage: S0.i, res: kind, to: o.hand ? "FSRS" : o.sg.i, type: S0.t.name } });
+  rls.push({ id: "r" + now, cid: c.id, t: now, g: 0, kind: 5, ivl: o.hand ? 0 : o.again ? -Math.round(A2.STAGE_AGAIN_MS / 1000) : (o.dueDay - today), last: 0, ms: Math.round(sec * 1000), src: "a2", w: rvWay(), x: { stage: S0.i, res: kind, to: o.hand ? "FSRS" : o.sg.i, type: S0.t.name } });
   if (o.hand) {   // FSRSへ:記録に「ここから数え直す」印を残し、新しいカードの「正解」として計算する
     rls.push({ id: "r" + (now + 1), cid: c.id, t: now + 1, g: 0, kind: 4, ivl: 0, last: 0, ms: 0, src: "a2", x: { stage: "reset", from: S0.t.name } });
     const w = A2.firstGood(c.deck, now + 2); ["s", "d", "step", "ivl", "dueDay", "dueMs"].forEach(k => delete c[k]);
@@ -4661,6 +4662,17 @@ function statsScopeSel(){ const sc = V.stScope || "all", subs = [...A2.S.subject
   return `<div class="stscope"><select id="st-scope"><option value="all"${sc === "all" ? " selected" : ""}>全部</option><optgroup label="分類">${catsList().map(c => `<option value="cat:${c.id}"${sc === "cat:" + c.id ? " selected" : ""}>${c.name}</option>`).join("")}</optgroup>
     <optgroup label="分野">${subs.map(s => `<option value="deck:${esc(s.name)}"${sc === "deck:" + s.name ? " selected" : ""}>${esc(s.name)}</option>`).join("")}</optgroup><optgroup label="デッキ">${decks.filter(n => n.includes("::")).map(n => `<option value="deck:${esc(n)}"${sc === "deck:" + n ? " selected" : ""}>${esc(n.replace(/::/g, " › "))}</option>`).join("")}</optgroup></select>
     <select id="st-days">${[[30, "1か月"], [90, "3か月"], [365, "1年"], [3650, "全部"]].map(([v, l]) => `<option value="${v}"${(V.stDays || 90) === v ? " selected" : ""}>${l}</option>`).join("")}</select></div>`; }
+/* r7.53 やり方ごとの速さ:記録に w(one=1つずつ・alt=1画面で交互・duo2=2画面で同時)を残し、実際にカードが減る速さを比べる。
+   速さ = 答えた数 ÷ 答えと答えのあいだの時間の合計(5分より空いたら休みとして数えない)。同時は2つの枠の答えを時刻順に混ぜて数える */
+function rvWay(){ return A2.PANE ? "duo2" : V.duo ? "alt" : "one"; }
+const WAY_T0 = Date.UTC(2026, 11, 23, 3, 5);   // r7.34(交互ができた時)より前の記録は、すべて1つずつ
+function waySpeed(rv){ const by = { one: [], alt: [], duo2: [] };
+  rv.forEach(r => { if (r.kind === 4 || (r.x && (r.x.stage === "handover" || r.x.stage === "reset" || r.x.stage === "back"))) return; if (!(r.kind === 5 || (r.g >= 1 && r.g <= 4))) return; const w = r.w || (r.t < WAY_T0 ? "one" : null); if (w && by[w]) by[w].push(r); });
+  return Object.entries(by).map(([w, L]) => { L.sort((a, b) => a.t - b.t); let n = 0, ms = 0; for (let i = 1; i < L.length; i++) { const g = L[i].t - L[i - 1].t; if (g > 0 && g <= 300e3) { n++; ms += g; } }
+    const F = L.filter(r => r.g >= 1 && r.g <= 4), ag = F.filter(r => r.g === 1).length; return { w, all: L.length, n, rate: ms ? n / (ms / 60000) : null, again: F.length ? ag / F.length : null, days: new Set(L.map(r => A2.dayOf(r.t))).size }; }); }
+function waySpeedHtml(rv){ const S = waySpeed(rv), lab = { one: "1つずつ", alt: "1画面で交互", duo2: "2画面で同時" }, best = Math.max(0, ...S.filter(x => x.n >= 30).map(x => x.rate || 0));
+  if (!S.some(x => x.w !== "one" && x.all)) return ""; 
+  return `<div class="chart"><h4>やり方ごとの速さ<small>実際にカードが減った速さ</small></h4><div class="wayt">${S.map(x => `<div class="wayr${x.n >= 30 && x.rate === best ? " top" : ""}"><span class="wayn">${lab[x.w]}</span><b>${x.rate != null && x.n >= 5 ? x.rate.toFixed(1) : "—"}<small>枚/分</small></b><span class="waya">${x.again != null ? "もう一度 " + Math.round(x.again * 100) + "%" : ""}</span><span class="wayc">${x.all}枚${x.n < 30 && x.all ? " · まだ少ない" : ""}</span></div>`).join("")}</div><p class="note" style="margin:.3rem 0 0">デッキで速さは大きく変わる。比べるときは上でデッキをしぼる。</p></div>`; }
 function stats(){ const today = A2.today(), sc = V.stScope || "all";
   const inScope = d => { if (!d) return false; if (sc === "all") return true; if (sc.startsWith("cat:")) { const s = [...A2.S.subjects.values()].find(x => x.name === d.name.split("::")[0]); return s && s.cat === sc.slice(4); } const nm = sc.slice(5); return d.name === nm || d.name.startsWith(nm + "::"); };
   const cards = [...A2.S.cards.values()].filter(c => inScope(A2.S.decks.get(c.deck))), cset = new Set(cards.map(c => c.id)), rv = [...A2.S.revlog.values()].filter(r => cset.has(r.cid)), days = V.stDays || 90;
@@ -4681,7 +4693,7 @@ function stats(){ const today = A2.today(), sc = V.stScope || "all";
     const m = A2.replay(list.filter(x => x.t <= r.t)); if (m) { S = m.s; D = m.d; last = m.lastDay; } }); });
   const cal = bins.map((b, i) => [.6 + i * .05 + .025, b.n ? b.ok / b.n : null]).filter(x => x[1] != null && bins[Math.round((x[0] - .625) / .05)].n >= 3);
   return statsScopeSel() + `<div class="kpis"><div><small>今日の復習</small><b>${t0.tot}</b>枚</div><div><small>かかった時間</small><b>${Math.round(t0.ms / 60000)}</b>分</div><div><small>正答率(30日)</small><b>${tot30 ? Math.round((1 - ag30 / tot30) * 100) : "—"}</b>%</div><div><small>連続日数</small><b>${streak}</b>日</div></div>
-    <div class="chart"><h4>これからの復習の予測<small>今後30日</small></h4>${bars(fut, { ticks: [[0, "今日"], [7, "1週"], [14, "2週"], [29, "30日"]] })}</div>
+    ${waySpeedHtml(rv)}<div class="chart"><h4>これからの復習の予測<small>今後30日</small></h4>${bars(fut, { ticks: [[0, "今日"], [7, "1週"], [14, "2週"], [29, "30日"]] })}</div>
     <div class="chart"><h4>復習した数<small>${step > 1 ? "1週ごと・" : ""}${{ 30: "1か月", 90: "3か月", 365: "1年", 3650: "全部" }[days] || ""}</small></h4>${bars(past, { colors: ["var(--ok)", "var(--wave)", "var(--shu)"], ticks: [[0, A2.dayStr(today - span + 1)], [nb - 1, "今日"]] })}<div class="lg"><span style="--c:var(--ok)">復習</span><span style="--c:var(--wave)">新規・学習</span><span style="--c:var(--shu)">もう一度</span></div></div>
     <div class="chart"><h4>カードの状態</h4>${bars(sts, { ticks: [[0, "新規"], [1, "学習中"], [2, "再学習"], [3, "復習"], [4, "段階"], [5, "一時停止"]], h: 80 })}</div>
     <h2>FSRS<small>覚え具合の計算を見える形にする</small></h2>
@@ -6120,7 +6132,7 @@ if (document.readyState === "complete") boot1(); else { document.addEventListene
 /* ── exercise.js ── */
 /* Anki2 演習 — 材料(問題集・ばらの問題)・解法の地図・結果・画面いっぱいの演習。データは分野ごとに A2.S.exsub */
 "use strict";
-window.APP_VER_EX = "r7.52";
+window.APP_VER_EX = "r7.53";
 const EXK = [ ["常に", "常に意識", "読んでいるあいだ、ずっと意識すること"], ["もし", "もし〜なら", "何かに出会ったら、こうする"], ["型", "問題の型", "この型の問題が出たら、こう解く"], ["手順", "手順", "この順番で進める"] ];
 let EXV = { fview: "flow", fopen: [], flink: null, fsx: {}, sub: null, tab: "材料", area: null, kind: "常に", mat: null, run: null, mopen: {}, mstep: {}, adding: false };
 /* r5.17 お試し:EXV.trial = { sid, doc(写し), subj?, ent? } のあいだは、その分野の記録を写しに向ける。写しは保存しない */
@@ -8299,7 +8311,7 @@ document.addEventListener("input", e => { const t = e.target; if (!V.sheet) retu
    ・変わった分のファイルがたまったら、どれかの端末が全体のファイル(sync/notes/… など)にまとめ直し、古いものを片づける
    ・記録は1件ずつ見比べて、新しいほうを残す。消した印も伝える。復習の記録は足すだけ */
 "use strict";
-window.APP_VER_SYNC = "r7.52";
+window.APP_VER_SYNC = "r7.53";
 const SYNC = { busy: false, err: "", last: 0, timer: null, note: "", again: false, p: null };
 const STORES_SYNC = ["notetypes", "decks", "subjects", "stages", "notes", "cards", "revlog", "exsub", "memos", "wh", "cfg"];   // 先に入れ物(ノートタイプ・デッキ)、次にノート、それからカードと記録
 const conn = () => A2.S.meta.conn || null;
