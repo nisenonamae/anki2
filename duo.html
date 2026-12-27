@@ -34,7 +34,7 @@ iframe{border:0;width:100%;height:100%;display:block;background:var(--paper)}
 iframe+iframe{border-left:1px solid var(--rule)}
 </style></head><body>
 <div class="top">
-  <span class="ver">duo d3</span>
+  <span class="ver">duo d4</span>
   <div class="hd" id="hL"><span class="t"><i>W</i><i>A</i><i>S</i><i>D</i></span></div>
   <div class="hd" id="hR"><span class="t"><i>↑</i><i>←</i><i>↓</i><i>→</i></span><span class="z"><b>Z</b> 戻す</span></div>
   <button class="tw" id="tw" title="速さを計る">⏱</button><span class="tl" id="tl" hidden></span>
@@ -63,12 +63,14 @@ let TR = null, trT = null; const tl = document.getElementById("tl");
 function ov(html){ const o = document.createElement("div"); o.className = "ov"; o.innerHTML = `<div class="ovc">${html}</div>`; document.body.appendChild(o); o.addEventListener("click", e => { if (e.target === o) o.remove(); }); return o; }
 window.A2duoTrial = min => { const t0 = Date.now(); TR = { t0, min, act: 0, last: t0 }; try { localStorage.setItem("a2wtmin", String(min)); } catch (e) {} tl.hidden = false; clearInterval(trT); trT = setInterval(trTick, 250); trTick(); };
 /* 時間が進むのは、どちらかの枠で復習しているときだけ(カードが出ていて止めていない) */
+/* 左右で同じデッキ(重なるデッキ)を復習しているか */
+const sameDeck = () => { try { const a = F.L.contentWindow.A2duoState(), b = F.R.contentWindow.A2duoState(); if (!a || !b) return false; for (const id of a.ids) if (b.ids.has(id)) return true; } catch (e) {} return false; };
 const paneOn = s => { try { const w = F[s].contentWindow; return !!(w && w.A2wtActive && w.A2wtActive()); } catch (e) { return false; } };
-function trTick(){ if (!TR) return; const now = Date.now(), on = document.visibilityState === "visible" && !document.querySelector(".ov") && (paneOn("L") || paneOn("R")); if (on) TR.act += Math.min(now - TR.last, 2000); TR.last = now;
+function trTick(){ if (!TR) return; const now = Date.now(), on = document.visibilityState === "visible" && !document.querySelector(".ov") && (paneOn("L") || paneOn("R")); if (on) { TR.act += Math.min(now - TR.last, 2000); if (!TR.same) TR.same = sameDeck(); } TR.last = now;
   const left = TR.min * 60e3 - TR.act; if (left <= 0) { TR.t1 = now; trEnd(); return; } tl.classList.toggle("off", !on); tl.title = on ? "押すとやめる" : "復習していないので止まっている(押すとやめる)";
   tl.textContent = (on ? "⏱ " : "⏸ ") + Math.floor(left / 60000) + ":" + String(Math.floor(left / 1000) % 60).padStart(2, "0"); }
 function trStop(){ TR = null; clearInterval(trT); tl.hidden = true; }
-async function trEnd(){ const o = TR; trStop(); const w = F.L.contentWindow; if (!o || !w || !w.A2wtSave) return; const v = await w.A2wtSave("duo2", o.t0, o.t1, o.min); try { w.A2se("done"); } catch (e) {}
+async function trEnd(){ const o = TR; trStop(); const w = F.L.contentWindow; if (!o || !w || !w.A2wtSave) return; const v = await w.A2wtSave("duo2", o.t0, o.t1, o.min, o.same ? "duo2s" : ""); try { w.A2se("done"); } catch (e) {}
   const x = ov(`<h3>計り終わった</h3>${w.A2wtResultHtml(v)}<button class="okb">閉じる</button>`); x.querySelector(".okb").onclick = () => x.remove(); }
 tl.onclick = () => { if (confirm("計るのをやめる?(記録しない)")) trStop(); };
 document.getElementById("tw").onclick = () => { if (TR) { tl.onclick(); return; } const last = +(localStorage.getItem("a2wtmin") || 10);
