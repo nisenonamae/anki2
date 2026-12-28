@@ -270,8 +270,8 @@ body.fullmode .wrap{max-width:none;padding:0}
 .rvtime{display:flex;flex-wrap:wrap;gap:.2rem .8rem;justify-content:center;font-size:.74rem;color:var(--sub)}.rvtime b{color:var(--ink);font-variant-numeric:tabular-nums}.rvtime b.slow{color:var(--shu)}
 .fliprow{text-align:center;margin:-.1rem 0 .3rem;position:relative}
 .polskip{display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--rule);background:#fff;border-radius:8px;color:var(--wave);cursor:pointer}.polskip svg{width:22px;height:22px}
-.skipb{position:absolute;left:.6rem;bottom:.6rem;z-index:3;display:inline-flex;align-items:center;gap:.35rem;border:1.5px solid var(--wave);background:var(--white);color:var(--wave);border-radius:2px;padding:.45rem 1rem .45rem .75rem;font:inherit;font-size:1rem;font-weight:800;letter-spacing:.04em;cursor:pointer;box-shadow:3px 3px 0 var(--wave);transition:transform .08s,box-shadow .08s}
-.skipb:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--wave)}.skipb svg{width:22px;height:22px}.toy-open .skipb{display:none}
+.ans.skiphold{background:var(--wave) !important;color:#fff !important;border-color:var(--wave) !important}.ans.skiphold small{color:#fff !important;opacity:.85}.ans.skiphold .skl{display:inline-flex;align-items:center;gap:.25rem}.ans.skiphold svg{width:1.1em;height:1.1em}
+.ans[data-grade="3"]{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;touch-action:manipulation}
 .polrow{display:flex;gap:.5rem;align-items:stretch}.polrow .showans{flex:1;margin:0 0 .35rem}.polrow .polskip{width:5rem;margin:0 0 .35rem}.polrow .polskip svg{width:28px;height:28px}
 .poltag{text-align:center;margin:0 0 .3rem}.poltag span{display:inline-block;font-size:.75rem;padding:.1rem .7rem;border-radius:999px;background:var(--wave);color:#fff;letter-spacing:.1em}
 .pomob.on{border-color:var(--shu);color:var(--shu);font-weight:700;font-variant-numeric:tabular-nums}
@@ -1926,7 +1926,7 @@ A2.fixFromRecord = async items => { const fix = []; items.forEach(({ c, r }) => 
     fix.push(x); }); if (fix.length) await A2.save("cards", fix); return fix.length; };
 /* 記録が正:カードの状態が復習の記録と食い違っていたら、記録どおりに直す(全部の端末で自動に) */
 A2.healFromRecords = async () => { const au = A2.audit(); if (!au.bad.length) return 0; return await A2.fixFromRecord(au.bad); };
-A2.VER = "r7.75";
+A2.VER = "r7.76";
 window.A2 = A2;
 
 </script>
@@ -1934,7 +1934,7 @@ window.A2 = A2;
 /* ── app.js ── */
 /* Anki2 r1 — 画面。データは core.js の A2.S にある */
 "use strict";
-const APP_VERSION = "r7.75"; window.APP_VER_APP = APP_VERSION;
+const APP_VERSION = "r7.76"; window.APP_VER_APP = APP_VERSION;
 const $ = id => document.getElementById(id), esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const CATS0 = [ { id: "study", name: "学習系" }, { id: "regime", name: "体制系" }, { id: "culture", name: "教養系" } ];
 // r6.66 分類は自由に足す・名前を変える・並べ替える・消せる(cfg "cats" に入れて同期する)
@@ -3607,8 +3607,7 @@ async function rvDel(one){ const r = V.rv, c = rvCur(); if (!r || !c) return; co
     const items = (await A2.all("trash")).filter(t => keys.has(t.id)); if (!items.length) { toast("戻せなかった(ごみ箱から戻して)"); render(); return; }
     await A2.untrash(items); if (V.rv === r) { ans.forEach(id => r.answered.delete(id)); r.mi = pos.mi; r.curMain = pos.curMain; r.cur = pos.cur; r.back = pos.back; }
     toast("元に戻した"); render(); }; }
-function rvOv(){ const c = rvCur(); if (!c) return ""; const n = A2.S.notes.get(c.nid); return (c.flag ? `<span class="flagbar" style="background:${FL[c.flag]}"></span>` : "") + (n && n.tags.includes("marked") ? '<span class="markst">★</span>' : "") + rwChips(V.rv, c, !!(n && n.tags.includes("marked"))) + toyBtn(c) + skipBtn(c); }
-function skipBtn(c){ const r = V.rv; if (!r || !r.back || r.pol || EC.on || TOY.open || A2.stageOf(c) || (btnOf(c).grade === "card" && !r.cwDone)) return ""; return `<button type="button" class="skipb" data-polish title="正解で記録して、5分後にもう一回出す(S)">${SKIP_SVG}飛ばす</button>`; }   // r7.75 飛ばす:カードの左下(動き図の反対側)。高さを取らない
+function rvOv(){ const c = rvCur(); if (!c) return ""; const n = A2.S.notes.get(c.nid); return (c.flag ? `<span class="flagbar" style="background:${FL[c.flag]}"></span>` : "") + (n && n.tags.includes("marked") ? '<span class="markst">★</span>' : "") + rwChips(V.rv, c, !!(n && n.tags.includes("marked"))) + toyBtn(c) ; }
 /* 段階の帯:型の名前と「1 訳1つ → 2 ほかの訳も → FSRS」の並び(今の段階を濃く)と、すること。復習・プレビューで同じものを出す
    o.review:復習の画面(段階をまったく使っていないノートタイプのカードには何も出さない) */
 const stageCfgOf = c => { const n = c && A2.S.notes.get(c.nid), nt = n && A2.S.notetypes.get(n.nt); return !!(nt && (nt.stageType || (nt.tmpls || []).some(tm => tm.stage && tm.stage !== "none"))) || !!(c && c.sgo); };
@@ -5942,7 +5941,7 @@ document.addEventListener("click", async e => { if (e.target.closest(".lka")) re
   if (b.hasAttribute("data-toface")) { V.rv.back = false; se("flip"); render(); return; }
   if (b.hasAttribute("data-cbar")) { barPress(b.dataset.cbar); return; }
   if (b.hasAttribute("data-gmore")) { V.rv.gmore = true; const el = $("rv-ctl"); if (el) el.innerHTML = rvCtl(); return; }
-  if (d.grade) { if (rvGuardBlock()) return; answer(+d.grade); return; }
+  if (d.grade) { if (Date.now() < SKH.block) return; if (rvGuardBlock()) return; answer(+d.grade); return; }
   if (d.sgrade) { stageAnswer(d.sgrade); return; }
   if (d.gmact) { gmSelect(d.gmact); return; }
   if (d.gmroom != null && b.hasAttribute("data-gmroom")) { gmRoomSel(+d.gmroom); return; }
@@ -6244,6 +6243,14 @@ document.addEventListener("click", async e => { if (e.target.closest(".lka")) re
 /* r7.73 飛ばす(⏭):答えは合っているが少し直したいとき。正解で記録して、5分後にもう一回出す。戻ってきたら「次へ」で終わり、まだなら⏭でまた5分後(評価はしない・次に出す日も変わらない) */
 const SKIP_SVG = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 5.5v13l9-6.5z"/><path d="M12 5.5v13l7.5-5.4V18.5h2v-13h-2v5.4z"/></svg>';
 const POL_MS = 5 * 60e3;
+/* r7.76 飛ばすは「正解」の長押し(0.45秒)。押している間に「飛ばす」に変わり、離すと飛ばす。ずらす・すぐ離すとふつうの正解 */
+const SKH = { t: null, b: null, x: 0, y: 0, fired: false, block: 0 };
+document.addEventListener("pointerdown", e => { const b = e.target.closest && e.target.closest('.ans[data-grade="3"]'); const r = V.rv; if (!b || !r || !r.back || r.pol || EC.on) return; clearTimeout(SKH.t); SKH.b = b; SKH.x = e.clientX; SKH.y = e.clientY; SKH.fired = false;
+  SKH.t = setTimeout(() => { SKH.t = null; SKH.fired = true; b.classList.add("skiphold"); b.dataset.lab = b.innerHTML; b.innerHTML = `<small>5分後</small><span class="skl">${SKIP_SVG}飛ばす</span>`; a2vib(18); }, 450); });
+document.addEventListener("pointerup", e => { if (SKH.t) { clearTimeout(SKH.t); SKH.t = null; } if (SKH.fired) { SKH.fired = false; SKH.block = Date.now() + 700; e.preventDefault(); polish(); } SKH.b = null; });
+document.addEventListener("pointercancel", () => { if (SKH.t) { clearTimeout(SKH.t); SKH.t = null; } if (SKH.fired && SKH.b) { SKH.b.classList.remove("skiphold"); if (SKH.b.dataset.lab) SKH.b.innerHTML = SKH.b.dataset.lab; } SKH.fired = false; SKH.b = null; });
+document.addEventListener("pointermove", e => { if (SKH.t && Math.hypot(e.clientX - SKH.x, e.clientY - SKH.y) > 14) { clearTimeout(SKH.t); SKH.t = null; } });
+document.addEventListener("contextmenu", e => { if (e.target.closest && e.target.closest('.ans[data-grade="3"]')) e.preventDefault(); });
 function polish(){ const r = V.rv, c = rvCur(); if (!c || !r.back) return; const old = (r.polish || []).find(x => x.id === c.id), n = (old ? old.n : 0) + 1; r.polish = (r.polish || []).filter(x => x.id !== c.id); r.polish.push({ id: c.id, at: Date.now() + POL_MS, n });
   if (r.pol) { r.pol = false; r.cur = null; r.back = false; r.backFor = null; se("flip"); duoNext(r); render(); return; } answer(3); }   // 1回目は正解で記録。戻ってきたときにもう一度押すと、記録はせずにまた5分後
 function polNext(){ const r = V.rv; if (!r || !r.pol) return; const id = r.cur;  r.polish = (r.polish || []).filter(x => x.id !== id); r.pol = false; r.cur = null; r.back = false; r.backFor = null; se("g3"); duoNext(r); if (!V.rv.cur && !V.rv.wait) rwEnd() || se("done"); render(); }
@@ -6383,7 +6390,7 @@ if (document.readyState === "complete") boot1(); else { document.addEventListene
 /* ── exercise.js ── */
 /* Anki2 演習 — 材料(問題集・ばらの問題)・解法の地図・結果・画面いっぱいの演習。データは分野ごとに A2.S.exsub */
 "use strict";
-window.APP_VER_EX = "r7.75";
+window.APP_VER_EX = "r7.76";
 const EXK = [ ["常に", "常に意識", "読んでいるあいだ、ずっと意識すること"], ["もし", "もし〜なら", "何かに出会ったら、こうする"], ["型", "問題の型", "この型の問題が出たら、こう解く"], ["手順", "手順", "この順番で進める"] ];
 let EXV = { fview: "flow", fopen: [], flink: null, fsx: {}, sub: null, tab: "材料", area: null, kind: "常に", mat: null, run: null, mopen: {}, mstep: {}, adding: false };
 /* r5.17 お試し:EXV.trial = { sid, doc(写し), subj?, ent? } のあいだは、その分野の記録を写しに向ける。写しは保存しない */
@@ -8562,7 +8569,7 @@ document.addEventListener("input", e => { const t = e.target; if (!V.sheet) retu
    ・変わった分のファイルがたまったら、どれかの端末が全体のファイル(sync/notes/… など)にまとめ直し、古いものを片づける
    ・記録は1件ずつ見比べて、新しいほうを残す。消した印も伝える。復習の記録は足すだけ */
 "use strict";
-window.APP_VER_SYNC = "r7.75";
+window.APP_VER_SYNC = "r7.76";
 const SYNC = { busy: false, err: "", last: 0, timer: null, note: "", again: false, p: null };
 const STORES_SYNC = ["notetypes", "decks", "subjects", "stages", "notes", "cards", "revlog", "exsub", "memos", "wh", "cfg"];   // 先に入れ物(ノートタイプ・デッキ)、次にノート、それからカードと記録
 const conn = () => A2.S.meta.conn || null;
