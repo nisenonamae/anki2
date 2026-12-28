@@ -1926,7 +1926,7 @@ A2.fixFromRecord = async items => { const fix = []; items.forEach(({ c, r }) => 
     fix.push(x); }); if (fix.length) await A2.save("cards", fix); return fix.length; };
 /* 記録が正:カードの状態が復習の記録と食い違っていたら、記録どおりに直す(全部の端末で自動に) */
 A2.healFromRecords = async () => { const au = A2.audit(); if (!au.bad.length) return 0; return await A2.fixFromRecord(au.bad); };
-A2.VER = "r7.76";
+A2.VER = "r7.77";
 window.A2 = A2;
 
 </script>
@@ -1934,7 +1934,7 @@ window.A2 = A2;
 /* ── app.js ── */
 /* Anki2 r1 — 画面。データは core.js の A2.S にある */
 "use strict";
-const APP_VERSION = "r7.76"; window.APP_VER_APP = APP_VERSION;
+const APP_VERSION = "r7.77"; window.APP_VER_APP = APP_VERSION;
 const $ = id => document.getElementById(id), esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const CATS0 = [ { id: "study", name: "学習系" }, { id: "regime", name: "体制系" }, { id: "culture", name: "教養系" } ];
 // r6.66 分類は自由に足す・名前を変える・並べ替える・消せる(cfg "cats" に入れて同期する)
@@ -5270,7 +5270,7 @@ function toyVars(){ const cs = getComputedStyle(document.documentElement), v = k
 function toyDoc(code){ const kit = ($("a2toy-kit") || {}).textContent || "", css = ($("a2toy-css") || {}).textContent || "";
   return '<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>' + css + toyVars() + '</style></head><body><div id="toy"></div><script>' + kit + "<\/script><script>" + String(code || "").replace(/<\/script/gi, "<\\/script") + "<\/script></body></html>"; }
 /* 裏の右下のボタン(rvOv の中。描き直しても枠は残る) */
-function toyBtn(c){ const r = V.rv; if (!r || !r.back || !c || TOY.open) return ""; const t = toyOf(c.nid), q = !t && toyQ(c.nid);
+function toyBtn(c){ const r = V.rv; if (!r || !r.back || !c || TOY.open) return ""; const t = toyOf(c.nid), q = !t && toyQ(c.nid); if (!t) return "";   // r7.77 頼むのは「その他」から。カードに出すのは、もう動き図があるときの「開く」だけ
   return `<button type="button" class="toyb${t ? "" : q ? " wait" : " ask"}" data-toyb title="${t ? "動き図を開く" : q ? "返事待ち(箱を開く)" : "動き図を頼む"}">${TOY_ICON}<span>${t ? "動き図" : q ? "動き図…" : "＋ 動き図"}</span></button>`; }
 function toyOpen(){ const r = V.rv, c = rvCur(), t = c && toyOf(c.nid), P = $("rv-toy"); if (!r || !c || !t || !P) return;
   TOY.open = true; TOY.cid = c.id; TOY.tid = t.id; rvPause(r, true, "toy");
@@ -5358,7 +5358,7 @@ function toySheet(sh){
       return row("", ` data-toyview="${esc(t.id)}"`, t.v.name || "動き図", `<i>${n}枚</i>${t.v.fixes ? `<i>✎${t.v.fixes}</i>` : ""}`, (cur && !has ? `<button data-toyattach="${esc(t.id)}" title="このカードにも付ける">＋</button>` : "") + delB("toydel", t.id)); }).join("") : `<p class="tyempty">まだない</p>`}</div></div>`; }
 document.addEventListener("click", async e => { const b = e.target.closest && e.target.closest("[data-toyb],[data-toyx],[data-toyr],[data-toyf],[data-toygo],[data-toyfixgo],[data-toybox],[data-toyview],[data-toydel],[data-toyqdel],[data-toyqcopy],[data-toyattach]"); if (!b) return;
   e.preventDefault(); e.stopPropagation(); const d = b.dataset, c = V.rv && rvCur();
-  if (d.toyb != null) { if (!c) return; if (toyOf(c.nid)) toyOpen(); else if (toyQ(c.nid)) { V.sheet = { k: "toybox" }; render(); } else { V.sheet = { k: "toyask", nid: c.nid, want: "" }; render(); setTimeout(() => { const i = $("toy-ask-in"); if (i) i.focus(); }, 30); } return; }
+  if (d.toyb != null) { if (!c) return; if (V.sheet && V.sheet.k === "rvmore") V.sheet = null; if (toyOf(c.nid)) { render(); toyOpen(); } else if (toyQ(c.nid)) { V.sheet = { k: "toybox" }; render(); } else { V.sheet = { k: "toyask", nid: c.nid, want: "" }; render(); setTimeout(() => { const i = $("toy-ask-in"); if (i) i.focus(); }, 30); } return; }
   if (d.toyx != null) { toyClose(); return; }
   if (d.toyr != null) { const f = $("toy-frame"), t = TOY.tid && A2.S.cfg.get(TOY.tid); if (f && t) f.srcdoc = toyDoc(t.v.code); return; }
   if (d.toyf != null) { V.sheet = { k: "toyfix", tid: TOY.tid, want: "" }; render(); setTimeout(() => { const i = $("toy-fix-in"); if (i) i.focus(); }, 30); return; }
@@ -5440,7 +5440,7 @@ function sheetHtml(){ const sh = V.sheet; if (!sh) return "";
   if (sh.k === "wt") return wtSheet();
   if (sh.k === "ec") return ecSheet();
   if (sh.k === "rvmore") { const c = A2.S.cards.get(sh.id), n = A2.S.notes.get(c.nid); return `<h3>このカード</h3><div class="delrow"><button class="bigedit" data-rvedit><i>✎</i>カードを編集<small>直すと、見た目がすぐ変わる</small></button>${(() => { const k = [...A2.S.cards.values()].filter(x => x.nid === c.nid).length; return `<button class="bigdel" data-rvdel title="ノートごと消す(新規ならすぐ。PC では Delete キー)"><i>🗑</i>消す<small>ノートごと${k > 1 ? "・" + k + "枚" : ""}</small></button>${k > 1 ? `<button class="bigdel" data-rvdel1 title="このカードだけ消す(同じノートのほかのカードは残す)"><i>🗑</i>1枚だけ<small>ほかは残す</small></button>` : ""}`; })()}</div><div class="flgrid">${["なし", "赤", "橙", "緑", "青", "桃", "水", "紫"].map((t, i) => `<button data-setflag="${i}" aria-pressed="${(c.flag || 0) === i}"><span class="fl" style="background:${FL[i] || "transparent"}"></span>${t}</button>`).join("")}</div>
-      <div class="bigacts">${A2.PANE ? "" : '<button data-ecopen><i>◐</i>目を閉じて復習</button>'}<button data-wtopen><i>⏱</i>速さを計る</button><button data-rvask><i>?</i>AIに解説してもらう</button><button data-toybox><i>◆</i>動き図の箱</button><button data-aichat><i>↗</i>${whAiChat() ? "開くチャットを変える" : "開くチャットを決める"}</button><button data-rvmark><i>★</i>${n.tags.includes("marked") ? "印を外す" : "印を付ける"}</button><button data-rvbury><i>⏭</i>明日へ延期</button><button data-rvsusp><i>⏸</i>一時停止</button><button data-pcset><i>⏱</i>ペース</button><button data-rvwh><i>📦</i>倉庫に戻す</button><button data-rvinfo><i>ⓘ</i>カードの情報</button><button data-rvbrowse><i>🔎</i>ブラウザで見る</button><button data-rvstg><i>▤</i>段階</button><button data-rvreplay><i>🔊</i>音をもう一度</button><button data-rvfs><i>⛶</i>${fsDoc().fullscreenElement ? "全画面をやめる" : "全画面にする"}</button><button data-wbtoggle><i>✐</i>${WB.on ? "ホワイトボードを閉じる" : "ホワイトボード"}</button><button data-rvmemo><i>📝</i>このデッキのメモ${rvCur() && memoOpenN(rvCur().deck) ? "(" + memoOpenN(rvCur().deck) + ")" : ""}</button><button data-rvrec><i>●</i>録音(自分の声)</button><button data-voice><i>🎤</i>声で操作 ${VOICE.on ? "入" : "切"}</button></div>`; }
+      <div class="bigacts">${A2.PANE ? "" : '<button data-ecopen><i>◐</i>目を閉じて復習</button>'}<button data-wtopen><i>⏱</i>速さを計る</button><button data-rvask><i>?</i>AIに解説してもらう</button>${(() => { const t = toyOf(c.nid), q = !t && toyQ(c.nid); return `<button data-toyb><i>◆</i>${t ? "動き図を開く" : q ? "動き図(返事待ち)" : "動き図を頼む"}</button>`; })()}<button data-toybox><i>◆</i>動き図の箱</button><button data-aichat><i>↗</i>${whAiChat() ? "開くチャットを変える" : "開くチャットを決める"}</button><button data-rvmark><i>★</i>${n.tags.includes("marked") ? "印を外す" : "印を付ける"}</button><button data-rvbury><i>⏭</i>明日へ延期</button><button data-rvsusp><i>⏸</i>一時停止</button><button data-pcset><i>⏱</i>ペース</button><button data-rvwh><i>📦</i>倉庫に戻す</button><button data-rvinfo><i>ⓘ</i>カードの情報</button><button data-rvbrowse><i>🔎</i>ブラウザで見る</button><button data-rvstg><i>▤</i>段階</button><button data-rvreplay><i>🔊</i>音をもう一度</button><button data-rvfs><i>⛶</i>${fsDoc().fullscreenElement ? "全画面をやめる" : "全画面にする"}</button><button data-wbtoggle><i>✐</i>${WB.on ? "ホワイトボードを閉じる" : "ホワイトボード"}</button><button data-rvmemo><i>📝</i>このデッキのメモ${rvCur() && memoOpenN(rvCur().deck) ? "(" + memoOpenN(rvCur().deck) + ")" : ""}</button><button data-rvrec><i>●</i>録音(自分の声)</button><button data-voice><i>🎤</i>声で操作 ${VOICE.on ? "入" : "切"}</button></div>`; }
   if (sh.k === "flag") return `<h3>旗</h3><div class="flgrid">${["なし", "赤", "橙", "緑", "青", "桃", "水", "紫"].map((t, i) => `<button data-setflag="${i}"><span class="fl" style="background:${FL[i] || "transparent"}"></span>${t}</button>`).join("")}</div>`;
   if (sh.k === "info") { const c = A2.S.cards.get(sh.id), n = A2.S.notes.get(c.nid), today = A2.today(), revs = [...A2.S.revlog.values()].filter(r => r.cid === c.id).sort((a, b) => b.t - a.t);
     setTimeout(() => mediaDiag(c.id), 0);
@@ -6390,7 +6390,7 @@ if (document.readyState === "complete") boot1(); else { document.addEventListene
 /* ── exercise.js ── */
 /* Anki2 演習 — 材料(問題集・ばらの問題)・解法の地図・結果・画面いっぱいの演習。データは分野ごとに A2.S.exsub */
 "use strict";
-window.APP_VER_EX = "r7.76";
+window.APP_VER_EX = "r7.77";
 const EXK = [ ["常に", "常に意識", "読んでいるあいだ、ずっと意識すること"], ["もし", "もし〜なら", "何かに出会ったら、こうする"], ["型", "問題の型", "この型の問題が出たら、こう解く"], ["手順", "手順", "この順番で進める"] ];
 let EXV = { fview: "flow", fopen: [], flink: null, fsx: {}, sub: null, tab: "材料", area: null, kind: "常に", mat: null, run: null, mopen: {}, mstep: {}, adding: false };
 /* r5.17 お試し:EXV.trial = { sid, doc(写し), subj?, ent? } のあいだは、その分野の記録を写しに向ける。写しは保存しない */
@@ -8569,7 +8569,7 @@ document.addEventListener("input", e => { const t = e.target; if (!V.sheet) retu
    ・変わった分のファイルがたまったら、どれかの端末が全体のファイル(sync/notes/… など)にまとめ直し、古いものを片づける
    ・記録は1件ずつ見比べて、新しいほうを残す。消した印も伝える。復習の記録は足すだけ */
 "use strict";
-window.APP_VER_SYNC = "r7.76";
+window.APP_VER_SYNC = "r7.77";
 const SYNC = { busy: false, err: "", last: 0, timer: null, note: "", again: false, p: null };
 const STORES_SYNC = ["notetypes", "decks", "subjects", "stages", "notes", "cards", "revlog", "exsub", "memos", "wh", "cfg"];   // 先に入れ物(ノートタイプ・デッキ)、次にノート、それからカードと記録
 const conn = () => A2.S.meta.conn || null;
