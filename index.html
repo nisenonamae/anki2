@@ -270,8 +270,8 @@ body.fullmode .wrap{max-width:none;padding:0}
 .rvtime{display:flex;flex-wrap:wrap;gap:.2rem .8rem;justify-content:center;font-size:.74rem;color:var(--sub)}.rvtime b{color:var(--ink);font-variant-numeric:tabular-nums}.rvtime b.slow{color:var(--shu)}
 .fliprow{text-align:center;margin:-.1rem 0 .3rem;position:relative}
 .polskip{display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--rule);background:#fff;border-radius:8px;color:var(--wave);cursor:pointer}.polskip svg{width:22px;height:22px}
-.polskip.sm{position:absolute;right:0;top:50%;transform:translateY(-50%);height:2.6rem;width:calc((100% - 1.2rem) / 4);padding:0 .3rem;gap:.25rem;font-size:.95rem;font-weight:700;white-space:nowrap}.polskip.sm svg{width:22px;height:22px}
-.fliprow:has(.polskip.sm){min-height:2.9rem;display:flex;align-items:center;justify-content:center;margin:.2rem 0 .4rem}
+.skipb{position:absolute;left:.6rem;bottom:.6rem;z-index:3;display:inline-flex;align-items:center;gap:.35rem;border:1.5px solid var(--wave);background:var(--white);color:var(--wave);border-radius:2px;padding:.45rem 1rem .45rem .75rem;font:inherit;font-size:1rem;font-weight:800;letter-spacing:.04em;cursor:pointer;box-shadow:3px 3px 0 var(--wave);transition:transform .08s,box-shadow .08s}
+.skipb:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--wave)}.skipb svg{width:22px;height:22px}.toy-open .skipb{display:none}
 .polrow{display:flex;gap:.5rem;align-items:stretch}.polrow .showans{flex:1;margin:0 0 .35rem}.polrow .polskip{width:5rem;margin:0 0 .35rem}.polrow .polskip svg{width:28px;height:28px}
 .poltag{text-align:center;margin:0 0 .3rem}.poltag span{display:inline-block;font-size:.75rem;padding:.1rem .7rem;border-radius:999px;background:var(--wave);color:#fff;letter-spacing:.1em}
 .pomob.on{border-color:var(--shu);color:var(--shu);font-weight:700;font-variant-numeric:tabular-nums}
@@ -1926,7 +1926,7 @@ A2.fixFromRecord = async items => { const fix = []; items.forEach(({ c, r }) => 
     fix.push(x); }); if (fix.length) await A2.save("cards", fix); return fix.length; };
 /* 記録が正:カードの状態が復習の記録と食い違っていたら、記録どおりに直す(全部の端末で自動に) */
 A2.healFromRecords = async () => { const au = A2.audit(); if (!au.bad.length) return 0; return await A2.fixFromRecord(au.bad); };
-A2.VER = "r7.74";
+A2.VER = "r7.75";
 window.A2 = A2;
 
 </script>
@@ -1934,7 +1934,7 @@ window.A2 = A2;
 /* ── app.js ── */
 /* Anki2 r1 — 画面。データは core.js の A2.S にある */
 "use strict";
-const APP_VERSION = "r7.74"; window.APP_VER_APP = APP_VERSION;
+const APP_VERSION = "r7.75"; window.APP_VER_APP = APP_VERSION;
 const $ = id => document.getElementById(id), esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const CATS0 = [ { id: "study", name: "学習系" }, { id: "regime", name: "体制系" }, { id: "culture", name: "教養系" } ];
 // r6.66 分類は自由に足す・名前を変える・並べ替える・消せる(cfg "cats" に入れて同期する)
@@ -3607,7 +3607,8 @@ async function rvDel(one){ const r = V.rv, c = rvCur(); if (!r || !c) return; co
     const items = (await A2.all("trash")).filter(t => keys.has(t.id)); if (!items.length) { toast("戻せなかった(ごみ箱から戻して)"); render(); return; }
     await A2.untrash(items); if (V.rv === r) { ans.forEach(id => r.answered.delete(id)); r.mi = pos.mi; r.curMain = pos.curMain; r.cur = pos.cur; r.back = pos.back; }
     toast("元に戻した"); render(); }; }
-function rvOv(){ const c = rvCur(); if (!c) return ""; const n = A2.S.notes.get(c.nid); return (c.flag ? `<span class="flagbar" style="background:${FL[c.flag]}"></span>` : "") + (n && n.tags.includes("marked") ? '<span class="markst">★</span>' : "") + rwChips(V.rv, c, !!(n && n.tags.includes("marked"))) + toyBtn(c); }
+function rvOv(){ const c = rvCur(); if (!c) return ""; const n = A2.S.notes.get(c.nid); return (c.flag ? `<span class="flagbar" style="background:${FL[c.flag]}"></span>` : "") + (n && n.tags.includes("marked") ? '<span class="markst">★</span>' : "") + rwChips(V.rv, c, !!(n && n.tags.includes("marked"))) + toyBtn(c) + skipBtn(c); }
+function skipBtn(c){ const r = V.rv; if (!r || !r.back || r.pol || EC.on || TOY.open || A2.stageOf(c) || (btnOf(c).grade === "card" && !r.cwDone)) return ""; return `<button type="button" class="skipb" data-polish title="正解で記録して、5分後にもう一回出す(S)">${SKIP_SVG}飛ばす</button>`; }   // r7.75 飛ばす:カードの左下(動き図の反対側)。高さを取らない
 /* 段階の帯:型の名前と「1 訳1つ → 2 ほかの訳も → FSRS」の並び(今の段階を濃く)と、すること。復習・プレビューで同じものを出す
    o.review:復習の画面(段階をまったく使っていないノートタイプのカードには何も出さない) */
 const stageCfgOf = c => { const n = c && A2.S.notes.get(c.nid), nt = n && A2.S.notetypes.get(n.nt); return !!(nt && (nt.stageType || (nt.tmpls || []).some(tm => tm.stage && tm.stage !== "none"))) || !!(c && c.sgo); };
@@ -3662,7 +3663,7 @@ function rvCtl(){ const r = V.rv, c = rvCur(), ivs = A2.nextWaits(c), S0 = A2.st
   const four = `<div class="ansbar${gw}">${GL.map((x, k) => `<button class="ans a${k + 1}${r.sug === k + 1 ? " sug" : ""}" data-grade="${k + 1}"><small>${r.sug === k + 1 ? "おすすめ・" : ""}${A2.fmtWait(ivs[k].wait)}</small>${x}</button>`).join("")}</div>`;
   const one = () => `<div class="ansone${gw}"><button class="ans a${r.sug}" data-grade="${r.sug}"><small>おすすめ・${A2.fmtWait(ivs[r.sug - 1].wait)}</small>${GL[r.sug - 1]}</button><button class="linkx" data-gmore>ほかの判定</button></div>`;
   const polOk = view !== "wait" && !r.pol && !EC.on;
-  const backHtml = () => r.pol ? `<div class="polrow"><button class="btn showans" data-polnext>次へ</button><button class="btn polskip" data-polish title="まだ。また5分後に出す(S)" aria-label="また5分後に出す">${SKIP_SVG}</button></div><div class="fliprow"><button class="linkx" data-toface>表に戻る</button></div>` : (view === "one" ? one() : view === "wait" ? `<div class="cwait">カードの判定を待っている…</div>` : four) + `<div class="fliprow"><button class="linkx" data-toface>表に戻る</button>${polOk ? `<button class="polskip sm" data-polish title="正解で記録して、5分後にもう一回出す(S)">${SKIP_SVG}飛ばす</button>` : ""}</div>`;
+  const backHtml = () => r.pol ? `<div class="polrow"><button class="btn showans" data-polnext>次へ</button><button class="btn polskip" data-polish title="まだ。また5分後に出す(S)" aria-label="また5分後に出す">${SKIP_SVG}</button></div><div class="fliprow"><button class="linkx" data-toface>表に戻る</button></div>` : (view === "one" ? one() : view === "wait" ? `<div class="cwait">カードの判定を待っている…</div>` : four) + `<div class="fliprow"><button class="linkx" data-toface>表に戻る</button></div>`;
   return `${gma}${r.pol ? `<div class="poltag"><span>もう一回${r.polN > 1 ? " ×" + r.polN : ""}</span></div>` : ""}${r.back ? backHtml() : BO ? barHtml() : B.show === "hide" ? "" : `<button class="btn showans" data-showans>答えを見る</button>`}
     ${rvToolsHtml(r, c)}
     ${VOICE.on ? `<div class="vstat"><span class="dot"></span>${VOICE.lat ? "<b>前回 " + (VOICE.lat / 1000).toFixed(2) + "秒</b>(話し始めてから動くまで)・" : ""}${VOICE.local === "available" ? "端末で聞き取り・" : "ネット越しに聞き取り・"}${VOICE.local === "downloadable" ? '<button class="linkx" data-vinstall>端末で聞き取る(速い)を入れる</button>・' : ""}聞いています:${["show", "g1", "g2", "g3", "g4"].map(k => "「" + esc(String(((A2.S.meta.voiceWords || {})[k]) || VOICE_WORDS[k]).split(/[,、]/)[0].trim()) + "」").join("")}${VOICE.last ? `<b class="vheard">聞き取った「${esc(VOICE.last)}」</b>` : ""}</div>` : ""}
@@ -6382,7 +6383,7 @@ if (document.readyState === "complete") boot1(); else { document.addEventListene
 /* ── exercise.js ── */
 /* Anki2 演習 — 材料(問題集・ばらの問題)・解法の地図・結果・画面いっぱいの演習。データは分野ごとに A2.S.exsub */
 "use strict";
-window.APP_VER_EX = "r7.74";
+window.APP_VER_EX = "r7.75";
 const EXK = [ ["常に", "常に意識", "読んでいるあいだ、ずっと意識すること"], ["もし", "もし〜なら", "何かに出会ったら、こうする"], ["型", "問題の型", "この型の問題が出たら、こう解く"], ["手順", "手順", "この順番で進める"] ];
 let EXV = { fview: "flow", fopen: [], flink: null, fsx: {}, sub: null, tab: "材料", area: null, kind: "常に", mat: null, run: null, mopen: {}, mstep: {}, adding: false };
 /* r5.17 お試し:EXV.trial = { sid, doc(写し), subj?, ent? } のあいだは、その分野の記録を写しに向ける。写しは保存しない */
@@ -8561,7 +8562,7 @@ document.addEventListener("input", e => { const t = e.target; if (!V.sheet) retu
    ・変わった分のファイルがたまったら、どれかの端末が全体のファイル(sync/notes/… など)にまとめ直し、古いものを片づける
    ・記録は1件ずつ見比べて、新しいほうを残す。消した印も伝える。復習の記録は足すだけ */
 "use strict";
-window.APP_VER_SYNC = "r7.74";
+window.APP_VER_SYNC = "r7.75";
 const SYNC = { busy: false, err: "", last: 0, timer: null, note: "", again: false, p: null };
 const STORES_SYNC = ["notetypes", "decks", "subjects", "stages", "notes", "cards", "revlog", "exsub", "memos", "wh", "cfg"];   // 先に入れ物(ノートタイプ・デッキ)、次にノート、それからカードと記録
 const conn = () => A2.S.meta.conn || null;
