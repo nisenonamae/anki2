@@ -268,7 +268,11 @@ body.fullmode .wrap{max-width:none;padding:0}
 .rvstick{position:sticky;top:0;z-index:5;background:var(--paper);padding:.4rem 0 .35rem;margin:0 0 .45rem;border-bottom:1px solid var(--rule)}
 .rvstick .rvtop{margin:0 0 .35rem}.rvstick .seek{margin:.15rem .4rem .3rem}
 .rvtime{display:flex;flex-wrap:wrap;gap:.2rem .8rem;justify-content:center;font-size:.74rem;color:var(--sub)}.rvtime b{color:var(--ink);font-variant-numeric:tabular-nums}.rvtime b.slow{color:var(--shu)}
-.fliprow{text-align:center;margin:-.1rem 0 .3rem}
+.fliprow{text-align:center;margin:-.1rem 0 .3rem;position:relative}
+.polskip{display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--rule);background:#fff;border-radius:8px;color:var(--wave);cursor:pointer}.polskip svg{width:22px;height:22px}
+.polskip.sm{position:absolute;right:0;top:50%;transform:translateY(-50%);width:44px;height:30px}.polskip.sm svg{width:18px;height:18px}
+.polrow{display:flex;gap:.5rem;align-items:stretch}.polrow .showans{flex:1;margin:0 0 .35rem}.polrow .polskip{width:4.2rem;margin:0 0 .35rem}
+.poltag{text-align:center;margin:0 0 .3rem}.poltag span{display:inline-block;font-size:.75rem;padding:.1rem .7rem;border-radius:999px;background:var(--wave);color:#fff;letter-spacing:.1em}
 .pomob.on{border-color:var(--shu);color:var(--shu);font-weight:700;font-variant-numeric:tabular-nums}
 .pomo-in{color:var(--shu);font-weight:700;font-variant-numeric:tabular-nums}.pomo-in.rest{color:var(--ok)}
 .pomobreak{position:fixed;inset:0;z-index:40;background:rgba(38,34,30,.92);display:flex;align-items:center;justify-content:center;padding:1rem}
@@ -1921,7 +1925,7 @@ A2.fixFromRecord = async items => { const fix = []; items.forEach(({ c, r }) => 
     fix.push(x); }); if (fix.length) await A2.save("cards", fix); return fix.length; };
 /* 記録が正:カードの状態が復習の記録と食い違っていたら、記録どおりに直す(全部の端末で自動に) */
 A2.healFromRecords = async () => { const au = A2.audit(); if (!au.bad.length) return 0; return await A2.fixFromRecord(au.bad); };
-A2.VER = "r7.72";
+A2.VER = "r7.73";
 window.A2 = A2;
 
 </script>
@@ -1929,7 +1933,7 @@ window.A2 = A2;
 /* ── app.js ── */
 /* Anki2 r1 — 画面。データは core.js の A2.S にある */
 "use strict";
-const APP_VERSION = "r7.72"; window.APP_VER_APP = APP_VERSION;
+const APP_VERSION = "r7.73"; window.APP_VER_APP = APP_VERSION;
 const $ = id => document.getElementById(id), esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const CATS0 = [ { id: "study", name: "学習系" }, { id: "regime", name: "体制系" }, { id: "culture", name: "教養系" } ];
 // r6.66 分類は自由に足す・名前を変える・並べ替える・消せる(cfg "cats" に入れて同期する)
@@ -2683,11 +2687,13 @@ function buildMain(r){ const today = A2.today(), rev = [], nw = []; let k = r.fi
   return main; }
 function rvPick(r, force){ const now = Date.now(), L = rvLearning(r);
   if (L.length && L[0].dueMs <= now) return { id: L[0].id, main: false };
+  const PL = (r.polish || []).filter(x => A2.S.cards.has(x.id)), P1 = PL.find(x => now >= x.at); if (P1) return { id: P1.id, main: false, pol: true };   // r7.73 飛ばす:5分たったらもう一回(評価しない)。ほかに出すカードがなければ早めに
   const sh = A2.PANE ? duoShare(r) : null, okM = c => c && cardOk(c) && !c.susp && !buriedNow(c) && !r.answered.has(c.id) && !((isLearn(c) || c.st === "段階") && c.dueMs != null) && !(sh && (A2.duoDone.has(c.id) || sh.cur.has(c.id)));
   if (sh) { for (let i = r.mi; i < r.main.length; i++) { const c = A2.S.cards.get(r.main[i]); if (okM(c) && duoMyPart(c.id, sh)) { if (i === r.mi) return { id: c.id, main: true }; r.main.splice(i, 1); r.main.splice(r.mi, 0, c.id); return { id: c.id, main: true }; } }
     for (let i = r.main.length - 1; i >= r.mi; i--) { const c = A2.S.cards.get(r.main[i]); if (okM(c)) { r.main.splice(i, 1); r.main.splice(r.mi, 0, c.id); return { id: c.id, main: true }; } } r.mi = r.main.length; }   // 自分の分 → となりの分を後ろから
   while (r.mi < r.main.length) { const c = A2.S.cards.get(r.main[r.mi]); if (okM(c)) return { id: c.id, main: true }; r.mi++; }
   if (L.length && (force || L[0].dueMs <= now + LEARN_AHEAD())) return { id: L[0].id, main: false };
+  if (PL.length) return { id: PL[0].id, main: false, pol: true };
   if (L.length) return { wait: L[0].dueMs }; return { done: true }; }
 /* r6.93 どのカードでも一時停止:上の「止める」(P キー・画面を離れたとき自動)。止めている間はカードを隠し、時間(経過・このカードの時間)を進めない。
    カードにも知らせる(a2.onPause)ので、計算ドリルのようにカードの中で時間を測るものも止まる。止めている間に下のボタンを押すと、まず再開 */
@@ -2698,7 +2704,7 @@ function rvUserPause(on){ const r = V.rv; if (!r || !rvCur()) return; on = on ==
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden" && V.rv && rvCur() && !V.sheet) rvUserPause(true); });
 function rvPause(r, on, src){ if (!r) return; r.pzw = r.pzw || {}; if (on) r.pzw[src || "card"] = 1; else delete r.pzw[src || "card"]; on = Object.keys(r.pzw).length > 0;   // r6.93 止める理由(カード自身・自分で止めた)を分けて持つ。どれか1つでもあれば止まったまま
   if (on) { if (!r.pz) r.pz = Date.now(); } else if (r.pz) { const dt = Date.now() - r.pz; r.t0 += dt; if (r.cardT0) r.cardT0 += dt; if (r.backT0) r.backT0 += dt; r.pz = null; } const el = $("rvtime"); if (el && !r.pc) rvTimeSet(el); else if (r.pc) rpPaint(); }
-function rvEnsure(){ const r = V.rv; if (!r || r.cur) return; rvPause(r, false); r.px = null; r.pSec = null; r.sug = null; r.gmore = false; r.cwDone = false; r.gsKey = null; r.gsAt = 0; r.bar = null; r.barSent = 0; if (r.cwT) { clearTimeout(r.cwT); r.cwT = null; } const p = rvPick(r, r.force); r.force = false; r.wait = null; if (p.id) { r.cur = p.id; r.curMain = p.main; r.cardT0 = Date.now(); } else if (p.wait) r.wait = p.wait; }
+function rvEnsure(){ const r = V.rv; if (!r || r.cur) return; rvPause(r, false); r.px = null; r.pSec = null; r.sug = null; r.gmore = false; r.cwDone = false; r.gsKey = null; r.gsAt = 0; r.bar = null; r.barSent = 0; if (r.cwT) { clearTimeout(r.cwT); r.cwT = null; } const p = rvPick(r, r.force); r.force = false; r.wait = null; r.pol = false; if (p.id) { r.cur = p.id; r.curMain = p.main; r.pol = !!p.pol; r.polN = r.pol ? ((r.polish || []).find(x => x.id === p.id) || {}).n || 1 : 0; r.cardT0 = Date.now(); } else if (p.wait) r.wait = p.wait; }
 const rvCur = () => V.rv && V.rv.cur ? A2.S.cards.get(V.rv.cur) : null;
 function rvCounts(r){ const now = Date.now(), today = A2.today(); let n = 0, rv = 0, sg = 0; for (let i = r.mi; i < r.main.length; i++) { const c = A2.S.cards.get(r.main[i]); if (!c || c.susp || buriedNow(c) || r.answered.has(c.id) || (A2.PANE && A2.duoDone.has(c.id)) || ((isLearn(c) || c.st === "段階") && c.dueMs != null)) continue; if (c.st === "新規" && !A2.stageOf(c)) n++; else if (A2.stageOf(c)) sg++; else rv++; }   // 段階なしにした段階の途中のカードは、ふつうの復習として数える(下線と同じ見方)
   const L = rvLearning(r), lNow = L.filter(c => c.dueMs <= now + LEARN_AHEAD()), l = lNow.filter(c => !A2.stageOf(c)).length, lToday = L.filter(c => A2.dayOf(c.dueMs) === today).length; sg += lNow.filter(c => !!A2.stageOf(c)).length; return { n, l, r: rv, s: sg, rest: n + rv + sg + lToday }; }
@@ -3654,8 +3660,9 @@ function rvCtl(){ const r = V.rv, c = rvCur(), ivs = A2.nextWaits(c), S0 = A2.st
   const barHtml = () => `<div class="cbar${gw}">${r.bar.map(x => x.g ? `<button class="k-${x.kind} cg g${x.g}" data-cbar="${esc(x.id)}"><small>${A2.fmtWait(ivs[x.g - 1].wait)}</small>${esc(x.label)}</button>` : `<button class="k-${x.kind}" data-cbar="${esc(x.id)}">${esc(x.label)}</button>`).join("")}</div>`;
   const four = `<div class="ansbar${gw}">${GL.map((x, k) => `<button class="ans a${k + 1}${r.sug === k + 1 ? " sug" : ""}" data-grade="${k + 1}"><small>${r.sug === k + 1 ? "おすすめ・" : ""}${A2.fmtWait(ivs[k].wait)}</small>${x}</button>`).join("")}</div>`;
   const one = () => `<div class="ansone${gw}"><button class="ans a${r.sug}" data-grade="${r.sug}"><small>おすすめ・${A2.fmtWait(ivs[r.sug - 1].wait)}</small>${GL[r.sug - 1]}</button><button class="linkx" data-gmore>ほかの判定</button></div>`;
-  const backHtml = () => (view === "one" ? one() : view === "wait" ? `<div class="cwait">カードの判定を待っている…</div>` : four) + `<div class="fliprow"><button class="linkx" data-toface>表に戻る</button></div>`;
-  return `${gma}${r.back ? backHtml() : BO ? barHtml() : B.show === "hide" ? "" : `<button class="btn showans" data-showans>答えを見る</button>`}
+  const polOk = view !== "wait" && !r.pol && !EC.on;
+  const backHtml = () => r.pol ? `<div class="polrow"><button class="btn showans" data-polnext>次へ</button><button class="btn polskip" data-polish title="まだ。また5分後に出す(S)" aria-label="また5分後に出す">${SKIP_SVG}</button></div><div class="fliprow"><button class="linkx" data-toface>表に戻る</button></div>` : (view === "one" ? one() : view === "wait" ? `<div class="cwait">カードの判定を待っている…</div>` : four) + `<div class="fliprow"><button class="linkx" data-toface>表に戻る</button>${polOk ? `<button class="polskip sm" data-polish title="正解で記録して、5分後にもう一回出す(S)" aria-label="正解で記録して、5分後にもう一回出す">${SKIP_SVG}</button>` : ""}</div>`;
+  return `${gma}${r.pol ? `<div class="poltag"><span>もう一回${r.polN > 1 ? " ×" + r.polN : ""}</span></div>` : ""}${r.back ? backHtml() : BO ? barHtml() : B.show === "hide" ? "" : `<button class="btn showans" data-showans>答えを見る</button>`}
     ${rvToolsHtml(r, c)}
     ${VOICE.on ? `<div class="vstat"><span class="dot"></span>${VOICE.lat ? "<b>前回 " + (VOICE.lat / 1000).toFixed(2) + "秒</b>(話し始めてから動くまで)・" : ""}${VOICE.local === "available" ? "端末で聞き取り・" : "ネット越しに聞き取り・"}${VOICE.local === "downloadable" ? '<button class="linkx" data-vinstall>端末で聞き取る(速い)を入れる</button>・' : ""}聞いています:${["show", "g1", "g2", "g3", "g4"].map(k => "「" + esc(String(((A2.S.meta.voiceWords || {})[k]) || VOICE_WORDS[k]).split(/[,、]/)[0].trim()) + "」").join("")}${VOICE.last ? `<b class="vheard">聞き取った「${esc(VOICE.last)}」</b>` : ""}</div>` : ""}
     <p class="note" style="text-align:center;margin-top:.5rem">キーボード:${B.show === "hide" ? "" : "スペースで答え・"}B で表に戻る・1〜4で判定・R で音をもう一度・Shift+V で録音・V で自分の声・Z で元に戻す・Backspace で巻き戻し(表から)・E で直す・N であとで直す。矢印:↓ で答え。答えのあとは ← もう一度・↓ 難しい・↑ 正解・→ 簡単</p>`; }
@@ -4377,7 +4384,7 @@ async function rewind(){ const r = V.rv; if (!r) return;
 async function undo(toFront){ if (V.duo && V.duo.ord.length) { const t = V.duo.rs[V.duo.ord.pop()]; if (t && t !== V.rv) V.rv = t; }
   const r = V.rv, h = r && r.hist.pop(); if (!h) return; const c = A2.S.cards.get(h.c.id), note = A2.S.notes.get(c.nid); if (rvFrameEl) rvFrameEl.dataset.k = "";
   Object.keys(c).forEach(k => { if (!(k in h.c)) delete c[k]; }); Object.assign(c, h.c); note.f = h.f; h.sibs.forEach(s => A2.S.cards.set(s.id, s));
-  r.px = h.px || null; r.pSec = h.pSec || null; r.sug = h.sug || null; r.gmore = false; r.cwDone = false; r.gsKey = null; r.gsAt = 0; r.bar = null; r.barSent = 0; if (r.cwT) { clearTimeout(r.cwT); r.cwT = null; } r.answered.delete(c.id); r.mi = h.mi; r.cur = h.cur; r.curMain = h.curMain; r.wait = null; r.done = h.done; r.again = h.again; r.back = !toFront; r.cardT0 = Date.now();
+  r.px = h.px || null; r.pSec = h.pSec || null; r.sug = h.sug || null; r.gmore = false; r.cwDone = false; r.gsKey = null; r.gsAt = 0; r.bar = null; r.barSent = 0; if (r.cwT) { clearTimeout(r.cwT); r.cwT = null; } r.answered.delete(c.id); if (r.polish) r.polish = r.polish.filter(x => x.id !== c.id); r.pol = false; r.mi = h.mi; r.cur = h.cur; r.curMain = h.curMain; r.wait = null; r.done = h.done; r.again = h.again; r.back = !toFront; r.cardT0 = Date.now();
   await A2.save("cards", [c].concat(h.sibs)); await A2.save("notes", [note]); await A2.remove("revlog", [].concat(h.rl)); RWS.safe = null; RWS.anim = false; cancelAnimationFrame(RWS.raf); rwFlash("", ""); gmUndo(h, r); se("undo"); toast(toFront ? "ひとつ前のカードの表まで巻き戻した" : "ひとつ前に戻した"); render(); }
 /* 巻き戻しは長押し(0.45秒)で動く:ふつうに触れただけでは動かない。指を離す・ずらすと取り消し */
 const RWD = { t: null, x: 0, y: 0 };
@@ -5928,6 +5935,8 @@ document.addEventListener("click", async e => { if (e.target.closest(".lka")) re
   if (b.hasAttribute("data-ndsave")) { const s = A2.S.subjects.get($("nd-s").value), n = $("nd-n").value.trim().replace(/::/g, ""); if (!n) return; const p = $("nd-p").value; await ensureDeck(s.name + "::" + (p ? p + "::" : "") + n); V.sheet = null; se("add"); render(); return; }
   /* 復習 */
   if (b.hasAttribute("data-showans")) { V.rv.back = true; se("flip"); render(); return; }
+  if (b.hasAttribute("data-polish")) { polish(); return; }
+  if (b.hasAttribute("data-polnext")) { polNext(); return; }
   if (b.hasAttribute("data-toface")) { V.rv.back = false; se("flip"); render(); return; }
   if (b.hasAttribute("data-cbar")) { barPress(b.dataset.cbar); return; }
   if (b.hasAttribute("data-gmore")) { V.rv.gmore = true; const el = $("rv-ctl"); if (el) el.innerHTML = rvCtl(); return; }
@@ -6230,6 +6239,12 @@ document.addEventListener("click", async e => { if (e.target.closest(".lka")) re
   if (b.hasAttribute("data-ntsave")) { const t = A2.S.notetypes.get(V.sheet.id), tm = t.tmpls[V.sheet.ti || 0], v = $("nt-code").value, side = V.sheet.side || "表"; if (side === "表") tm.q = v; else if (side === "裏") tm.a = v; else t.css = v; await A2.save("notetypes", [t]); toast("テンプレートを直した"); render(); return; }
 });
 // 矢印(r6.24):表は ↓(とスペース・Enter)で答えを見る。裏は ← もう一度・↑ 正解・↓ 難しい・→ 簡単。押しっぱなしの繰り返しは数えない(↓ を押し続けて「難しい」まで行かないように)
+/* r7.73 飛ばす(⏭):答えは合っているが少し直したいとき。正解で記録して、5分後にもう一回出す。戻ってきたら「次へ」で終わり、まだなら⏭でまた5分後(評価はしない・次に出す日も変わらない) */
+const SKIP_SVG = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 5.5v13l9-6.5z"/><path d="M12 5.5v13l7.5-5.4V18.5h2v-13h-2v5.4z"/></svg>';
+const POL_MS = 5 * 60e3;
+function polish(){ const r = V.rv, c = rvCur(); if (!c || !r.back) return; const old = (r.polish || []).find(x => x.id === c.id), n = (old ? old.n : 0) + 1; r.polish = (r.polish || []).filter(x => x.id !== c.id); r.polish.push({ id: c.id, at: Date.now() + POL_MS, n });
+  if (r.pol) { r.pol = false; r.cur = null; r.back = false; r.backFor = null; se("flip"); duoNext(r); render(); return; } answer(3); }   // 1回目は正解で記録。戻ってきたときにもう一度押すと、記録はせずにまた5分後
+function polNext(){ const r = V.rv; if (!r || !r.pol) return; const id = r.cur;  r.polish = (r.polish || []).filter(x => x.id !== id); r.pol = false; r.cur = null; r.back = false; r.backFor = null; se("g3"); duoNext(r); if (!V.rv.cur && !V.rv.wait) rwEnd() || se("done"); render(); }
 const rvFlip = () => { const r = V.rv; if (!r.back && btnOf(rvCur()).show !== "hide") { r.back = true; se("flip"); render(); } };
 function rvKey(e){ const r = V.rv; if (!r || !rvCur()) return; const k = e.key, arrow = /^(Arrow|Page)/.test(k);
   if (k === "p" || k === "P") { e.preventDefault(); rvUserPause(); return; }
@@ -6237,6 +6252,8 @@ function rvKey(e){ const r = V.rv; if (!r || !rvCur()) return; const k = e.key, 
   if (arrow && e.repeat) { e.preventDefault(); return; }
   if (barOn()) { const id = (k === " " || k === "Enter" || k === "ArrowDown" || k === "PageDown") ? barPick("go") || "" : (k === "1" || k === "ArrowLeft" || k === "PageUp") ? barPick("ng") || "" : (k === "3" || k === "ArrowUp") ? barPick("ok") || "" : null;
     if (id != null) { e.preventDefault(); if (id) barPress(id); return; } }
+  if (r.pol && r.back && (k === " " || k === "Enter" || /^[1-4]$/.test(k) || /^Arrow|^Page/.test(k))) { e.preventDefault(); polNext(); return true; }   // 磨くの1回:どのキーでも次へ
+  if ((k === "s" || k === "S") && r.back && !EC.on && !gmOn() && (r.pol || !A2.stageOf(rvCur()))) { e.preventDefault(); polish(); return true; }
   if (k === " " || k === "Enter") { e.preventDefault(); if (!r.back) rvFlip(); else answer(3); }
   else if (/^[1-4]$/.test(k) && r.back) answer(+k);
   else if (k === "ArrowDown") { e.preventDefault(); if (!r.back) rvFlip(); else answer(2); }
@@ -6364,7 +6381,7 @@ if (document.readyState === "complete") boot1(); else { document.addEventListene
 /* ── exercise.js ── */
 /* Anki2 演習 — 材料(問題集・ばらの問題)・解法の地図・結果・画面いっぱいの演習。データは分野ごとに A2.S.exsub */
 "use strict";
-window.APP_VER_EX = "r7.72";
+window.APP_VER_EX = "r7.73";
 const EXK = [ ["常に", "常に意識", "読んでいるあいだ、ずっと意識すること"], ["もし", "もし〜なら", "何かに出会ったら、こうする"], ["型", "問題の型", "この型の問題が出たら、こう解く"], ["手順", "手順", "この順番で進める"] ];
 let EXV = { fview: "flow", fopen: [], flink: null, fsx: {}, sub: null, tab: "材料", area: null, kind: "常に", mat: null, run: null, mopen: {}, mstep: {}, adding: false };
 /* r5.17 お試し:EXV.trial = { sid, doc(写し), subj?, ent? } のあいだは、その分野の記録を写しに向ける。写しは保存しない */
@@ -8543,7 +8560,7 @@ document.addEventListener("input", e => { const t = e.target; if (!V.sheet) retu
    ・変わった分のファイルがたまったら、どれかの端末が全体のファイル(sync/notes/… など)にまとめ直し、古いものを片づける
    ・記録は1件ずつ見比べて、新しいほうを残す。消した印も伝える。復習の記録は足すだけ */
 "use strict";
-window.APP_VER_SYNC = "r7.72";
+window.APP_VER_SYNC = "r7.73";
 const SYNC = { busy: false, err: "", last: 0, timer: null, note: "", again: false, p: null };
 const STORES_SYNC = ["notetypes", "decks", "subjects", "stages", "notes", "cards", "revlog", "exsub", "memos", "wh", "cfg"];   // 先に入れ物(ノートタイプ・デッキ)、次にノート、それからカードと記録
 const conn = () => A2.S.meta.conn || null;
