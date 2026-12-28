@@ -1310,27 +1310,28 @@ A2.clock = 0; A2.tick = () => { A2.clock = Math.max(Date.now(), A2.clock + 1); r
 A2.pending = {};   // { store: Set(id) } 送っていない変更
 /* r7.49 同時復習(duo.html)の右の枠は pane=R。右は同期せず、残したものは左(や開いているほかのタブ)が送る */
 A2.PANE = (() => { try { return new URLSearchParams(location.search).get("pane") || ""; } catch (e) { return ""; } })();
+A2.NOSYNC = !!A2.PANE && A2.PANE !== "L";   // r7.69 同時復習の枠は何個でも。同期するのは左端(L)だけ
 A2.duoDone = new Set(); A2.duoMine = new Set();
-A2.markPending = (store, ids) => { if (A2.PANE === "R") return; if (!["notes", "cards", "revlog", "notetypes", "decks", "subjects", "exsub", "stages", "memos", "wh", "cfg"].includes(store)) return; const set = A2.pending[store] = A2.pending[store] || new Set(); ids.forEach(id => set.add(id));
+A2.markPending = (store, ids) => { if (A2.NOSYNC) return; if (!["notes", "cards", "revlog", "notetypes", "decks", "subjects", "exsub", "stages", "memos", "wh", "cfg"].includes(store)) return; const set = A2.pending[store] = A2.pending[store] || new Set(); ids.forEach(id => set.add(id));
   clearTimeout(A2._pt); A2._pt = setTimeout(() => A2.put("meta", [{ k: "pending", v: Object.fromEntries(Object.entries(A2.pending).map(([k, v]) => [k, [...v]])) }]), 300); if (A2.onDirty) A2.onDirty(); };
 A2.pendingCount = () => Object.values(A2.pending).reduce((a, s) => a + s.size, 0);
 A2.markDirty = paths => { let n = 0; paths.forEach(p => { if (p && !A2.dirty.has(p)) { A2.dirty.add(p); n++; } }); if (n) { A2.put("meta", [{ k: "dirty", v: [...A2.dirty] }]); if (A2.onDirty) A2.onDirty(); } };
 A2.save = async (store, items, opt) => { if (store === "revlog") A2._rlTick = (A2._rlTick || 0) + 1; if (store === "cfg") [].concat(items).forEach(x => { if (x && x.id === "roll" && Number.isFinite(+x.v)) A2.ROLL = +x.v; }); items = [].concat(items).filter(Boolean); if (!(opt && opt.keepMod)) items.forEach(x => { x.mod = A2.tick(); }); else items.forEach(x => A2.seen(x.mod)); if (store === "cards") A2.flowFk(items); items.forEach(x => A2.S[store].set(x.id, x)); await A2.put(store, items); if (store === "notes" && !(opt && opt.keepMod)) for (const n of items) await A2.flowRemap(n);
   if (!(opt && opt.fromSync) && store !== "media" && store !== "meta") A2.markPending(store, items.map(x => x.id));
   if (A2.PANE && store === "revlog" && !(opt && (opt.fromTab || opt.fromSync))) items.forEach(x => x.cid && A2.duoMine.add(x.cid));   // r7.62 この枠で答えたカード
-  if (!(opt && opt.fromTab) && store !== "media" && store !== "meta") A2.tabPost({ t: "save", store, items, adopt: A2.PANE === "R" && !(opt && opt.fromSync) }); };
+  if (!(opt && opt.fromTab) && store !== "media" && store !== "meta") A2.tabPost({ t: "save", store, items, adopt: A2.NOSYNC && !(opt && opt.fromSync) }); };
 /* r7.33 同じ端末で2つのタブ(2画面復習など)を開いたとき:片方で残したものを、もう片方の手元(A2.S)にもすぐ入れる。
    入れるだけで、送る印(pending)は付けない(送るのは残したタブ)。新しいほうが勝つ */
 try { A2.tabBc = new BroadcastChannel("anki2-data"); } catch (e) { A2.tabBc = null; }
 A2.tabPost = m => { try { A2.tabBc && A2.tabBc.postMessage(m); } catch (e) {} };
 if (A2.tabBc) A2.tabBc.onmessage = e => { const m = e.data || {}, S = A2.S[m.store]; if (!S) return;
   if (m.t === "save") { if (A2.PANE && m.store === "revlog") (m.items || []).forEach(x => x.cid && A2.duoDone.add(x.cid));   // r7.62 となりの枠で答えたカード
-    const got = (m.items || []).filter(x => { const l = S.get(x.id); return !l || (l.mod || 0) <= (x.mod || 0); }); if (!got.length) return; got.forEach(x => { A2.seen(x.mod); S.set(x.id, x); }); if (m.adopt && A2.PANE !== "R") A2.markPending(m.store, got.map(x => x.id)); if (m.store === "cfg") got.forEach(x => { if (x.id === "roll" && Number.isFinite(+x.v)) A2.ROLL = +x.v; }); if (A2.onTab) A2.onTab(m.store); }
-  else if (m.t === "rm") { if (m.adopt && A2.PANE !== "R") { const tombs = A2.S.meta.tombs || {}, ids = []; tombs[m.store] = tombs[m.store] || {}; (m.ids || []).forEach(id => { const l = S.get(id), seen = (m.mods || {})[id]; if (seen == null) return; let pth = null; try { pth = A2.pathOf(m.store, l || { id, t: 0 }); } catch (e) {} tombs[m.store][id] = { mod: A2.tick(), p: pth, seen }; ids.push(id); }); A2.S.meta.tombs = tombs; A2.setMeta("tombs", tombs); A2.markPending(m.store, ids); }   // 右の枠で消したものは、ここで消した印を付けて送る
+    const got = (m.items || []).filter(x => { const l = S.get(x.id); return !l || (l.mod || 0) <= (x.mod || 0); }); if (!got.length) return; got.forEach(x => { A2.seen(x.mod); S.set(x.id, x); }); if (m.adopt && !A2.NOSYNC) A2.markPending(m.store, got.map(x => x.id)); if (m.store === "cfg") got.forEach(x => { if (x.id === "roll" && Number.isFinite(+x.v)) A2.ROLL = +x.v; }); if (A2.onTab) A2.onTab(m.store); }
+  else if (m.t === "rm") { if (m.adopt && !A2.NOSYNC) { const tombs = A2.S.meta.tombs || {}, ids = []; tombs[m.store] = tombs[m.store] || {}; (m.ids || []).forEach(id => { const l = S.get(id), seen = (m.mods || {})[id]; if (seen == null) return; let pth = null; try { pth = A2.pathOf(m.store, l || { id, t: 0 }); } catch (e) {} tombs[m.store][id] = { mod: A2.tick(), p: pth, seen }; ids.push(id); }); A2.S.meta.tombs = tombs; A2.setMeta("tombs", tombs); A2.markPending(m.store, ids); }   // 右の枠で消したものは、ここで消した印を付けて送る
     (m.ids || []).forEach(id => S.delete(id)); if (A2.onTab) A2.onTab(m.store); } };
-A2.remove = async (store, ids, opt) => { opt = opt || {}; ids = [].concat(ids); const recs = ids.map(id => A2.S[store].get(id)).filter(Boolean); ids.forEach(id => A2.S[store].delete(id)); await A2.del(store, ids); if (store !== "media" && store !== "meta") A2.tabPost({ t: "rm", store, ids, adopt: A2.PANE === "R" && !opt.fromSync && !opt.noTomb, mods: Object.fromEntries(recs.map(r => [r.id, r.mod || 0])) });
+A2.remove = async (store, ids, opt) => { opt = opt || {}; ids = [].concat(ids); const recs = ids.map(id => A2.S[store].get(id)).filter(Boolean); ids.forEach(id => A2.S[store].delete(id)); await A2.del(store, ids); if (store !== "media" && store !== "meta") A2.tabPost({ t: "rm", store, ids, adopt: A2.NOSYNC && !opt.fromSync && !opt.noTomb, mods: Object.fromEntries(recs.map(r => [r.id, r.mod || 0])) });
   if (!opt.noTrash && recs.length && ["notes", "cards", "decks", "notetypes", "subjects", "exsub", "stages", "memos", "wh"].includes(store)) { const at = Date.now(); await A2.put("trash", recs.map(r => ({ id: store + ":" + r.id, store, rec: r, at, why: opt.why || (opt.fromSync ? "ほかの端末で消された" : "消した") }))); }   // 消したものは30日ごみ箱に残す
-  if (opt.fromSync || opt.noTomb || A2.PANE === "R") return; const tombs = A2.S.meta.tombs || {}, now = A2.tick(); tombs[store] = tombs[store] || {}; recs.forEach(r => { tombs[store][r.id] = { mod: now, p: A2.pathOf(store, r), seen: r.mod || 0 }; }); await A2.setMeta("tombs", tombs); A2.markPending(store, recs.map(r => r.id)); };
+  if (opt.fromSync || opt.noTomb || A2.NOSYNC) return; const tombs = A2.S.meta.tombs || {}, now = A2.tick(); tombs[store] = tombs[store] || {}; recs.forEach(r => { tombs[store][r.id] = { mod: now, p: A2.pathOf(store, r), seen: r.mod || 0 }; }); await A2.setMeta("tombs", tombs); A2.markPending(store, recs.map(r => r.id)); };
 /* ごみ箱から戻す:新しい時刻で戻すので、どの端末でも消した印に勝つ */
 A2.untrash = async items => { const by = {}; items.forEach(t => (by[t.store] = by[t.store] || []).push(t)); const tombs = A2.S.meta.tombs || {};
   for (const [st, list] of Object.entries(by)) { const recs = list.map(t => Object.assign({}, t.rec)); recs.forEach(r => { if (tombs[st]) delete tombs[st][r.id]; }); await A2.save(st, recs); }
@@ -1919,7 +1920,7 @@ A2.fixFromRecord = async items => { const fix = []; items.forEach(({ c, r }) => 
     fix.push(x); }); if (fix.length) await A2.save("cards", fix); return fix.length; };
 /* 記録が正:カードの状態が復習の記録と食い違っていたら、記録どおりに直す(全部の端末で自動に) */
 A2.healFromRecords = async () => { const au = A2.audit(); if (!au.bad.length) return 0; return await A2.fixFromRecord(au.bad); };
-A2.VER = "r7.68";
+A2.VER = "r7.69";
 window.A2 = A2;
 
 </script>
@@ -1927,7 +1928,7 @@ window.A2 = A2;
 /* ── app.js ── */
 /* Anki2 r1 — 画面。データは core.js の A2.S にある */
 "use strict";
-const APP_VERSION = "r7.68"; window.APP_VER_APP = APP_VERSION;
+const APP_VERSION = "r7.69"; window.APP_VER_APP = APP_VERSION;
 const $ = id => document.getElementById(id), esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const CATS0 = [ { id: "study", name: "学習系" }, { id: "regime", name: "体制系" }, { id: "culture", name: "教養系" } ];
 // r6.66 分類は自由に足す・名前を変える・並べ替える・消せる(cfg "cats" に入れて同期する)
@@ -2083,7 +2084,7 @@ window.a2 = { record: function (o) { parent.postMessage({ a2api: "record", arg: 
   userPause: function (on) { parent.postMessage({ a2api: "upause", arg: on == null ? null : !!on, cid: (window.A2CARD || {}).id }, "*"); } };
 window.addEventListener("message", function (e) { var d = e.data; if (d && typeof d.a2paused === "boolean" && window.__a2pzFn) { try { window.__a2pzFn(d.a2paused); } catch (x) {} } });
 document.addEventListener("keydown", function (e) { var t = e.target, k = e.key; if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return; if (t && (/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) || t.isContentEditable)) return;
-  var arrow = /^(Arrow|Page)/.test(k), plain = !t || t === document.body || t === document.documentElement, pane = false; try { pane = !!(parent.A2 && parent.A2.PANE); } catch (x) {} if (!arrow && !(plain && (k === " " || k === "Enter" || k === "p" || k === "P" || /^[1-4]$/.test(k) || (pane && /^[wasdzWASDZ]$/.test(k))))) return;
+  var arrow = /^(Arrow|Page)/.test(k), plain = !t || t === document.body || t === document.documentElement, pane = false; try { pane = !!(parent.A2 && parent.A2.PANE); } catch (x) {} if (!arrow && !(plain && (k === " " || k === "Enter" || k === "p" || k === "P" || /^[1-4]$/.test(k) || (pane && /^[wasdztfghijklWASDZTFGHIJKL]$/.test(k))))) return;
   e.preventDefault(); parent.postMessage({ a2api: "key", arg: k, rep: !!e.repeat, cid: (window.A2CARD || {}).id }, "*"); });
 /* r6.62 カードの書く欄(瞬間英作文など):Esc で欄の外へ出ると、矢印などが学習に効く。もう一度 Esc で同じ欄に戻る */
 var a2fld = null; window.__a2fld = function () { return a2fld && a2fld.isConnected ? a2fld : null; };
@@ -2663,11 +2664,15 @@ function cardOk(c){ const n = c && A2.S.notes.get(c.nid); if (n && A2.S.notetype
    自分の分の新規・復習が終わったら、となりの分を後ろから手伝う(となりが今出しているもの・もう答えたものは取らない)。
    学習中のカードは、それを答えた枠が最後まで受け持つ */
 window.A2duoState = () => { try { return V.rv ? { ids: V.rv.ids, cur: (rvCur() || {}).id || null } : null; } catch (e) { return null; } };
-function duoPeer(){ if (!A2.PANE) return null; try { const P = parent.document.getElementById(A2.PANE === "L" ? "R" : "L"), w = P && P.contentWindow; return w && w.A2duoState ? w.A2duoState() : null; } catch (e) { return null; } }
-function duoShare(r){ const p = duoPeer(); if (!p || !p.ids) return null; for (const id of r.ids) if (p.ids.has(id)) return p; return null; }
-const duoMyPart = id => { let h = 0; for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) | 0; return (h & 1) === (A2.PANE === "L" ? 0 : 1); };
+/* となりの枠たち(同時復習の画面の中のほかの枠) */
+function duoPeers(){ if (!A2.PANE) return []; try { return [...parent.document.querySelectorAll("iframe[data-pane]")].filter(f => f.dataset.pane !== A2.PANE).map(f => { const w = f.contentWindow, st = w && w.A2duoState ? w.A2duoState() : null; return st ? Object.assign({ pane: f.dataset.pane, i: +f.dataset.i }, st) : null; }).filter(Boolean); } catch (e) { return []; } }
+const duoMyI = () => { try { const f = parent.document.querySelector(`iframe[data-pane="${A2.PANE}"]`); return f ? +f.dataset.i : 0; } catch (e) { return 0; } };
+/* 同じデッキを開いている枠どうしで分ける:{ cur: となりが今出しているカード, k: 何人で分けるか, me: 自分の番 } */
+function duoShare(r){ const P = duoPeers().filter(p => { for (const id of r.ids) if (p.ids.has(id)) return true; return false; }); if (!P.length) return null;
+  const order = P.map(p => p.i).concat([duoMyI()]).sort((a, b) => a - b); return { cur: new Set(P.map(p => p.cur).filter(Boolean)), k: order.length, me: order.indexOf(duoMyI()) }; }
+const duoMyPart = (id, sh) => { if (!sh) return true; let h = 0; for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) | 0; return ((h >>> 0) % sh.k) === sh.me; };
 function rvLearning(r){ const out = [], sh = A2.PANE ? duoShare(r) : null; for (const c of A2.S.cards.values()) if ((isLearn(c) || c.st === "段階") && c.dueMs != null && !c.susp && !buriedNow(c) && rvScope(r, c) && cardOk(c)) {
-    if (sh && !(A2.duoMine.has(c.id) || (!A2.duoDone.has(c.id) && duoMyPart(c.id))) || (sh && sh.cur === c.id)) continue; out.push(c); } return out.sort((a, b) => a.dueMs - b.dueMs); }
+    if (sh && (!(A2.duoMine.has(c.id) || (!A2.duoDone.has(c.id) && duoMyPart(c.id, sh))) || sh.cur.has(c.id))) continue; out.push(c); } return out.sort((a, b) => a.dueMs - b.dueMs); }
 function buildMain(r){ const today = A2.today(), rev = [], nw = []; let k = r.filter ? null : A2.counts(r.prefix);
   for (const c of A2.S.cards.values()) { if (c.susp || buriedNow(c) || !rvScope(r, c) || !cardOk(c)) continue;
     if (c.st === "新規") nw.push(c); else if (c.st === "復習" || (isLearn(c) && c.dueMs == null) || (c.st === "段階" && c.dueMs == null)) { if (r.filter || (c.dueDay != null && c.dueDay <= today)) rev.push(c); } }
@@ -2677,8 +2682,8 @@ function buildMain(r){ const today = A2.today(), rev = [], nw = []; let k = r.fi
   return main; }
 function rvPick(r, force){ const now = Date.now(), L = rvLearning(r);
   if (L.length && L[0].dueMs <= now) return { id: L[0].id, main: false };
-  const sh = A2.PANE ? duoShare(r) : null, okM = c => c && cardOk(c) && !c.susp && !buriedNow(c) && !r.answered.has(c.id) && !((isLearn(c) || c.st === "段階") && c.dueMs != null) && !(sh && (A2.duoDone.has(c.id) || sh.cur === c.id));
-  if (sh) { for (let i = r.mi; i < r.main.length; i++) { const c = A2.S.cards.get(r.main[i]); if (okM(c) && duoMyPart(c.id)) { if (i === r.mi) return { id: c.id, main: true }; r.main.splice(i, 1); r.main.splice(r.mi, 0, c.id); return { id: c.id, main: true }; } }
+  const sh = A2.PANE ? duoShare(r) : null, okM = c => c && cardOk(c) && !c.susp && !buriedNow(c) && !r.answered.has(c.id) && !((isLearn(c) || c.st === "段階") && c.dueMs != null) && !(sh && (A2.duoDone.has(c.id) || sh.cur.has(c.id)));
+  if (sh) { for (let i = r.mi; i < r.main.length; i++) { const c = A2.S.cards.get(r.main[i]); if (okM(c) && duoMyPart(c.id, sh)) { if (i === r.mi) return { id: c.id, main: true }; r.main.splice(i, 1); r.main.splice(r.mi, 0, c.id); return { id: c.id, main: true }; } }
     for (let i = r.main.length - 1; i >= r.mi; i--) { const c = A2.S.cards.get(r.main[i]); if (okM(c)) { r.main.splice(i, 1); r.main.splice(r.mi, 0, c.id); return { id: c.id, main: true }; } } r.mi = r.main.length; }   // 自分の分 → となりの分を後ろから
   while (r.mi < r.main.length) { const c = A2.S.cards.get(r.main[r.mi]); if (okM(c)) return { id: c.id, main: true }; r.mi++; }
   if (L.length && (force || L[0].dueMs <= now + LEARN_AHEAD())) return { id: L[0].id, main: false };
@@ -4853,7 +4858,7 @@ function waySpeedHtml(rv){ const T = wtAll(); if (T.length) return wtStatsHtml(T
   return `<div class="chart"><h4>やり方ごとの速さ<small>カードが減った速さ(もう一度は数えない)</small></h4><div class="wayt">${S.map(x => `<div class="wayr${x.n >= 30 && x.rate === best ? " top" : ""}"><span class="wayn">${lab[x.w]}</span><b>${x.rate != null && x.n >= 5 ? x.rate.toFixed(1) : "—"}<small>枚/分</small></b><span class="waya">${x.again != null ? "もう一度 " + Math.round(x.again * 100) + "%" : ""}</span><span class="wayc">${x.all}枚${x.n < 30 && x.all ? " · まだ少ない" : ""}</span></div>`).join("")}</div><p class="note" style="margin:.3rem 0 0">デッキで速さは大きく変わる。比べるときは上でデッキをしぼる。</p></div>`; }
 /* r7.55 速さを計る:時間を決めて、今のやり方(1つずつ・1画面で交互・2画面で同時)で復習し、減った枚数を記録する。
    同じ時間・同じデッキで A→B→A→B と計れば、集中の度合いの差が打ち消し合う。記録は cfg の waytrial:開始時刻(同期する) */
-const WAY_LAB = { one: "1つずつ", alt: "1画面で交互", duo2: "2画面で同時", duo2s: "2画面・同じデッキ" };   // r7.64 2画面で同じデッキは別に数える
+const WAY_LAB = { one: "1つずつ", alt: "1画面で交互", duo2: "2画面で同時", duo2s: "2画面・同じデッキ", duo3: "3画面で同時", duo3s: "3画面・同じデッキ", duo4: "4画面で同時", duo4s: "4画面・同じデッキ" };   // r7.64 2画面で同じデッキは別に数える
 const WT = { on: null, tm: null };
 function wtCount(w, t0, t1){ let red = 0, ag = 0; const decks = new Set();
   for (const r of A2.S.revlog.values()) { if (r.t < t0 || r.t > t1 || (r.w || "one") !== w) continue; if (r.kind === 4 || (r.x && /^(handover|reset|back)$/.test(String(r.x.stage)))) continue;
@@ -4863,7 +4868,7 @@ async function wtSave(w, t0, t1, min, tag){ const c = wtCount(w, t0, t1), v = { 
 const wtAll = () => [...A2.S.cfg.values()].filter(x => /^waytrial:/.test(x.id) && x.v && x.v.min).map(x => x.v).sort((a, b) => a.t0 - b.t0);
 function wtSum(){ const by = {}; wtAll().forEach(v => { const o = by[v.w] = by[v.w] || { n: 0, min: 0, red: 0, ag: 0 }; o.n++; o.min += v.min; o.red += v.red; o.ag += v.ag; }); return by; }
 /* 終わったときの結果(index.html でも duo.html でも同じ文) */
-window.A2wtResultHtml = v => { const S = wtSum(), rate = v.red / v.min, nx = v.w === "duo2s" ? "one" : v.w === "one" ? ((S.duo2s || {}).n || 0) > ((S.alt || {}).n || 0) ? "duo2s" : null : ["alt", "duo2"].filter(w => w !== v.w).sort((a, b) => ((S[a] || {}).n || 0) - ((S[b] || {}).n || 0))[0];   // 同じデッキの2画面は1つずつとくらべる   // 2画面と交互をくらべる。少ないほうを次に
+window.A2wtResultHtml = v => { const S = wtSum(), rate = v.red / v.min, nx = /^duo[34]/.test(v.w) ? (/s$/.test(v.w) ? "duo2s" : "duo2") : v.w === "duo2s" ? "one" : v.w === "one" ? ((S.duo2s || {}).n || 0) > ((S.alt || {}).n || 0) ? "duo2s" : null : ["alt", "duo2"].filter(w => w !== v.w).sort((a, b) => ((S[a] || {}).n || 0) - ((S[b] || {}).n || 0))[0];   // 同じデッキの2画面は1つずつとくらべる   // 2画面と交互をくらべる。少ないほうを次に
   const rows = Object.keys(WAY_LAB).filter(w => S[w]).map(w => `<div class="wtr${w === v.w ? " me" : ""}"><span>${WAY_LAB[w]}</span><b>${(S[w].red / S[w].min).toFixed(1)}<small>枚/分</small></b><small>${S[w].n}回</small></div>`).join("");
   return `<div class="wtbig"><small>${WAY_LAB[v.w]} · ${v.min}分</small><b>${v.red}<small>枚減った</small></b><span>${rate.toFixed(1)}枚/分 · もう一度 ${v.ag}</span></div>${rows ? `<div class="wtrows">${rows}</div>` : ""}${nx ? `<p class="wtnext">次は <b>${WAY_LAB[nx]}</b> で ${v.min}分。同じデッキで</p>` : ""}`; };
 window.A2wtSave = wtSave; window.A2se = k => se(k);
@@ -6351,7 +6356,7 @@ if (document.readyState === "complete") boot1(); else { document.addEventListene
 /* ── exercise.js ── */
 /* Anki2 演習 — 材料(問題集・ばらの問題)・解法の地図・結果・画面いっぱいの演習。データは分野ごとに A2.S.exsub */
 "use strict";
-window.APP_VER_EX = "r7.68";
+window.APP_VER_EX = "r7.69";
 const EXK = [ ["常に", "常に意識", "読んでいるあいだ、ずっと意識すること"], ["もし", "もし〜なら", "何かに出会ったら、こうする"], ["型", "問題の型", "この型の問題が出たら、こう解く"], ["手順", "手順", "この順番で進める"] ];
 let EXV = { fview: "flow", fopen: [], flink: null, fsx: {}, sub: null, tab: "材料", area: null, kind: "常に", mat: null, run: null, mopen: {}, mstep: {}, adding: false };
 /* r5.17 お試し:EXV.trial = { sid, doc(写し), subj?, ent? } のあいだは、その分野の記録を写しに向ける。写しは保存しない */
@@ -8530,7 +8535,7 @@ document.addEventListener("input", e => { const t = e.target; if (!V.sheet) retu
    ・変わった分のファイルがたまったら、どれかの端末が全体のファイル(sync/notes/… など)にまとめ直し、古いものを片づける
    ・記録は1件ずつ見比べて、新しいほうを残す。消した印も伝える。復習の記録は足すだけ */
 "use strict";
-window.APP_VER_SYNC = "r7.68";
+window.APP_VER_SYNC = "r7.69";
 const SYNC = { busy: false, err: "", last: 0, timer: null, note: "", again: false, p: null };
 const STORES_SYNC = ["notetypes", "decks", "subjects", "stages", "notes", "cards", "revlog", "exsub", "memos", "wh", "cfg"];   // 先に入れ物(ノートタイプ・デッキ)、次にノート、それからカードと記録
 const conn = () => A2.S.meta.conn || null;
@@ -8639,7 +8644,7 @@ async function commitFiles(c, rs, entries, msg){ let tree = rs.tree; const CH = 
   const r = await gh(c, "/git/refs/heads/" + enc(c.branch || "main"), { method: "PATCH", body: JSON.stringify({ sha: cm.sha, force: false }) });
   if (r.status === 422 || r.status === 409) return null;   // そのあいだに、ほかの端末やアプリが書いた → 読み直してやり直す
   if (!r.ok) throw new Error("GitHub が " + r.status + " を返した"); return cm.sha; }
-function syncNow(){ if (A2.PANE === "R" || !conn() || !conn().token) return Promise.resolve(0); if (SYNC.busy) { SYNC.again = true; return SYNC.p; }
+function syncNow(){ if (A2.NOSYNC || !conn() || !conn().token) return Promise.resolve(0); if (SYNC.busy) { SYNC.again = true; return SYNC.p; }
   const run = async () => { let n = 0; do { SYNC.again = false; n += await syncOnce(); } while (SYNC.again && !SYNC.err); if (!SYNC.err) setTimeout(() => { autoRecon().catch(() => {}).then(() => publishStatus(false)).catch(() => {}); }, 500); return n; };
   SYNC.busy = true; SYNC.p = (navigator.locks && navigator.locks.request) ? navigator.locks.request("anki2-sync", run) : run(); return SYNC.p; }
 function missingCount(){ let n = 0; for (const st of STORES_SYNC) { const m = RK()[st] || {}; for (const x of A2.S[st].values()) if (!(m[x.id] >= (x.mod || 0))) { n++; if (n > 0) return n; } } return n; }

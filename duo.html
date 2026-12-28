@@ -5,7 +5,7 @@
 :root{--paper:#F6F3EC;--ink:#26221E;--sub:#6E665C;--rule:#DCD5C7;--wave:#2F4F8A;--shu:#B5432F;--cap:#FBF9F4}
 @media (prefers-color-scheme:dark){:root{--paper:#16130F;--ink:#ECE6DB;--sub:#A79E91;--rule:#3A332A;--wave:#8FA9DA;--shu:#E0735F;--cap:#221E18}}
 html,body{margin:0;height:100%;background:var(--paper);color:var(--ink);font-family:system-ui,-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif;overflow:hidden}
-.top{display:grid;grid-template-columns:1fr 1fr;height:42px;border-bottom:1px solid var(--rule);position:relative}
+.top{display:grid;grid-template-columns:repeat(var(--n,2),1fr);height:42px;border-bottom:1px solid var(--rule);position:relative}
 .hd{display:flex;align-items:center;justify-content:center;gap:10px;position:relative}
 .hd+.hd{border-left:1px solid var(--rule)}
 .hd::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:2px;background:var(--wave);opacity:0;transition:opacity .5s}
@@ -29,30 +29,44 @@ html,body{margin:0;height:100%;background:var(--paper);color:var(--ink);font-fam
 .wtbig{display:grid;gap:2px}.wtbig small{color:var(--sub);font-size:12px}.wtbig b{font-size:34px;line-height:1.1}.wtbig b small{font-size:14px;margin-left:3px}.wtbig span{font-size:13px}
 .wtrows{display:grid;gap:3px}.wtr{display:grid;grid-template-columns:1fr auto 3rem;gap:8px;align-items:baseline;font-size:13px;padding:3px 6px;border-radius:5px}.wtr.me{background:rgba(47,79,138,.12)}.wtr b small{font-weight:400;font-size:11px;color:var(--sub)}.wtr>small{color:var(--sub);text-align:right}.wtnext{margin:0;font-size:14px;color:var(--ink)!important}
 .ver{position:absolute;left:8px;top:14px;font-size:10px;color:var(--sub);opacity:.6}
-.w{display:grid;grid-template-columns:1fr 1fr;height:calc(100vh - 43px)}
+.w{display:grid;grid-template-columns:repeat(var(--n,2),1fr);height:calc(100vh - 43px)}
+.nsel{position:absolute;left:56px;top:10px;display:flex;gap:2px;z-index:3}.nsel button{width:22px;height:22px;border:1px solid var(--rule);border-radius:4px;background:var(--cap);color:var(--sub);font:600 11px system-ui;cursor:pointer;padding:0}.nsel button.on{border-color:var(--ink);color:var(--ink)}
 iframe{border:0;width:100%;height:100%;display:block;background:var(--paper)}
 iframe+iframe{border-left:1px solid var(--rule)}
 </style></head><body>
-<div class="top">
-  <span class="ver">duo d4</span>
-  <div class="hd" id="hL"><span class="t"><i>W</i><i>A</i><i>S</i><i>D</i></span></div>
-  <div class="hd" id="hR"><span class="t"><i>↑</i><i>←</i><i>↓</i><i>→</i></span><span class="z"><b>Z</b> 戻す</span></div>
+<div class="top" id="top">
+  <span class="ver">duo d5</span><span class="nsel" id="nsel" title="枠の数"></span>
   <button class="tw" id="tw" title="速さを計る">⏱</button><span class="tl" id="tl" hidden></span>
   <button class="x" id="x" title="同時復習をやめる" aria-label="同時復習をやめる">×</button>
 </div>
-<div class="w"><iframe id="L" src="index.html?pane=L" title="左"></iframe><iframe id="R" src="index.html?pane=R" title="右"></iframe></div>
+<div class="w" id="w"></div>
 <script>
-/* 同時復習:左の枠は W A S D、右の枠は矢印キー。Z は最後に答えたほうを1枚戻す。
-   ↑=正解(3) ←=もう一度(1) ↓=答えを見る/難しい(2) →=簡単(4) ― Anki2 の矢印キーと同じ */
-const F = { L: document.getElementById("L"), R: document.getElementById("R") };
-const MAP = { w: ["L", "ArrowUp"], a: ["L", "ArrowLeft"], s: ["L", "ArrowDown"], d: ["L", "ArrowRight"],
-  ArrowUp: ["R", "ArrowUp"], ArrowLeft: ["R", "ArrowLeft"], ArrowDown: ["R", "ArrowDown"], ArrowRight: ["R", "ArrowRight"] };
+/* 同時復習:枠は2〜4つ。キーは左から W A S D ・ T F G H ・ I J K L ・ 矢印(枠の数に合わせて並べる)。Z は最後に答えた枠を1枚戻す。
+   上=正解(3) 左=もう一度(1) 下=答えを見る/難しい(2) 右=簡単(4) ― Anki2 の矢印キーと同じ */
+const KEYS = { wasd: ["w", "a", "s", "d"], tfgh: ["t", "f", "g", "h"], ijkl: ["i", "j", "k", "l"], arrow: ["ArrowUp", "ArrowLeft", "ArrowDown", "ArrowRight"] };
+const LAYOUT = { 2: ["wasd", "arrow"], 3: ["wasd", "ijkl", "arrow"], 4: ["wasd", "tfgh", "ijkl", "arrow"] };
+const CAP = { ArrowUp: "↑", ArrowLeft: "←", ArrowDown: "↓", ArrowRight: "→" };
+const DIR = ["ArrowUp", "ArrowLeft", "ArrowDown", "ArrowRight"];
+const paneId = i => i === 0 ? "L" : "P" + (i + 1);
+let N = Math.max(2, Math.min(4, +(new URLSearchParams(location.search).get("n") || localStorage.getItem("a2duon") || 2)));
+const F = {}; let MAP = {};
+function build(n){ const wEl = document.getElementById("w"), top = document.getElementById("top"); document.documentElement.style.setProperty("--n", n);
+  top.querySelectorAll(".hd").forEach(h => h.remove()); MAP = {};
+  for (let i = 0; i < 4; i++) { const id = paneId(i); if (i < n) { if (!F[id]) { const f = document.createElement("iframe"); f.id = id; f.dataset.pane = id; f.dataset.i = i; f.src = "index.html?pane=" + id; f.title = (i + 1) + "番目"; F[id] = f; } wEl.appendChild(F[id]); }
+    else if (F[id]) { F[id].remove(); delete F[id]; } }
+  LAYOUT[n].forEach((k, i) => { const id = paneId(i); KEYS[k].forEach((key, j) => { MAP[key] = [id, DIR[j]]; });
+    const h = document.createElement("div"); h.className = "hd"; h.id = "h" + id; h.innerHTML = `<span class="t">${KEYS[k].map(x => `<i>${CAP[x] || x.toUpperCase()}</i>`).join("")}</span>${i === n - 1 ? '<span class="z"><b>Z</b> 戻す</span>' : ""}`; top.insertBefore(h, document.getElementById("tw")); });
+  document.getElementById("nsel").innerHTML = [2, 3, 4].map(k => `<button class="${k === n ? "on" : ""}" data-n="${k}">${k}</button>`).join(""); }
+document.getElementById("nsel").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; const k = +b.dataset.n; if (k === N) return;
+  const busy = Object.keys(F).filter(id => { const i = +F[id].dataset.i; if (i < k) return false; try { const st = F[id].contentWindow.A2duoState(); return !!(st && st.cur); } catch (x) { return false; } });
+  if (busy.length && !confirm("右の枠の復習が途中。枠を減らす?")) return; N = k; try { localStorage.setItem("a2duon", String(k)); } catch (x) {} build(N); });
+build(N);
 let last = null; const tm = {};
-function hit(side){ const h = document.getElementById("h" + side); h.classList.add("hit"); clearTimeout(tm[side]); tm[side] = setTimeout(() => h.classList.remove("hit"), 140); }
+function hit(side){ const h = document.getElementById("h" + side); if (!h) return; h.classList.add("hit"); clearTimeout(tm[side]); tm[side] = setTimeout(() => h.classList.remove("hit"), 140); }
 /* 振り分け:使ったら true。枠の中のキーは index.html がここへ渡してくる(メモ・書き板の中からも) */
 window.A2duoKey = (key, rep, from) => { const k = key.length === 1 ? key.toLowerCase() : key;
-  if (k === "z") { const w = last && F[last].contentWindow; if (w && w.A2paneUndo && w.A2paneUndo()) { hit(last); return true; } return false; }
-  const m = MAP[k]; if (!m) return false; const [side, sk] = m, w = F[side].contentWindow;
+  if (k === "z") { const w = last && F[last] && F[last].contentWindow; if (w && w.A2paneUndo && w.A2paneUndo()) { hit(last); return true; } return false; }
+  const m = MAP[k]; if (!m || !F[m[0]]) return false; const [side, sk] = m, w = F[side].contentWindow;
   if (w && w.A2paneKey && w.A2paneKey(sk, rep)) { last = side; hit(side); return true; }
   return from !== side;   // 相手の枠が復習中でなければ、こちらの枠では使わない(取り違えて答えないように)
 };
@@ -64,17 +78,17 @@ function ov(html){ const o = document.createElement("div"); o.className = "ov"; 
 window.A2duoTrial = min => { const t0 = Date.now(); TR = { t0, min, act: 0, last: t0 }; try { localStorage.setItem("a2wtmin", String(min)); } catch (e) {} tl.hidden = false; clearInterval(trT); trT = setInterval(trTick, 250); trTick(); };
 /* 時間が進むのは、どちらかの枠で復習しているときだけ(カードが出ていて止めていない) */
 /* 左右で同じデッキ(重なるデッキ)を復習しているか */
-const sameDeck = () => { try { const a = F.L.contentWindow.A2duoState(), b = F.R.contentWindow.A2duoState(); if (!a || !b) return false; for (const id of a.ids) if (b.ids.has(id)) return true; } catch (e) {} return false; };
+const sameDeck = () => { try { const S = Object.values(F).map(f => f.contentWindow.A2duoState()).filter(Boolean); for (let i = 0; i < S.length; i++) for (let j = i + 1; j < S.length; j++) for (const id of S[i].ids) if (S[j].ids.has(id)) return true; } catch (e) {} return false; };
 const paneOn = s => { try { const w = F[s].contentWindow; return !!(w && w.A2wtActive && w.A2wtActive()); } catch (e) { return false; } };
-function trTick(){ if (!TR) return; const now = Date.now(), on = document.visibilityState === "visible" && !document.querySelector(".ov") && (paneOn("L") || paneOn("R")); if (on) { TR.act += Math.min(now - TR.last, 2000); if (!TR.same) TR.same = sameDeck(); } TR.last = now;
+function trTick(){ if (!TR) return; const now = Date.now(), on = document.visibilityState === "visible" && !document.querySelector(".ov") && Object.keys(F).some(paneOn); if (on) { TR.act += Math.min(now - TR.last, 2000); if (!TR.same) TR.same = sameDeck(); } TR.last = now;
   const left = TR.min * 60e3 - TR.act; if (left <= 0) { TR.t1 = now; trEnd(); return; } tl.classList.toggle("off", !on); tl.title = on ? "押すとやめる" : "復習していないので止まっている(押すとやめる)";
   tl.textContent = (on ? "⏱ " : "⏸ ") + Math.floor(left / 60000) + ":" + String(Math.floor(left / 1000) % 60).padStart(2, "0"); }
 function trStop(){ TR = null; clearInterval(trT); tl.hidden = true; }
-async function trEnd(){ const o = TR; trStop(); const w = F.L.contentWindow; if (!o || !w || !w.A2wtSave) return; const v = await w.A2wtSave("duo2", o.t0, o.t1, o.min, o.same ? "duo2s" : ""); try { w.A2se("done"); } catch (e) {}
+async function trEnd(){ const o = TR; trStop(); const w = F.L.contentWindow; if (!o || !w || !w.A2wtSave) return; const v = await w.A2wtSave("duo2", o.t0, o.t1, o.min, "duo" + N + (o.same ? "s" : "")); try { w.A2se("done"); } catch (e) {}
   const x = ov(`<h3>計り終わった</h3>${w.A2wtResultHtml(v)}<button class="okb">閉じる</button>`); x.querySelector(".okb").onclick = () => x.remove(); }
 tl.onclick = () => { if (confirm("計るのをやめる?(記録しない)")) trStop(); };
 document.getElementById("tw").onclick = () => { if (TR) { tl.onclick(); return; } const last = +(localStorage.getItem("a2wtmin") || 10);
-  const x = ov(`<h3>速さを計る</h3><p>2画面のまま、決めた時間だけ復習する。終わると減った枚数が出る。計っている間は止めない。</p><div class="mins">${[5, 10, 15, 20].map(m => `<button class="${m === last ? "on" : ""}" data-m="${m}">${m}<small>分</small></button>`).join("")}</div>`);
+  const x = ov(`<h3>速さを計る</h3><p>並べたまま、決めた時間だけ復習する。終わると減った枚数が出る。計っている間は止めない。</p><div class="mins">${[5, 10, 15, 20].map(m => `<button class="${m === last ? "on" : ""}" data-m="${m}">${m}<small>分</small></button>`).join("")}</div>`);
   x.querySelectorAll("[data-m]").forEach(b => b.onclick = () => { x.remove(); A2duoTrial(+b.dataset.m); }); };
 </script>
 </body></html>
