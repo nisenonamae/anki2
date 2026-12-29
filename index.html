@@ -214,6 +214,9 @@ html.spane .rvfull .cardbox{min-height:0}
 html.spane .today,html.spane .todaybar{display:none}
 html.spane .rvfull .rvstick{margin:0 -.8rem .3rem;padding:.3rem .8rem}
 html.spane #rv-wrap.rvfull{min-height:0;height:calc(100dvh - .3rem - 6px);padding-bottom:0}
+.acmd{margin:.6rem 0;border:1.5px solid var(--ink);border-radius:4px;padding:.5rem .7rem;background:var(--white)}
+.acmdh{display:flex;align-items:baseline;gap:.6rem;margin:0 0 .3rem}.acmdh b{font-size:.95rem;letter-spacing:.1em}.acmdh span{font-size:.85rem}.acmdh small{color:var(--sub);margin-left:.4rem}
+.acmdr{display:grid;grid-template-columns:3rem 4.5rem 1fr;align-items:baseline;padding:.2rem 0;border-top:1px solid var(--rule)}.acmdr i{font-style:normal;color:var(--sub);font-size:.8rem}.acmdr b{font-size:1.25rem;font-variant-numeric:tabular-nums}.acmdr span{font-size:.75rem;color:var(--sub)}.acmdr small{display:block;font-size:.72rem}
 /* 統計 */
 #thinkbar{position:fixed;top:0;left:0;height:3px;background:var(--wave);z-index:8000;transition:width .2s linear;pointer-events:none}#thinkbar.low{background:var(--shu)}#thinkbar[hidden]{display:none}
 #ecov{position:fixed;inset:0;z-index:9800;background:#000;touch-action:none;user-select:none;-webkit-user-select:none;display:flex;align-items:flex-end;justify-content:center;padding-bottom:12vh}#ecov .ecin{display:grid;gap:.4rem;text-align:center;color:#3a3a3a;pointer-events:none}#ecov b{font-size:1.1rem;color:#4a4a4a}#ecov small{font-size:.72rem}
@@ -1948,7 +1951,7 @@ A2.fixFromRecord = async items => { const fix = []; items.forEach(({ c, r }) => 
     fix.push(x); }); if (fix.length) await A2.save("cards", fix); return fix.length; };
 /* 記録が正:カードの状態が復習の記録と食い違っていたら、記録どおりに直す(全部の端末で自動に) */
 A2.healFromRecords = async () => { const au = A2.audit(); if (!au.bad.length) return 0; return await A2.fixFromRecord(au.bad); };
-A2.VER = "r7.82";
+A2.VER = "r7.83";
 window.A2 = A2;
 
 </script>
@@ -1956,7 +1959,7 @@ window.A2 = A2;
 /* ── app.js ── */
 /* Anki2 r1 — 画面。データは core.js の A2.S にある */
 "use strict";
-const APP_VERSION = "r7.82"; window.APP_VER_APP = APP_VERSION;
+const APP_VERSION = "r7.83"; window.APP_VER_APP = APP_VERSION;
 const $ = id => document.getElementById(id), esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const CATS0 = [ { id: "study", name: "学習系" }, { id: "regime", name: "体制系" }, { id: "culture", name: "教養系" } ];
 // r6.66 分類は自由に足す・名前を変える・並べ替える・消せる(cfg "cats" に入れて同期する)
@@ -5437,12 +5440,22 @@ const AC_EX = ["英単語の数", "熟語の数", "デッキごとのノート�
 function acData(){ const xs = BRX.xs || [], seen = new Set(), notes = []; xs.forEach(c => { if (seen.has(c.nid)) return; seen.add(c.nid); const n = A2.S.notes.get(c.nid); if (n) notes.push({ n, c }); });
   const byDeck = new Map(), byNt = new Map(); notes.forEach(({ n, c }) => { const d = A2.S.decks.get(c.deck), t = A2.S.notetypes.get(n.nt), dk = d ? d.name : "?", tk = t ? t.name : "?"; byDeck.set(dk, (byDeck.get(dk) || 0) + 1); byNt.set(tk, (byNt.get(tk) || 0) + 1); });
   return { xs, notes, byDeck: [...byDeck].sort((a, b) => b[1] - a[1]), byNt: [...byNt].sort((a, b) => b[1] - a[1]) }; }
+/* r7.83 MD(1枚に何問も入るカード)の量:合った問題 × その型の標準の秒数。標準は型(カード)ごとに最初の3回の「1問あたりの秒数」の真ん中で固定(1回しかなければその1回)。
+   遅く解いても増えず、速くなっても減らない。実際の時間との比が速くなった度合い。型の数は1問でも10問でも1つ */
+function mdStd(cid){ const L = [...A2.S.revlog.values()].filter(r => r.cid === cid && r.x && r.x.total > 0 && r.x.sec > 0).sort((a, b) => a.t - b.t).slice(0, 3).map(r => r.x.sec / r.x.total).sort((a, b) => a - b); return !L.length ? 0 : L.length % 2 ? L[(L.length - 1) / 2] : (L[L.length / 2 - 1] + L[L.length / 2]) / 2; }
+function mdStats(xs){ const ids = new Set(xs.map(c => c.id)), R = [...A2.S.revlog.values()].filter(r => ids.has(r.cid) && r.x && r.x.total > 0); if (!R.length) return null;
+  const std = new Map(), td = A2.today(), P = { 今日: { ok: 0, n: 0, std: 0, sec: 0 }, "7日": { ok: 0, n: 0, std: 0, sec: 0 }, 全部: { ok: 0, n: 0, std: 0, sec: 0 } };
+  for (const r of R) { if (!std.has(r.cid)) std.set(r.cid, mdStd(r.cid)); const s = std.get(r.cid), d = td - A2.dayOf(r.t), ok = Math.max(0, +r.x.ok || 0);
+    for (const [k, on] of [["今日", d === 0], ["7日", d < 7], ["全部", true]]) if (on) { const p = P[k]; p.ok += ok; p.n += r.x.total; p.std += ok * s; p.sec += r.x.sec || 0; } }
+  const cs = [...new Set(R.map(r => r.cid))].map(id => A2.S.cards.get(id)).filter(Boolean); return { P, types: cs.length, grad: cs.filter(c => c.st === "復習").length }; }
+const mdMin = s => s >= 600 ? Math.round(s / 60) + "分" : (Math.round(s / 6) / 10) + "分";
+function mdLines(M){ return Object.entries(M.P).filter(([k, p]) => p.n).map(([k, p]) => `${k}: 合った問題 ${p.ok}/${p.n}問・標準 ${mdMin(p.std)}(実際 ${mdMin(p.sec)}${p.sec ? "・速さ " + (p.std / p.sec).toFixed(2) + "倍" : ""})`); }
 function acPrompt(q){ const D = acData(), clean = h => plainOf(String(h || "").replace(/\[sound:[^\]]*\]/g, "")).replace(/\s*\n\s*/g, " ").trim();
   const rows = D.notes.map(({ n, c }, i) => { const t = A2.S.notetypes.get(n.nt), d = A2.S.decks.get(c.deck); const fs = (t ? t.fields : Object.keys(n.f || {})).map(k => [k, clean(n.f[k])]).filter(x => x[1]).map(([k, v]) => k + ": " + (v.length > 220 ? v.slice(0, 220) + "…" : v));
     return (i + 1) + ". " + (d ? d.name : "") + " | " + (t ? t.name : "") + " | " + fs.join(" / "); });
   return ["Anki2(自作の暗記アプリ)のカードを集計してほしい。", "", "# 集計してほしいこと", q, "",
     "# 対象", "絞り込み: " + (BRX.cond.length ? BRX.cond.join("・") : "なし") + (BRX.q ? "・検索「" + BRX.q + "」" : "") + "(今日は " + new Date().toLocaleDateString("ja-JP") + ")", "カード " + D.xs.length + "枚(ノート " + D.notes.length + "件。下の一覧は1行に1ノート)",
-    "Anki2 が数えた正確な数:", "- デッキ別のノート数: " + D.byDeck.map(([k, v]) => k + " " + v).join("、"), "- ノートタイプ別のノート数: " + D.byNt.map(([k, v]) => k + " " + v).join("、"), "",
+    "Anki2 が数えた正確な数:", "- デッキ別のノート数: " + D.byDeck.map(([k, v]) => k + " " + v).join("、"), "- ノートタイプ別のノート数: " + D.byNt.map(([k, v]) => k + " " + v).join("、"), ...(M => M ? ["- MD(1枚に何問も入るカード。量は「合った問題 × その型の標準の秒数」で数える。型の数は1問でも10問でも1つ): 型 " + M.types + "枚(復習に入った " + M.grad + "枚)", ...mdLines(M).map(x => "  - " + x)] : [])(mdStats(D.xs)), "",
     "# やり方(数え落としを防ぐため、必ずこの順で)",
     "1. 当てはまるものを、番号付きの一覧で全部書き出す(1行に1つ。どのノート番号から数えたかも書く)",
     "2. 1つのノートに当てはまるものが2つ以上あれば、それぞれ数える。同じものが2回出てきたら1つとして数え、そのことを書く",
@@ -5455,6 +5468,7 @@ function acSheet(sh){ const D = acData();
     <input class="acin" id="ac-q" placeholder="何を数える？" value="${esc(sh.q || "")}">
     <div class="acex">${AC_EX.map(x => `<button data-acex="${esc(x)}">${esc(x)}</button>`).join("")}</div>
     <div class="acnum">${D.byDeck.slice(0, 8).map(([k, v]) => `<span><i>${esc(k.split("::").pop())}</i><b>${v}</b></span>`).join("")}</div>
+    ${(M => M ? `<div class="acmd"><div class="acmdh"><b>MD</b><span>型 ${M.types}枚<small>復習に入った ${M.grad}</small></span></div>${Object.entries(M.P).filter(([k, p]) => p.n).map(([k, p]) => `<div class="acmdr"><i>${k}</i><b>${mdMin(p.std)}</b><span>標準<small>${p.ok}/${p.n}問 · 実際 ${mdMin(p.sec)}${p.sec ? " · ×" + (p.std / p.sec).toFixed(2) : ""}</small></span></div>`).join("")}</div>` : "")(mdStats(D.xs))}
     <button class="acgo" data-acgo${D.notes.length ? "" : " disabled"}>コピーしてチャットへ</button>`; }
 
 function sheetHtml(){ const sh = V.sheet; if (!sh) return "";
@@ -6442,7 +6456,7 @@ if (document.readyState === "complete") boot1(); else { document.addEventListene
 /* ── exercise.js ── */
 /* Anki2 演習 — 材料(問題集・ばらの問題)・解法の地図・結果・画面いっぱいの演習。データは分野ごとに A2.S.exsub */
 "use strict";
-window.APP_VER_EX = "r7.82";
+window.APP_VER_EX = "r7.83";
 const EXK = [ ["常に", "常に意識", "読んでいるあいだ、ずっと意識すること"], ["もし", "もし〜なら", "何かに出会ったら、こうする"], ["型", "問題の型", "この型の問題が出たら、こう解く"], ["手順", "手順", "この順番で進める"] ];
 let EXV = { fview: "flow", fopen: [], flink: null, fsx: {}, sub: null, tab: "材料", area: null, kind: "常に", mat: null, run: null, mopen: {}, mstep: {}, adding: false };
 /* r5.17 お試し:EXV.trial = { sid, doc(写し), subj?, ent? } のあいだは、その分野の記録を写しに向ける。写しは保存しない */
@@ -8621,7 +8635,7 @@ document.addEventListener("input", e => { const t = e.target; if (!V.sheet) retu
    ・変わった分のファイルがたまったら、どれかの端末が全体のファイル(sync/notes/… など)にまとめ直し、古いものを片づける
    ・記録は1件ずつ見比べて、新しいほうを残す。消した印も伝える。復習の記録は足すだけ */
 "use strict";
-window.APP_VER_SYNC = "r7.82";
+window.APP_VER_SYNC = "r7.83";
 const SYNC = { busy: false, err: "", last: 0, timer: null, note: "", again: false, p: null };
 const STORES_SYNC = ["notetypes", "decks", "subjects", "stages", "notes", "cards", "revlog", "exsub", "memos", "wh", "cfg"];   // 先に入れ物(ノートタイプ・デッキ)、次にノート、それからカードと記録
 const conn = () => A2.S.meta.conn || null;
