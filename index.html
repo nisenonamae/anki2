@@ -1948,7 +1948,7 @@ A2.fixFromRecord = async items => { const fix = []; items.forEach(({ c, r }) => 
     fix.push(x); }); if (fix.length) await A2.save("cards", fix); return fix.length; };
 /* 記録が正:カードの状態が復習の記録と食い違っていたら、記録どおりに直す(全部の端末で自動に) */
 A2.healFromRecords = async () => { const au = A2.audit(); if (!au.bad.length) return 0; return await A2.fixFromRecord(au.bad); };
-A2.VER = "r7.81";
+A2.VER = "r7.82";
 window.A2 = A2;
 
 </script>
@@ -1956,7 +1956,7 @@ window.A2 = A2;
 /* ── app.js ── */
 /* Anki2 r1 — 画面。データは core.js の A2.S にある */
 "use strict";
-const APP_VERSION = "r7.81"; window.APP_VER_APP = APP_VERSION;
+const APP_VERSION = "r7.82"; window.APP_VER_APP = APP_VERSION;
 const $ = id => document.getElementById(id), esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const CATS0 = [ { id: "study", name: "学習系" }, { id: "regime", name: "体制系" }, { id: "culture", name: "教養系" } ];
 // r6.66 分類は自由に足す・名前を変える・並べ替える・消せる(cfg "cats" に入れて同期する)
@@ -3852,6 +3852,7 @@ async function answer(k){ if (TOY.open) toyClose(true); const r = V.rv, c = rvCu
   if (opt.burySib && !srdSib) for (const s of A2.S.cards.values()) if (s.nid === c.nid && s.id !== c.id && !s.susp && (s.st === "新規" || s.st === "復習")) { snap.sibs.push(JSON.parse(JSON.stringify(s))); s.bury = true; s.buryDay = today; s.burySib = true; }
   const rl = { id: "r" + now, cid: c.id, t: now, g: k, ivl: o.st === "復習" ? o.ivl : -Math.round(o.wait * 60), last, ms: Math.round(sec * 1000), kind: snap.c.st === "新規" || snap.c.st === "学習中" ? 0 : snap.c.st === "再学習" ? 2 : 1, w: rvWay() };
   if (r.back && r.backFor === c.id && r.backT0) rl.bk = Math.max(0, now - r.backT0); r.backFor = null;   // r7.72 裏を見てから評価するまでの時間(ミリ秒)
+  if (r.polG === c.id) { rl.pol = 1; const pe = (r.polish || []).find(x => x.id === c.id); if (pe) pe.rid = rl.id; } r.polG = null;   // r7.82 飛ばした(長押し・S)。戻ってきてまた飛ばすと pol が回数になる
   rl.src = "a2"; if (r.px) rl.x = Object.assign({}, r.px); if (r.pSec) { rl.x = Object.assign(rl.x || {}, { shownSec: Math.round(sec) }); rl.ms = Math.round(r.pSec * 1000); } snap.px = r.px; snap.pSec = r.pSec; snap.sug = r.sug; r.px = null; r.pSec = null; r.sug = null;
   Object.values(nt.auto || {}).forEach(r0 => { const [rr, arg] = String(r0 || "").split("|"); if (rr === "pagelog") { const v = pageValue(arg).replace(/^[\s,、]+/, ""); if (v) rl.x = Object.assign(rl.x || {}, { page: v }); } });
   rwMark(rw0, c, k, rl); snap.rl = rl.id; r.hist.push(snap); if (r.pc) rpNote(r, c.id, snap.c.st, (rl.ms || 0) / 1000);
@@ -6302,8 +6303,8 @@ document.addEventListener("pointerup", e => { if (SKH.t) { clearTimeout(SKH.t); 
 document.addEventListener("pointercancel", () => { if (SKH.t) { clearTimeout(SKH.t); SKH.t = null; } if (SKH.fired && SKH.b) { SKH.b.classList.remove("skiphold"); if (SKH.b.dataset.lab) SKH.b.innerHTML = SKH.b.dataset.lab; } SKH.fired = false; SKH.b = null; });
 document.addEventListener("pointermove", e => { if (SKH.t && Math.hypot(e.clientX - SKH.x, e.clientY - SKH.y) > 14) { clearTimeout(SKH.t); SKH.t = null; } });
 document.addEventListener("contextmenu", e => { if (e.target.closest && e.target.closest(SKSEL)) e.preventDefault(); });
-function polish(g){ g = g === 2 ? 2 : 3; const r = V.rv, c = rvCur(); if (!c || !r.back) return; const old = (r.polish || []).find(x => x.id === c.id), n = (old ? old.n : 0) + 1; r.polish = (r.polish || []).filter(x => x.id !== c.id); r.polish.push({ id: c.id, at: Date.now() + POL_MS, n });
-  if (r.pol) { r.pol = false; r.cur = null; r.back = false; r.backFor = null; se("flip"); duoNext(r); render(); return; } return answer(g); }   // 1回目は正解で記録。戻ってきたときにもう一度押すと、記録はせずにまた5分後
+function polish(g){ g = g === 2 ? 2 : 3; const r = V.rv, c = rvCur(); if (!c || !r.back) return; const old = (r.polish || []).find(x => x.id === c.id), n = (old ? old.n : 0) + 1; r.polish = (r.polish || []).filter(x => x.id !== c.id); r.polish.push({ id: c.id, at: Date.now() + POL_MS, n, rid: old && old.rid });
+  if (r.pol) { const x = old && old.rid && A2.S.revlog.get(old.rid); if (x) { x.pol = n; A2.save("revlog", [x]).catch(() => {}); } r.pol = false; r.cur = null; r.back = false; r.backFor = null; se("flip"); duoNext(r); render(); return; } r.polG = c.id; return answer(g); }   // 1回目は正解で記録。戻ってきたときにもう一度押すと、記録はせずにまた5分後
 function polNext(){ const r = V.rv; if (!r || !r.pol) return; const id = r.cur;  r.polish = (r.polish || []).filter(x => x.id !== id); r.pol = false; r.cur = null; r.back = false; r.backFor = null; se("g3"); duoNext(r); if (!V.rv.cur && !V.rv.wait) rwEnd() || se("done"); render(); }
 const rvFlip = () => { const r = V.rv; if (!r.back && btnOf(rvCur()).show !== "hide") { r.back = true; se("flip"); render(); } };
 function rvKey(e){ const r = V.rv; if (!r || !rvCur()) return; const k = e.key, arrow = /^(Arrow|Page)/.test(k);
@@ -6441,7 +6442,7 @@ if (document.readyState === "complete") boot1(); else { document.addEventListene
 /* ── exercise.js ── */
 /* Anki2 演習 — 材料(問題集・ばらの問題)・解法の地図・結果・画面いっぱいの演習。データは分野ごとに A2.S.exsub */
 "use strict";
-window.APP_VER_EX = "r7.81";
+window.APP_VER_EX = "r7.82";
 const EXK = [ ["常に", "常に意識", "読んでいるあいだ、ずっと意識すること"], ["もし", "もし〜なら", "何かに出会ったら、こうする"], ["型", "問題の型", "この型の問題が出たら、こう解く"], ["手順", "手順", "この順番で進める"] ];
 let EXV = { fview: "flow", fopen: [], flink: null, fsx: {}, sub: null, tab: "材料", area: null, kind: "常に", mat: null, run: null, mopen: {}, mstep: {}, adding: false };
 /* r5.17 お試し:EXV.trial = { sid, doc(写し), subj?, ent? } のあいだは、その分野の記録を写しに向ける。写しは保存しない */
@@ -8620,7 +8621,7 @@ document.addEventListener("input", e => { const t = e.target; if (!V.sheet) retu
    ・変わった分のファイルがたまったら、どれかの端末が全体のファイル(sync/notes/… など)にまとめ直し、古いものを片づける
    ・記録は1件ずつ見比べて、新しいほうを残す。消した印も伝える。復習の記録は足すだけ */
 "use strict";
-window.APP_VER_SYNC = "r7.81";
+window.APP_VER_SYNC = "r7.82";
 const SYNC = { busy: false, err: "", last: 0, timer: null, note: "", again: false, p: null };
 const STORES_SYNC = ["notetypes", "decks", "subjects", "stages", "notes", "cards", "revlog", "exsub", "memos", "wh", "cfg"];   // 先に入れ物(ノートタイプ・デッキ)、次にノート、それからカードと記録
 const conn = () => A2.S.meta.conn || null;
