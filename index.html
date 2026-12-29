@@ -1485,7 +1485,7 @@ const fSs = (S, G, W) => { let inc = Math.exp(W[17] * (G - 3 + W[18])) * Math.po
 A2.replay = (revs, W) => { W = W || A2.W6; let S = null, D = null, last = null; revs.filter(r => r.g >= 1 && r.g <= 4 && r.kind !== 4).sort((a, b) => a.t - b.t).forEach(r => { const day = A2.dayOf(r.t);
     if (S == null) { S = fS0(r.g, W); D = fD0(r.g, W); } else if (day === last) { S = fSs(S, r.g, W); D = fDn(D, r.g, W); } else { const t = day - last, R = A2.R(t, S, W); S = r.g === 1 ? fSf(D, S, R, W) : fSr(D, S, R, r.g, W); D = fDn(D, r.g, W); }
     last = day; }); return S == null ? null : { s: S, d: D, lastDay: last }; };
-A2.defaultOpt = () => ({ newDay: 20, revDay: 200, steps: "1m 10m", relearn: "10m", retention: 90, maxIvl: 36500, leech: 8, burySib: true });
+A2.defaultOpt = () => ({ newDay: 20, revDay: 200, steps: "10m", relearn: "10m", retention: 90, maxIvl: 36500, leech: 8, burySib: true });
 const parseSteps = str => (String(str || "").match(/\d+(\.\d+)?\s*[smhd]?/g) || []).map(x => { const v = parseFloat(x); return /d/.test(x) ? v * 1440 : /h/.test(x) ? v * 60 : /s/.test(x) ? v / 60 : v; });   // 分
 A2.optOf = c => Object.assign(A2.defaultOpt(), (A2.S.decks.get(c.deck) || {}).opt || {});
 /* 判定したときの行き先。wait は分(1日 = 1440分)で返す */
@@ -1948,7 +1948,7 @@ A2.fixFromRecord = async items => { const fix = []; items.forEach(({ c, r }) => 
     fix.push(x); }); if (fix.length) await A2.save("cards", fix); return fix.length; };
 /* 記録が正:カードの状態が復習の記録と食い違っていたら、記録どおりに直す(全部の端末で自動に) */
 A2.healFromRecords = async () => { const au = A2.audit(); if (!au.bad.length) return 0; return await A2.fixFromRecord(au.bad); };
-A2.VER = "r7.80";
+A2.VER = "r7.81";
 window.A2 = A2;
 
 </script>
@@ -1956,7 +1956,7 @@ window.A2 = A2;
 /* ── app.js ── */
 /* Anki2 r1 — 画面。データは core.js の A2.S にある */
 "use strict";
-const APP_VERSION = "r7.80"; window.APP_VER_APP = APP_VERSION;
+const APP_VERSION = "r7.81"; window.APP_VER_APP = APP_VERSION;
 const $ = id => document.getElementById(id), esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const CATS0 = [ { id: "study", name: "学習系" }, { id: "regime", name: "体制系" }, { id: "culture", name: "教養系" } ];
 // r6.66 分類は自由に足す・名前を変える・並べ替える・消せる(cfg "cats" に入れて同期する)
@@ -2843,9 +2843,26 @@ function ecSay(text, done0){ const S = window.speechSynthesis, my = ++EC.sid, do
 function ecFirst(raw){ raw = String(raw || ""); const m = /<(\w+)[^>]*class=["'][^"']*\bmain\b[^"']*["'][^>]*>([\s\S]*?)<\/\1>/i.exec(raw); if (m) return A2.tts.text(m[2]);
   for (const seg of raw.split(/<br\s*\/?>|\n|<\/(?:p|div|li)>/i)) { const t = A2.tts.text(seg); if (t) return t; } return ""; }
 const ecNtSet = () => (A2.S.cfg.get("ec:nt") || {}).v || {};
-function ecRuleOf(nt){ const u = ecNtSet()[nt.id]; if (u && (u.q || u.a)) return u; if (nt.name === "和訳") return { q: "Word", a: "意味", qen: 1, def: 1, ord: 3, ex: "#tgEx" }; if (nt.name === "newspeaking") return { q: "日本語文", a: "英文例", one: 1, en: 1, def: 1 }; if (nt.name === "ginou") return { q: "表", a: "裏", one: 1, en: 1, def: 1, only: "瞬間英作文" }; return null; }
-function ecRule(c, back){ const n = A2.S.notes.get(c.nid), nt = n && A2.S.notetypes.get(n.nt); if (!nt) return null; const R = ecRuleOf(nt); if (!R) return null;
-  if (R.only && !new RegExp(R.only).test(String(n.f["種類"] || ""))) return null; if (R.ord != null && R.def && c.ord !== R.ord) return null; if (nt.name === "newspeaking" && R.def && c.ord !== 2 && !/瞬間英作文/.test((A2.S.decks.get(c.deck) || {}).name || "")) return null;
+/* r7.81 ほかのノートタイプの読み方。qp・ap は [欄, 英語なら1, 最初の1つだけなら1]。by はカードの種類(何枚目か)ごと。skip は式で解くカード(読まずに飛ばす) */
+const EC_NT = {
+  "古文単語": { qp: [["語"]], ap: [["意味"]] },
+  "古文表記": { qp: [["表記"]], ap: [["読み"], ["意味"]] },
+  "古文文法": { qp: [["やること"], ["表"]], ap: [["裏"]] },
+  "bamen": { qp: [["場面"], ["相手の一言", 1], ["言いたいこと"]], ap: [["答え", 1, 1]] },
+  "Mathkey": { by: { 0: { qp: [["Term"]], ap: [["Def"]] }, 1: { qp: [["Def"]], ap: [["Term"]] }, 2: { qp: [["When"]], ap: [["Term"]] } } },
+  "計算用暗記": { by: { 0: { qp: [["項目"]], ap: [["値"]] }, 1: { qp: [["値"]], ap: [["項目"]] } } },
+  "数学感覚": { by: { 0: { qp: [["例"]], ap: [["技名"]] }, 1: { qp: [["技名"]], ap: [["手順"]] }, 2: { qp: [["技名"]], ap: [["成り立つ理由"]] } } },
+  "Calcdrill": { skip: 1 }, "Mathcore": { skip: 1 }, "Mathskeleton": { skip: 1 } };
+function ecRuleOf(nt){ const u = ecNtSet()[nt.id]; if (u && (u.q || u.a)) return u; if (nt.name === "和訳") return { q: "Word", a: "意味", qen: 1, def: 1, ord: 3, ex: "#tgEx", by2: { 0: { qp: [["Word", 1], ["例文", 1]], ap: [["訳語"]] }, 1: { qp: [["英文", 1]], ap: [["意訳"]] } } };
+  if (nt.name === "newspeaking") return { q: "日本語文", a: "英文例", one: 1, en: 1, def: 1, by2: { 0: { qp: [["解説JA"]], ap: [["答え", 1, 1]] }, 1: { qp: [["解説まとめ"]], ap: [["答え", 1, 1]] } } };
+  if (nt.name === "ginou") return { q: "表", a: "裏", one: 1, en: 1, def: 1, only: "瞬間英作文", alt: { qp: [["やること"], ["表"]], ap: [["裏"]] } }; return EC_NT[nt.name] || null; }
+function ecParts(n, P, back){ const L = []; for (const [k, en, one] of P) { let t = one ? ecFirst(n.f[k] || "") : A2.tts.text(n.f[k] || ""); if (/\\\(|\\\[|\$\$/.test(t)) t = t.replace(/\\\([\s\S]*?\\\)|\\\[[\s\S]*?\\\]|\$\$[\s\S]*?\$\$/g, " 式 "); t = t.replace(/[\[\]]/g, ""); if (!en) t = t.replace(/[〜～]/g, " ").replace(/・/g, "、"); t = t.replace(/\s+/g, " ").trim(); if (t) L.push({ t, en: !!en }); }
+  return { t: L.map(x => x.t).join(" "), en: L.length === 1 && L[0].en, parts: L }; }
+function ecRule(c, back){ const n = A2.S.notes.get(c.nid), nt = n && A2.S.notetypes.get(n.nt); if (!nt) return null; let R = ecRuleOf(nt); if (!R) return null;
+  if (R.by) { R = R.by[c.ord]; if (!R) return null; } if (R.skip) return { t: "", skip: 1 };
+  if (R.by2 && R.by2[c.ord] && !(nt.name === "newspeaking" && /瞬間英作文/.test((A2.S.decks.get(c.deck) || {}).name || "")) && c.ord !== R.ord) R = R.by2[c.ord];
+  if (R.only && !new RegExp(R.only).test(String(n.f["種類"] || ""))) { if (!R.alt) return null; R = R.alt; }
+  if (R.qp || R.ap) { const P = back ? R.ap : R.qp; return P ? ecParts(n, P, back) : null; } if (R.ord != null && R.def && c.ord !== R.ord) return null; if (nt.name === "newspeaking" && R.def && c.ord !== 2 && !/瞬間英作文/.test((A2.S.decks.get(c.deck) || {}).name || "")) return null;
   const k = back ? R.a : R.q; if (!k) return null; const raw = n.f[k] || (nt.name === "newspeaking" && k === "日本語文" ? n.f["見出し"] : ""); let t = R.one ? ecFirst(raw) : A2.tts.text(raw); if (!back && R.qen) t = t.replace(/[\[\]]/g, ""); if (back && !R.en) t = t.replace(/[〜～]/g, " ").replace(/・/g, "、"); return { t, en: back ? !!R.en : !!R.qen, ex: !back && R.ex }; }
 const EC_WORD = { 1: "もう一度", 2: "難しい", 3: "正解", 4: "簡単" };
 /* 英文は、ふだんの人工音声(Kokoro)の音があればそれで鳴らす。まだなければ作ってもらい、今はブラウザの声で少しゆっくり */
@@ -2876,14 +2893,14 @@ function ecQ(){ if (!EC.on || EC.pause) return; const r = V.rv; if (!r) { ecEnd(
   if (!c) { if (r.wait) { const m = Math.max(1, Math.ceil((r.wait - Date.now()) / 60000)); ecStat("次のカードまで " + m + "分"); ecSay("次のカードまで、あと" + m + "分", () => { EC.tm = setTimeout(() => { if (EC.on && !EC.pause) { r.wait = null; ecQ(); } }, Math.max(3000, r.wait - Date.now() + 500)); }); return; }
     ecSay("今日の分は終わりです", () => ecEnd("目を閉じて復習が終わった")); return; }
   EC.ph = "q"; EC.cid = c.id; EC.slow = false; const again = !!r.pol; ecStat(again ? "もう一回" : "問題"); const my = ++EC.sid; render();
-  const R = ecRule(c, false); if (R) { const go = ex => { if (!EC.on || EC.pause || EC.cid !== c.id || my !== EC.sid) return; if (!R.t) { ecSay("問題の文がないので飛ばします", () => ecSkip()); return; } ecSayParts([again ? { t: "もう一回", en: false } : null, { t: R.t, en: R.en }, ex ? { t: ex, en: R.en } : null], () => ecAuto()); };
+  const R = ecRule(c, false); if (R) { const go = ex => { if (!EC.on || EC.pause || EC.cid !== c.id || my !== EC.sid) return; if (!R.t) { ecSay(R.skip ? "式で解くカードなので飛ばします" : "問題の文がないので飛ばします", () => ecSkip()); return; } ecSayParts([again ? { t: "もう一回", en: false } : null, ...(R.parts || [{ t: R.t, en: R.en }]), ex ? { t: ex, en: R.en } : null], () => ecAuto()); };
     if (R.ex) ecWaitShown(c, false, () => { let ex = ""; try { const el = EC.shown && EC.shown.frame.contentDocument.querySelector(R.ex); ex = el ? A2.tts.text(el.innerText || el.textContent || "").replace(/[\[\]]/g, "") : ""; } catch (e) {} go(ex); }); else setTimeout(() => go(""), 0); return; }   // 例文は、表に出ているもの(くじで選ばれた1つ)を読む
   ecWaitShown(c, false, vt => { if (!EC.on || EC.pause || EC.cid !== c.id || EC.ph !== "q" || my !== EC.sid) return; EC.frontT = vt != null ? ecClean(vt) : ""; EC.frontCid = c.id; const t = vt != null ? EC.frontT : ecText(c, false), snd = rvHasSound(c);
     if (!t && !snd) { ecSay("見ないと解けないカードなので飛ばします", () => ecSkip()); return; }
     ecSay((again ? "もう一回。" : "") + t, () => { if (snd) { try { rvReplay(); } catch (e) {} } ecAuto(); }); }); }
 /* r7.67 答えのスローモーション:答えのときにタップすると、ゆっくり ⇄ ふつう を交互に読み直す(音の高さはそのまま)。設定で、毎回ふつうのあとにゆっくりも続けて読める */
 function ecA(slow){ if (!EC.on) return; const c = rvCur(); if (!c) { ecQ(); return; } const first = EC.ph !== "a" || EC.cid !== c.id; EC.slow = !!slow; EC.ph = "a"; EC.cid = c.id; ecStat("答え"); const my = ++EC.sid; ecStopAll(); clearTimeout(EC.tm); if (!V.rv.back) rvFlip();
-  const R = ecRule(c, true); if (R) { setTimeout(() => { if (!EC.on || EC.cid !== c.id || EC.ph !== "a" || my !== EC.sid) return; if (!R.t) { ecSay("答えの文がないカードです"); return; } const then = first && !slow && ecOpt().slow ? () => { if (EC.on && EC.ph === "a" && EC.cid === c.id) ecA(true); } : null; if (R.en) ecSayEn(R.t, then); else ecSay(R.t, then); }, 0); return; }
+  const R = ecRule(c, true); if (R) { setTimeout(() => { if (!EC.on || EC.cid !== c.id || EC.ph !== "a" || my !== EC.sid) return; if (!R.t) { ecSay("答えの文がないカードです"); return; } const then = first && !slow && ecOpt().slow ? () => { if (EC.on && EC.ph === "a" && EC.cid === c.id) ecA(true); } : null; if (R.parts && R.parts.length > 1) ecSayParts(R.parts, then); else if (R.en) ecSayEn(R.t, then); else ecSay(R.t, then); }, 0); return; }
   ecWaitShown(c, true, vt => { if (!EC.on || EC.cid !== c.id || EC.ph !== "a" || my !== EC.sid) return; let t;
     if (vt != null) { t = ecClean(vt); const f = EC.frontCid === c.id ? EC.frontT : ecText(c, false); if (f && t.startsWith(f)) t = t.slice(f.length).trim(); else if (f && t.includes(f)) t = t.replace(f, " ").trim(); } else t = ecText(c, true);
     ecSay(t || "答えは見ないと分からないカードです", () => { try { if (rvHasSound(c)) rvReplay(); } catch (e) {} }); }); }
@@ -2918,7 +2935,7 @@ function ecGest(o){ let p = null, lt = null;
 function ecNtHtml(){ const r = V.rv; if (!r) return ""; const ids = new Set(); for (const c of A2.S.cards.values()) { if (!r.ids.has(c.deck)) continue; const n = A2.S.notes.get(c.nid); if (n) ids.add(n.nt); if (ids.size > 12) break; }
   const nts = [...ids].map(id => A2.S.notetypes.get(id)).filter(Boolean); if (!nts.length) return "";
   return `<details class="ecnt"><summary>ノートタイプごとの読み方</summary>${nts.map(nt => { const R = ecRuleOf(nt) || {}, sel = (k, cur) => `<select data-ecnt="${nt.id}|${k}"><option value="">カードの文字</option>${(nt.fields || []).map(f => `<option${f === cur ? " selected" : ""}>${esc(f)}</option>`).join("")}</select>`;
-    return `<div class="ecntr"><b>${esc(nt.name)}${R.def ? "<small>決めてある</small>" : ""}</b><label>問題 ${sel("q", R.q)}</label><label>答え ${sel("a", R.a)}</label><label class="econe"><input type="checkbox" data-ecnt="${nt.id}|one"${R.one ? " checked" : ""}> 1つ目だけ</label><label class="econe"><input type="checkbox" data-ecnt="${nt.id}|en"${R.en ? " checked" : ""}> 答えは英語</label></div>`; }).join("")}</details>`; }
+    return `<div class="ecntr"><b>${esc(nt.name)}${R.def || R.qp || R.by || R.skip ? "<small>決めてある</small>" : ""}</b><label>問題 ${sel("q", R.q || (R.qp && R.qp[0][0]))}</label><label>答え ${sel("a", R.a || (R.ap && R.ap[0][0]))}</label><label class="econe"><input type="checkbox" data-ecnt="${nt.id}|one"${R.one ? " checked" : ""}> 1つ目だけ</label><label class="econe"><input type="checkbox" data-ecnt="${nt.id}|en"${R.en ? " checked" : ""}> 答えは英語</label></div>`; }).join("")}</details>`; }
 document.addEventListener("change", async e => { const t = e.target; if (!t || !t.dataset || !t.dataset.ecnt) return; const [id, k] = t.dataset.ecnt.split("|"), nt = A2.S.notetypes.get(id); if (!nt) return;
   const all = JSON.parse(JSON.stringify(ecNtSet())), cur = Object.assign({}, ecRuleOf(nt) || {}); delete cur.def; cur[k] = t.type === "checkbox" ? (t.checked ? 1 : 0) : t.value; all[id] = cur; await A2.save("cfg", [{ id: "ec:nt", v: all }]); toast("読み方を変えた:" + nt.name); });
 function ecSheet(){ const o = ecOpt(), ok = !!window.speechSynthesis;
@@ -6424,7 +6441,7 @@ if (document.readyState === "complete") boot1(); else { document.addEventListene
 /* ── exercise.js ── */
 /* Anki2 演習 — 材料(問題集・ばらの問題)・解法の地図・結果・画面いっぱいの演習。データは分野ごとに A2.S.exsub */
 "use strict";
-window.APP_VER_EX = "r7.80";
+window.APP_VER_EX = "r7.81";
 const EXK = [ ["常に", "常に意識", "読んでいるあいだ、ずっと意識すること"], ["もし", "もし〜なら", "何かに出会ったら、こうする"], ["型", "問題の型", "この型の問題が出たら、こう解く"], ["手順", "手順", "この順番で進める"] ];
 let EXV = { fview: "flow", fopen: [], flink: null, fsx: {}, sub: null, tab: "材料", area: null, kind: "常に", mat: null, run: null, mopen: {}, mstep: {}, adding: false };
 /* r5.17 お試し:EXV.trial = { sid, doc(写し), subj?, ent? } のあいだは、その分野の記録を写しに向ける。写しは保存しない */
@@ -8603,7 +8620,7 @@ document.addEventListener("input", e => { const t = e.target; if (!V.sheet) retu
    ・変わった分のファイルがたまったら、どれかの端末が全体のファイル(sync/notes/… など)にまとめ直し、古いものを片づける
    ・記録は1件ずつ見比べて、新しいほうを残す。消した印も伝える。復習の記録は足すだけ */
 "use strict";
-window.APP_VER_SYNC = "r7.80";
+window.APP_VER_SYNC = "r7.81";
 const SYNC = { busy: false, err: "", last: 0, timer: null, note: "", again: false, p: null };
 const STORES_SYNC = ["notetypes", "decks", "subjects", "stages", "notes", "cards", "revlog", "exsub", "memos", "wh", "cfg"];   // 先に入れ物(ノートタイプ・デッキ)、次にノート、それからカードと記録
 const conn = () => A2.S.meta.conn || null;
@@ -8780,6 +8797,9 @@ async function syncOnce(){ const c = conn(); SYNC.busy = true; SYNC.err = ""; if
     try { const back = await A2.repairStudied(); if (back) { toast("片づけで消してしまった、最近学習したカード " + back + "枚を戻した"); SYNC.again = true; if (!V.rv && !V.sheet) render(); } } catch (e) { console.error(e); if (typeof logErr === "function") logErr("同期のあとの片づけ:" + (e.message || e)); }
     /* 一度だけ:全部の中身がそろってから、戻ってしまったものを消す(あなたの指示) */
     if (M.rkReady && !M.cleanupRevived1 && !SYNC.err) { M.cleanupRevived1 = { at: Date.now(), n: 0 }; await A2.setMeta("cleanupRevived1", M.cleanupRevived1); try { const r = await A2.cleanupRevived(); M.cleanupRevived1 = { at: Date.now(), n: r.n }; await A2.setMeta("cleanupRevived1", M.cleanupRevived1); if (r.n) { toast("戻ってしまったもの " + r.n + "件を消した(その他 › ごみ箱 から戻せる)"); SYNC.again = true; if (!V.rv && !V.sheet) render(); } } catch (e) { console.error(e); if (typeof logErr === "function") logErr("同期のあとの片づけ:" + (e.message || e)); } }
+    if (M.rkReady && !M.steps10all && !SYNC.err) { try { const L = []; for (const d of A2.S.decks.values()) if (d.opt && String(d.opt.steps || "").trim() === "1m 10m") { d.opt = Object.assign(A2.defaultOpt(), d.opt, { steps: "10m", userEdited: true }); L.push(d); }
+      const T = { "English::英文法": 25, "古文::古文単語": 20, "English::日常語句": 40 }; for (const d of A2.S.decks.values()) if (T[d.name] && (d.opt || {}).think == null) { d.opt = Object.assign(A2.defaultOpt(), d.opt || {}, { think: String(T[d.name]) }); if (!L.includes(d)) L.push(d); }
+      if (L.length) await A2.save("decks", L); M.steps10all = { at: Date.now(), n: L.length }; await A2.setMeta("steps10all", M.steps10all); } catch (e) { console.error(e); } }   // r7.81 ほかのデッキも学習ステップ「1m 10m」→「10m」。考える時間の上限は、記録で「これより長く考えるともう一度が2倍以上になる」秒数がはっきり出たデッキだけ(英文法25・古文単語20・日常語句40)
     if (M.rkReady && !M.steps10 && !SYNC.err) { try { const L = []; for (const d of A2.S.decks.values()) if ((d.name === "English::英単語" || d.name === "English::瞬間英作文") && String((d.opt || {}).steps || "1m 10m").trim() === "1m 10m") { d.opt = Object.assign(A2.defaultOpt(), d.opt || {}, { steps: "10m", userEdited: true }); L.push(d); }
       if (L.length) await A2.save("decks", L); M.steps10 = { at: Date.now(), n: L.length }; await A2.setMeta("steps10", M.steps10); } catch (e) { console.error(e); } }   // r7.71 学習ステップ「1m 10m」→「10m」(英単語・瞬間英作文だけ。一度だけ。オプションで戻せる)
     if (M.rkReady && !M.thinkPreset && !SYNC.err) { try { const set = { "English::瞬間英作文": 20, "English::英単語": 10 }, L = []; for (const d of A2.S.decks.values()) if (set[d.name] && (d.opt || {}).think == null) { d.opt = Object.assign(A2.defaultOpt(), d.opt || {}, { think: String(set[d.name]) }); L.push(d); }
