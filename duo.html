@@ -33,9 +33,13 @@ html,body{margin:0;height:100%;background:var(--paper);color:var(--ink);font-fam
 .nsel{position:absolute;left:56px;top:10px;display:flex;gap:2px;z-index:3}.nsel button{width:22px;height:22px;border:1px solid var(--rule);border-radius:4px;background:var(--cap);color:var(--sub);font:600 11px system-ui;cursor:pointer;padding:0}.nsel button.on{border-color:var(--ink);color:var(--ink)}
 iframe{border:0;width:100%;height:100%;display:block;background:var(--paper)}
 iframe+iframe{border-left:1px solid var(--rule)}
+/* スマホ:上下に2つ。上の帯は細く、キーの説明・枠の数は出さない */
+body.sp .top{height:30px}body.sp .hd,body.sp .nsel{display:none}body.sp .ver{top:9px}body.sp .x{top:4px}body.sp .tw{top:4px}body.sp .tl{top:2px;line-height:24px}
+body.sp .w{grid-template-columns:1fr;grid-template-rows:1fr 1fr;height:calc(100vh - 31px);height:calc(100dvh - 31px)}
+body.sp iframe+iframe{border-left:0;border-top:2px solid var(--rule)}
 </style></head><body>
 <div class="top" id="top">
-  <span class="ver">duo d5</span><span class="nsel" id="nsel" title="枠の数"></span>
+  <span class="ver">duo d6</span><span class="nsel" id="nsel" title="枠の数"></span>
   <button class="tw" id="tw" title="速さを計る">⏱</button><span class="tl" id="tl" hidden></span>
   <button class="x" id="x" title="同時復習をやめる" aria-label="同時復習をやめる">×</button>
 </div>
@@ -48,11 +52,13 @@ const LAYOUT = { 2: ["wasd", "arrow"], 3: ["wasd", "ijkl", "arrow"], 4: ["wasd",
 const CAP = { ArrowUp: "↑", ArrowLeft: "←", ArrowDown: "↓", ArrowRight: "→" };
 const DIR = ["ArrowUp", "ArrowLeft", "ArrowDown", "ArrowRight"];
 const paneId = i => i === 0 ? "L" : "P" + (i + 1);
-let N = Math.max(2, Math.min(4, +(new URLSearchParams(location.search).get("n") || localStorage.getItem("a2duon") || 2)));
+const SP = matchMedia("(pointer: coarse)").matches || innerWidth < 760;   // スマホ:上下に2つだけ
+if (SP) document.body.classList.add("sp");
+let N = SP ? 2 : Math.max(2, Math.min(4, +(new URLSearchParams(location.search).get("n") || localStorage.getItem("a2duon") || 2)));
 const F = {}; let MAP = {};
 function build(n){ const wEl = document.getElementById("w"), top = document.getElementById("top"); document.documentElement.style.setProperty("--n", n);
   top.querySelectorAll(".hd").forEach(h => h.remove()); MAP = {};
-  for (let i = 0; i < 4; i++) { const id = paneId(i); if (i < n) { if (!F[id]) { const f = document.createElement("iframe"); f.id = id; f.dataset.pane = id; f.dataset.i = i; f.src = "index.html?pane=" + id; f.title = (i + 1) + "番目"; F[id] = f; } wEl.appendChild(F[id]); }
+  for (let i = 0; i < 4; i++) { const id = paneId(i); if (i < n) { if (!F[id]) { const f = document.createElement("iframe"); f.id = id; f.dataset.pane = id; f.dataset.i = i; f.src = "index.html?pane=" + id + (SP ? "&sp=1" : ""); f.title = (i + 1) + "番目"; F[id] = f; } wEl.appendChild(F[id]); }
     else if (F[id]) { F[id].remove(); delete F[id]; } }
   LAYOUT[n].forEach((k, i) => { const id = paneId(i); KEYS[k].forEach((key, j) => { MAP[key] = [id, DIR[j]]; });
     const h = document.createElement("div"); h.className = "hd"; h.id = "h" + id; h.innerHTML = `<span class="t">${KEYS[k].map(x => `<i>${CAP[x] || x.toUpperCase()}</i>`).join("")}</span>${i === n - 1 ? '<span class="z"><b>Z</b> 戻す</span>' : ""}`; top.insertBefore(h, document.getElementById("tw")); });
