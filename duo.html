@@ -39,16 +39,16 @@ body.sp .w{grid-template-columns:1fr;grid-template-rows:1fr 1fr;height:calc(100v
 body.sp iframe+iframe{border-left:0;border-top:2px solid var(--rule)}
 </style></head><body>
 <div class="top" id="top">
-  <span class="ver">duo d7</span><span class="nsel" id="nsel" title="枠の数"></span>
+  <span class="ver">duo d8</span><span class="nsel" id="nsel" title="枠の数"></span>
   <button class="tw" id="tw" title="速さを計る">⏱</button><span class="tl" id="tl" hidden></span>
   <button class="x" id="x" title="同時復習をやめる" aria-label="同時復習をやめる">×</button>
 </div>
 <div class="w" id="w"></div>
 <script>
-/* 同時復習:枠は2〜4つ。キーは 2つ=E S D F・I J K L、3つ=E S D F・I J K L・矢印、4つ=W A S D・T F G H・I J K L・矢印(E S D F は左手のもう1組と重なるため)。d7 指を置いたままにしやすい E S D F・I J K L に。Z は最後に答えた枠を1枚戻す。
+/* 同時復習:枠は2〜4つ。キーは左から W A S D ・ T F G H ・ I J K L ・ 矢印(枠の数に合わせて並べる)。d8 E S D F・I J K L を試したが元に戻した。Z は最後に答えた枠を1枚戻す。
    上=正解(3) 左=もう一度(1) 下=答えを見る/難しい(2) 右=簡単(4) ― Anki2 の矢印キーと同じ */
 const KEYS = { esdf: ["e", "s", "d", "f"], wasd: ["w", "a", "s", "d"], tfgh: ["t", "f", "g", "h"], ijkl: ["i", "j", "k", "l"], arrow: ["ArrowUp", "ArrowLeft", "ArrowDown", "ArrowRight"] };
-const LAYOUT = { 2: ["esdf", "ijkl"], 3: ["esdf", "ijkl", "arrow"], 4: ["wasd", "tfgh", "ijkl", "arrow"] };
+const LAYOUT = { 2: ["wasd", "arrow"], 3: ["wasd", "ijkl", "arrow"], 4: ["wasd", "tfgh", "ijkl", "arrow"] };
 const CAP = { ArrowUp: "↑", ArrowLeft: "←", ArrowDown: "↓", ArrowRight: "→" };
 const DIR = ["ArrowUp", "ArrowLeft", "ArrowDown", "ArrowRight"];
 const paneId = i => i === 0 ? "L" : "P" + (i + 1);
