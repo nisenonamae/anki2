@@ -1955,7 +1955,7 @@ A2.fixFromRecord = async items => { const fix = []; items.forEach(({ c, r }) => 
     fix.push(x); }); if (fix.length) await A2.save("cards", fix); return fix.length; };
 /* 記録が正:カードの状態が復習の記録と食い違っていたら、記録どおりに直す(全部の端末で自動に) */
 A2.healFromRecords = async () => { const au = A2.audit(); if (!au.bad.length) return 0; return await A2.fixFromRecord(au.bad); };
-A2.VER = "r7.87";
+A2.VER = "r7.88";
 window.A2 = A2;
 
 </script>
@@ -1963,7 +1963,7 @@ window.A2 = A2;
 /* ── app.js ── */
 /* Anki2 r1 — 画面。データは core.js の A2.S にある */
 "use strict";
-const APP_VERSION = "r7.87"; window.APP_VER_APP = APP_VERSION;
+const APP_VERSION = "r7.88"; window.APP_VER_APP = APP_VERSION;
 const $ = id => document.getElementById(id), esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const CATS0 = [ { id: "study", name: "学習系" }, { id: "regime", name: "体制系" }, { id: "culture", name: "教養系" } ];
 // r6.66 分類は自由に足す・名前を変える・並べ替える・消せる(cfg "cats" に入れて同期する)
@@ -6474,7 +6474,7 @@ if (document.readyState === "complete") boot1(); else { document.addEventListene
 /* ── exercise.js ── */
 /* Anki2 演習 — 材料(問題集・ばらの問題)・解法の地図・結果・画面いっぱいの演習。データは分野ごとに A2.S.exsub */
 "use strict";
-window.APP_VER_EX = "r7.87";
+window.APP_VER_EX = "r7.88";
 const EXK = [ ["常に", "常に意識", "読んでいるあいだ、ずっと意識すること"], ["もし", "もし〜なら", "何かに出会ったら、こうする"], ["型", "問題の型", "この型の問題が出たら、こう解く"], ["手順", "手順", "この順番で進める"] ];
 let EXV = { fview: "flow", fopen: [], flink: null, fsx: {}, sub: null, tab: "材料", area: null, kind: "常に", mat: null, run: null, mopen: {}, mstep: {}, adding: false };
 /* r5.17 お試し:EXV.trial = { sid, doc(写し), subj?, ent? } のあいだは、その分野の記録を写しに向ける。写しは保存しない */
@@ -7371,6 +7371,17 @@ function exqExport(doc, mid){ const mats = mid ? [exMat(doc, mid)] : exAllMats(d
     { const mine = []; xfEachNode(doc, x => (x.ex || []).forEach(e => { if (e.mid === m.id && e.qid === q.id) mine.push([x, e]); })); if (mine.length) { const T = xfExTargets(doc, ar); L.push("## 箱の例", mine.map(([x, e]) => "- " + xfExPath(T, x).join(" > ") + ":" + xfExOut(e.t, e.p)).join("\n")); } }
     if (q.crit) L.push("## 減点の観点", q.crit); if (q.pics && q.pics.length) L.push("## 絵", q.pics.join("\n")); if (q.picd) L.push("## 絵の説明", q.picd); out.push(L.join("\n")); }));
   return out.join("\n\n"); }
+/* r7.88 チャットが作った演習の問題・解法の地図の受け箱(cfg の「xqin:時刻」= { t:文, k:"flow" なら地図, area })。同期のあとに自動で取り込む(貼らなくてよい)。
+   貼って取り込むときと同じ道(exqPlan・exqApply・applyFlowText)を通るので、記録・箱の例は消えない。解いている途中・試し解きのあいだは待つ。同じ枠の右側(同期しない枠)では動かさない */
+let XQIN_BUSY = false;
+async function xqInbox(){ if (XQIN_BUSY || A2.NOSYNC || EXV.run || EXV.trial) return 0; const L = [...A2.S.cfg.values()].filter(x => String(x.id).startsWith("xqin:") && x.v && x.v.t).sort((a, b) => a.id < b.id ? -1 : 1); if (!L.length) return 0; XQIN_BUSY = true; let n = 0, fl = 0; const names = [];
+  try { for (const x of L) { const v = x.v, sj = [...A2.S.subjects.values()].find(s => s.id === v.sid || s.name === (v.sub || "English")); if (!sj) continue; const doc = exDocGet(sj.id);
+      if (v.k === "flow") { const F = parseFlowText(v.t, v.area || "全体"); if (F.boxes) { if (EXV.sub === sj.id) xfSnap(doc, "チャットの地図を入れた"); applyFlowText(doc, F, v.area || "全体"); fl++; } }
+      else { const pl = exqPlan(doc, exqParse(v.t)); for (const p of pl) if (p.b.pics) p.b.pics = await exPicsSave(p.b.pics); n += exqApply(doc, pl); pl.forEach(p => names.push(p.b.no)); }
+      await exSave(doc); await A2.remove("cfg", [x.id]); } }
+  catch (e) { if (typeof logErr === "function") logErr("受け箱:" + (e && e.message || e)); } finally { XQIN_BUSY = false; }
+  if (n || fl) { toast("チャットから届いた:" + [n ? "問題 " + n + "問(" + names.slice(0, 3).join("・") + (names.length > 3 ? " ほか" : "") + ")" : "", fl ? "解法の地図" : ""].filter(Boolean).join("・")); if (!V.rv && !V.sheet && !EXV.run) render(); } return n + fl; }
+window.xqInbox = xqInbox;
 function exImpSheet(sh){ const pl = sh.plan;
   return `<h3>演習の問題を取り込む</h3><p class="note" style="margin:-.2rem 0 .4rem">${sh.ai ? "AIの返事を貼る。貼るとすぐ読む。" : "「英語演習づくり」などで出た文を貼る。貼るとすぐ読む。いくつ続けてもよい。"}</p>
     ${exDestHtml("xqi", sh.sid || EXV.sub, sh.dest || "", true, sh.nn)}
@@ -8653,7 +8664,7 @@ document.addEventListener("input", e => { const t = e.target; if (!V.sheet) retu
    ・変わった分のファイルがたまったら、どれかの端末が全体のファイル(sync/notes/… など)にまとめ直し、古いものを片づける
    ・記録は1件ずつ見比べて、新しいほうを残す。消した印も伝える。復習の記録は足すだけ */
 "use strict";
-window.APP_VER_SYNC = "r7.87";
+window.APP_VER_SYNC = "r7.88";
 const SYNC = { busy: false, err: "", last: 0, timer: null, note: "", again: false, p: null };
 const STORES_SYNC = ["notetypes", "decks", "subjects", "stages", "notes", "cards", "revlog", "exsub", "memos", "wh", "cfg"];   // 先に入れ物(ノートタイプ・デッキ)、次にノート、それからカードと記録
 const conn = () => A2.S.meta.conn || null;
@@ -8844,7 +8855,7 @@ async function syncOnce(){ const c = conn(); SYNC.busy = true; SYNC.err = ""; if
     SYNC.last = Date.now(); await A2.setMeta("lastSync", SYNC.last); SYNC.note = "";
   } catch (e) { try { if (typeof logErr === "function") { const L = (A2.S.meta.errors || []).concat({ t: Date.now(), m: "同期:" + (e.status ? e.status + " " : "") + (e.message || e), v: window.APP_VER_SYNC }).slice(-30); A2.S.meta.errors = L; A2.put("meta", [{ k: "errors", v: L }]); } } catch (x) {}
     SYNC.err = e.status === 401 ? "トークンが違うか、期限が切れている" : e.status === 403 ? "GitHub に止められた(しばらく待つと戻る。トークンの権限も確かめる)" : (e.message || String(e)); SYNC.note = ""; console.error(e); }
-  SYNC.busy = false; try { if (changed && whGone().size) await whPurgeGone(); } catch (e) {} paintSync(); if (changed && !V.rv && !(typeof EXV !== "undefined" && EXV.run) && !V.sheet) render(); if (A2.pendingCount() && !SYNC.err) schedule(); return changed; }
+  SYNC.busy = false; try { if (changed && whGone().size) await whPurgeGone(); } catch (e) {} paintSync(); if (changed && !V.rv && !(typeof EXV !== "undefined" && EXV.run) && !V.sheet) render(); if (!SYNC.err && window.xqInbox) { try { await xqInbox(); } catch (e) {} } if (A2.pendingCount() && !SYNC.err) schedule(); return changed; }
 A2.fetchMedia = async name => { const c = conn(); if (!c || !c.token) return null; try {   // r7.28 1回で取る(前は「あるか」を聞いてから中身を取る2回で、音が鳴るまで遅かった)
     const r2 = await fetch("https://api.github.com/repos/" + encodeURIComponent(c.owner) + "/" + encodeURIComponent(c.repo) + "/contents/" + enc(base(c) + "/media/" + name) + "?ref=" + encodeURIComponent(c.branch || "main"), { headers: { Authorization: "Bearer " + c.token, Accept: "application/vnd.github.raw+json" }, cache: "no-store" }); return r2.ok ? await r2.blob() : null; } catch (e) { return null; } };
 function schedule(){ if (!conn()) return; clearTimeout(SYNC.timer); SYNC.timer = setTimeout(() => syncNow(), 15000); }
