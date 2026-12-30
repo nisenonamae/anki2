@@ -219,6 +219,9 @@ html.spane #rv-wrap.rvfull{min-height:0;height:calc(100dvh - .3rem - 6px);paddin
 .acmdk{display:flex;gap:1.2rem;margin:0 0 .35rem}.acmdk span{font-size:.75rem;color:var(--sub)}.acmdk b{font-size:1.25rem;color:var(--ink);margin-right:.25rem;font-variant-numeric:tabular-nums}
 .acmdr{display:grid;grid-template-columns:3rem 4.5rem 1fr;align-items:baseline;padding:.2rem 0;border-top:1px solid var(--rule)}.acmdr i{font-style:normal;color:var(--sub);font-size:.8rem}.acmdr b{font-size:1.25rem;font-variant-numeric:tabular-nums}.acmdr span{font-size:.75rem;color:var(--sub)}.acmdr small{display:block;font-size:.72rem}
 /* 統計 */
+.gdsel{display:flex;gap:.3rem;margin:0 0 .4rem}.gdsel button{border:1px solid var(--rule);background:var(--white);border-radius:999px;padding:.1rem .7rem;font:inherit;font-size:.75rem;color:var(--sub);cursor:pointer}.gdsel button.on{background:var(--ink);color:var(--white);border-color:var(--ink)}
+.gdwrap{overflow-x:auto;-webkit-overflow-scrolling:touch}.gdt{border-collapse:collapse;font-size:.82rem;font-variant-numeric:tabular-nums;white-space:nowrap}.gdt th,.gdt td{padding:.25rem .55rem;text-align:right;border-bottom:1px solid var(--rule)}
+.gdt thead th{font-size:.72rem;color:var(--sub);font-weight:600;position:sticky;top:0}.gdt tbody th{text-align:left;color:var(--sub);font-weight:500;position:sticky;left:0;background:var(--white)}.gdt td{color:var(--ok);font-weight:700}.gdt td.z{color:var(--rule);font-weight:400}.gdt tr.td th{color:var(--ink)}
 #thinkbar{position:fixed;top:0;left:0;height:3px;background:var(--wave);z-index:8000;transition:width .2s linear;pointer-events:none}#thinkbar.low{background:var(--shu)}#thinkbar[hidden]{display:none}
 #ecov{position:fixed;inset:0;z-index:9800;background:#000;touch-action:none;user-select:none;-webkit-user-select:none;display:flex;align-items:flex-end;justify-content:center;padding-bottom:12vh}#ecov .ecin{display:grid;gap:.4rem;text-align:center;color:#3a3a3a;pointer-events:none}#ecov b{font-size:1.1rem;color:#4a4a4a}#ecov small{font-size:.72rem}
 .ecnt{margin:.5rem 0;font-size:.85rem}.ecnt summary{cursor:pointer;color:var(--sub)}.ecntr{display:grid;gap:.25rem;padding:.5rem 0;border-bottom:1px solid var(--rule)}.ecntr b small{font-weight:400;color:var(--sub);margin-left:.4rem;font-size:.75rem}.ecntr label{display:flex;align-items:center;gap:.4rem}.ecntr select{flex:1;min-width:0}.econe input{width:auto!important}
@@ -1952,7 +1955,7 @@ A2.fixFromRecord = async items => { const fix = []; items.forEach(({ c, r }) => 
     fix.push(x); }); if (fix.length) await A2.save("cards", fix); return fix.length; };
 /* 記録が正:カードの状態が復習の記録と食い違っていたら、記録どおりに直す(全部の端末で自動に) */
 A2.healFromRecords = async () => { const au = A2.audit(); if (!au.bad.length) return 0; return await A2.fixFromRecord(au.bad); };
-A2.VER = "r7.84";
+A2.VER = "r7.85";
 window.A2 = A2;
 
 </script>
@@ -1960,7 +1963,7 @@ window.A2 = A2;
 /* ── app.js ── */
 /* Anki2 r1 — 画面。データは core.js の A2.S にある */
 "use strict";
-const APP_VERSION = "r7.84"; window.APP_VER_APP = APP_VERSION;
+const APP_VERSION = "r7.85"; window.APP_VER_APP = APP_VERSION;
 const $ = id => document.getElementById(id), esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const CATS0 = [ { id: "study", name: "学習系" }, { id: "regime", name: "体制系" }, { id: "culture", name: "教養系" } ];
 // r6.66 分類は自由に足す・名前を変える・並べ替える・消せる(cfg "cats" に入れて同期する)
@@ -4966,6 +4969,13 @@ function wtStatsHtml(T){ const S = wtSum(), best = Math.max(...Object.values(S).
   return `<div class="chart"><h4>やり方ごとの速さ<small>時間を決めて計った結果 · 1分あたりに減った枚数</small></h4><div class="wayt">${Object.keys(WAY_LAB).filter(w => S[w]).map(w => { const o = S[w], r = o.red / o.min; return `<div class="wayr${r === best && Object.keys(S).length > 1 ? " top" : ""}"><span class="wayn">${WAY_LAB[w]}</span><b>${r.toFixed(1)}<small>枚/分</small></b><span class="waya">もう一度 ${o.red + o.ag ? Math.round(o.ag / (o.red + o.ag) * 100) : 0}%</span><span class="wayc">${o.n}回 · ${o.min}分</span></div>`; }).join("")}</div>
     <div class="wtlog">${T.slice(-8).reverse().map(v => `<div><span>${A2.dayStr(A2.dayOf(v.t0))} ${new Date(v.t0).toTimeString().slice(0, 5)}</span><span>${WAY_LAB[v.w]}</span><span>${v.min}分 ${v.red}枚</span><small>${esc((v.decks || []).join("・"))}</small></div>`).join("")}</div>
     <p class="note" style="margin:.3rem 0 0">復習の「その他 › 速さを計る」で計る。同じデッキ・同じ時間帯で、A→B→A→B と交互に計ると比べやすい。</p></div>`; }
+/* r7.85 日ごとの復習(green):その日に「復習」の状態で答えたカードの枚数をデッキごとに(同じカードは1日1枚。新規・学習中は入れない)。行軍表の記録に写す用 */
+function greenDaysHtml(rv, today){ const N = V.gdN || 14, by = new Map(), tot = new Map();
+  for (const r of rv) { if (r.kind !== 1) continue; const d = A2.dayOf(r.t); if (today - d >= N) continue; const c = A2.S.cards.get(r.cid); if (!c) continue; const dk = c.deck; if (!by.has(d)) by.set(d, new Map()); const m = by.get(d); if (!m.has(dk)) m.set(dk, new Set()); m.get(dk).add(r.cid); }
+  by.forEach(m => m.forEach((set, dk) => tot.set(dk, (tot.get(dk) || 0) + set.size))); const cols = [...tot.entries()].sort((a, b) => b[1] - a[1]).map(x => x[0]);
+  const days = Array.from({ length: N }, (_, i) => today - i).filter(d => by.has(d)); const nm = id => ((A2.S.decks.get(id) || {}).name || "?").split("::").pop();
+  return `<div class="chart"><h4>日ごとの復習<small>green · デッキごとの枚数</small></h4><div class="gdsel">${[[14, "2週"], [30, "1か月"], [90, "3か月"]].map(([v, l]) => `<button class="${N === v ? "on" : ""}" data-gdn="${v}">${l}</button>`).join("")}</div>
+    ${days.length ? `<div class="gdwrap"><table class="gdt"><thead><tr><th></th>${cols.map(id => `<th>${esc(nm(id))}</th>`).join("")}</tr></thead><tbody>${days.map(d => `<tr${d === today ? ' class="td"' : ""}><th>${d === today ? "今日" : A2.dayStr(d)}</th>${cols.map(id => { const v = (by.get(d).get(id) || { size: 0 }).size; return `<td${v ? "" : ' class="z"'}>${v || "·"}</td>`; }).join("")}</tr>`).join("")}</tbody></table></div>` : '<p class="note">この期間は復習の記録がない。</p>'}</div>`; }
 function stats(){ const today = A2.today(), sc = V.stScope || "all";
   const inScope = d => { if (!d) return false; if (sc === "all") return true; if (sc.startsWith("cat:")) { const s = [...A2.S.subjects.values()].find(x => x.name === d.name.split("::")[0]); return s && s.cat === sc.slice(4); } const nm = sc.slice(5); return d.name === nm || d.name.startsWith(nm + "::"); };
   const cards = [...A2.S.cards.values()].filter(c => inScope(A2.S.decks.get(c.deck))), cset = new Set(cards.map(c => c.id)), rv = [...A2.S.revlog.values()].filter(r => cset.has(r.cid)), days = V.stDays || 90;
@@ -4986,7 +4996,7 @@ function stats(){ const today = A2.today(), sc = V.stScope || "all";
     const m = A2.replay(list.filter(x => x.t <= r.t)); if (m) { S = m.s; D = m.d; last = m.lastDay; } }); });
   const cal = bins.map((b, i) => [.6 + i * .05 + .025, b.n ? b.ok / b.n : null]).filter(x => x[1] != null && bins[Math.round((x[0] - .625) / .05)].n >= 3);
   return statsScopeSel() + `<div class="kpis"><div><small>今日の復習</small><b>${t0.tot}</b>枚</div><div><small>かかった時間</small><b>${Math.round(t0.ms / 60000)}</b>分</div><div><small>正答率(30日)</small><b>${tot30 ? Math.round((1 - ag30 / tot30) * 100) : "—"}</b>%</div><div><small>連続日数</small><b>${streak}</b>日</div></div>
-    ${waySpeedHtml(rv)}<div class="chart"><h4>これからの復習の予測<small>今後30日</small></h4>${bars(fut, { ticks: [[0, "今日"], [7, "1週"], [14, "2週"], [29, "30日"]] })}</div>
+    ${greenDaysHtml(rv, today)}${waySpeedHtml(rv)}<div class="chart"><h4>これからの復習の予測<small>今後30日</small></h4>${bars(fut, { ticks: [[0, "今日"], [7, "1週"], [14, "2週"], [29, "30日"]] })}</div>
     <div class="chart"><h4>復習した数<small>${step > 1 ? "1週ごと・" : ""}${{ 30: "1か月", 90: "3か月", 365: "1年", 3650: "全部" }[days] || ""}</small></h4>${bars(past, { colors: ["var(--ok)", "var(--wave)", "var(--shu)"], ticks: [[0, A2.dayStr(today - span + 1)], [nb - 1, "今日"]] })}<div class="lg"><span style="--c:var(--ok)">復習</span><span style="--c:var(--wave)">新規・学習</span><span style="--c:var(--shu)">もう一度</span></div></div>
     <div class="chart"><h4>カードの状態</h4>${bars(sts, { ticks: [[0, "新規"], [1, "学習中"], [2, "再学習"], [3, "復習"], [4, "段階"], [5, "一時停止"]], h: 80 })}</div>
     <h2>FSRS<small>覚え具合の計算を見える形にする</small></h2>
@@ -6098,6 +6108,7 @@ document.addEventListener("click", async e => { if (e.target.closest(".lka")) re
   if (b.hasAttribute("data-rvbrowse")) { const c = rvCur(), r = V.rv; if (!c || !r) return; V.sheet = null; const back = { prefix: r.prefix, filter: r.filter, title: r.title }; endStudy();
     V.mode = "br"; V.bq = "cid:" + c.id; V.bf = { chips: {} }; V.bsel = {}; V.bmax = 200; V.brBack = back; render(); window.scrollTo(0, 0); return; }
   if (b.hasAttribute("data-brback")) { const k = V.brBack; V.brBack = null; V.bq = ""; if (k) startStudy(k.prefix, k.filter, k.title); return; }
+  if (d.gdn) { V.gdN = +d.gdn; render(); return; }   // r7.85 日ごとの復習の期間
   if (d.bquick) { V.bq = V.bq === d.bquick ? "" : d.bquick; V.bsel = {}; V.bmax = 200; render(); return; }
   if (b.hasAttribute("data-brall")) { V.brBack = null; V.bq = ""; render(); return; }
   if (b.hasAttribute("data-rvundo")) { undo(); return; }
@@ -6463,7 +6474,7 @@ if (document.readyState === "complete") boot1(); else { document.addEventListene
 /* ── exercise.js ── */
 /* Anki2 演習 — 材料(問題集・ばらの問題)・解法の地図・結果・画面いっぱいの演習。データは分野ごとに A2.S.exsub */
 "use strict";
-window.APP_VER_EX = "r7.84";
+window.APP_VER_EX = "r7.85";
 const EXK = [ ["常に", "常に意識", "読んでいるあいだ、ずっと意識すること"], ["もし", "もし〜なら", "何かに出会ったら、こうする"], ["型", "問題の型", "この型の問題が出たら、こう解く"], ["手順", "手順", "この順番で進める"] ];
 let EXV = { fview: "flow", fopen: [], flink: null, fsx: {}, sub: null, tab: "材料", area: null, kind: "常に", mat: null, run: null, mopen: {}, mstep: {}, adding: false };
 /* r5.17 お試し:EXV.trial = { sid, doc(写し), subj?, ent? } のあいだは、その分野の記録を写しに向ける。写しは保存しない */
@@ -8642,7 +8653,7 @@ document.addEventListener("input", e => { const t = e.target; if (!V.sheet) retu
    ・変わった分のファイルがたまったら、どれかの端末が全体のファイル(sync/notes/… など)にまとめ直し、古いものを片づける
    ・記録は1件ずつ見比べて、新しいほうを残す。消した印も伝える。復習の記録は足すだけ */
 "use strict";
-window.APP_VER_SYNC = "r7.84";
+window.APP_VER_SYNC = "r7.85";
 const SYNC = { busy: false, err: "", last: 0, timer: null, note: "", again: false, p: null };
 const STORES_SYNC = ["notetypes", "decks", "subjects", "stages", "notes", "cards", "revlog", "exsub", "memos", "wh", "cfg"];   // 先に入れ物(ノートタイプ・デッキ)、次にノート、それからカードと記録
 const conn = () => A2.S.meta.conn || null;
