@@ -1956,7 +1956,7 @@ A2.fixFromRecord = async items => { const fix = []; items.forEach(({ c, r }) => 
     fix.push(x); }); if (fix.length) await A2.save("cards", fix); return fix.length; };
 /* 記録が正:カードの状態が復習の記録と食い違っていたら、記録どおりに直す(全部の端末で自動に) */
 A2.healFromRecords = async () => { const au = A2.audit(); if (!au.bad.length) return 0; return await A2.fixFromRecord(au.bad); };
-A2.VER = "r7.90";
+A2.VER = "r7.91";
 window.A2 = A2;
 
 </script>
@@ -1964,7 +1964,7 @@ window.A2 = A2;
 /* ── app.js ── */
 /* Anki2 r1 — 画面。データは core.js の A2.S にある */
 "use strict";
-const APP_VERSION = "r7.90"; window.APP_VER_APP = APP_VERSION;
+const APP_VERSION = "r7.91"; window.APP_VER_APP = APP_VERSION;
 const $ = id => document.getElementById(id), esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const CATS0 = [ { id: "study", name: "学習系" }, { id: "regime", name: "体制系" }, { id: "culture", name: "教養系" } ];
 // r6.66 分類は自由に足す・名前を変える・並べ替える・消せる(cfg "cats" に入れて同期する)
@@ -5465,8 +5465,9 @@ function acData(){ const xs = BRX.xs || [], seen = new Set(), notes = []; xs.for
   const byDeck = new Map(), byNt = new Map(); notes.forEach(({ n, c }) => { const d = A2.S.decks.get(c.deck), t = A2.S.notetypes.get(n.nt), dk = d ? d.name : "?", tk = t ? t.name : "?"; byDeck.set(dk, (byDeck.get(dk) || 0) + 1); byNt.set(tk, (byNt.get(tk) || 0) + 1); });
   return { xs, notes, byDeck: [...byDeck].sort((a, b) => b[1] - a[1]), byNt: [...byNt].sort((a, b) => b[1] - a[1]) }; }
 /* r7.83 MD(1枚に何問も入るカード)の量:合った問題 × その型の標準の秒数。標準は型(カード)ごとに最初の3回の「1問あたりの秒数」の真ん中で固定(1回しかなければその1回)。
+   r7.91 最初の3回は、時間を記録した回(x.tm=1。1回目に全部合っていた回)から取る。まだなければ全部合っていた回から。
    遅く解いても増えず、速くなっても減らない。実際の時間との比が速くなった度合い。型の数は1問でも10問でも1つ */
-function mdStd(cid){ const L = [...A2.S.revlog.values()].filter(r => r.cid === cid && r.x && r.x.total > 0 && r.x.sec > 0).sort((a, b) => a.t - b.t).slice(0, 3).map(r => r.x.sec / r.x.total).sort((a, b) => a - b); return !L.length ? 0 : L.length % 2 ? L[(L.length - 1) / 2] : (L[L.length / 2 - 1] + L[L.length / 2]) / 2; }
+function mdStd(cid){ let R = [...A2.S.revlog.values()].filter(r => r.cid === cid && r.x && r.x.total > 0 && r.x.sec > 0); const T = R.filter(r => r.x.tm === 1), K = R.filter(r => r.x.ok >= r.x.total); R = T.length ? T : K.length ? K : R; const L = R.sort((a, b) => a.t - b.t).slice(0, 3).map(r => r.x.sec / r.x.total).sort((a, b) => a - b); return !L.length ? 0 : L.length % 2 ? L[(L.length - 1) / 2] : (L[L.length / 2 - 1] + L[L.length / 2]) / 2; }
 /* r7.84 類題の種類と問題数:「生成」の1行(js N: … や … ||| N)=1種類・N問、「問題」に === で区切って入れた問題=1つずつ。問題数は最後に解いたときの数があればそれ(割合で変えた分も入る) */
 function mdKinds(c){ const n = A2.S.notes.get(c.nid), f = (n && n.f) || {}; const g = String(f["生成"] || "").replace(/<br\s*\/?>/gi, "\n").replace(/<[^>]+>/g, "").replace(/&gt;/g, ">").replace(/&lt;/g, "<").replace(/&amp;/g, "&");
   let k = 0, q = 0; for (const l of g.split("\n")) { const m = l.match(/^\s*js\s+(\d+)\s*:/); if (m) { k++; q += +m[1]; continue; } if (/\|\|\|/.test(l) && l.trim()) { k++; const t = l.match(/\|\|\|\s*(\d+)\s*$/); q += t ? +t[1] : 1; } }
@@ -6487,7 +6488,7 @@ if (document.readyState === "complete") boot1(); else { document.addEventListene
 /* ── exercise.js ── */
 /* Anki2 演習 — 材料(問題集・ばらの問題)・解法の地図・結果・画面いっぱいの演習。データは分野ごとに A2.S.exsub */
 "use strict";
-window.APP_VER_EX = "r7.90";
+window.APP_VER_EX = "r7.91";
 const EXK = [ ["常に", "常に意識", "読んでいるあいだ、ずっと意識すること"], ["もし", "もし〜なら", "何かに出会ったら、こうする"], ["型", "問題の型", "この型の問題が出たら、こう解く"], ["手順", "手順", "この順番で進める"] ];
 let EXV = { fview: "flow", fopen: [], flink: null, fsx: {}, sub: null, tab: "材料", area: null, kind: "常に", mat: null, run: null, mopen: {}, mstep: {}, adding: false };
 /* r5.17 お試し:EXV.trial = { sid, doc(写し), subj?, ent? } のあいだは、その分野の記録を写しに向ける。写しは保存しない */
@@ -8677,7 +8678,7 @@ document.addEventListener("input", e => { const t = e.target; if (!V.sheet) retu
    ・変わった分のファイルがたまったら、どれかの端末が全体のファイル(sync/notes/… など)にまとめ直し、古いものを片づける
    ・記録は1件ずつ見比べて、新しいほうを残す。消した印も伝える。復習の記録は足すだけ */
 "use strict";
-window.APP_VER_SYNC = "r7.90";
+window.APP_VER_SYNC = "r7.91";
 const SYNC = { busy: false, err: "", last: 0, timer: null, note: "", again: false, p: null };
 const STORES_SYNC = ["notetypes", "decks", "subjects", "stages", "notes", "cards", "revlog", "exsub", "memos", "wh", "cfg"];   // 先に入れ物(ノートタイプ・デッキ)、次にノート、それからカードと記録
 const conn = () => A2.S.meta.conn || null;
