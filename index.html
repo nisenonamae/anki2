@@ -1956,7 +1956,7 @@ A2.fixFromRecord = async items => { const fix = []; items.forEach(({ c, r }) => 
     fix.push(x); }); if (fix.length) await A2.save("cards", fix); return fix.length; };
 /* 記録が正:カードの状態が復習の記録と食い違っていたら、記録どおりに直す(全部の端末で自動に) */
 A2.healFromRecords = async () => { const au = A2.audit(); if (!au.bad.length) return 0; return await A2.fixFromRecord(au.bad); };
-A2.VER = "r7.91";
+A2.VER = "r7.92";
 window.A2 = A2;
 
 </script>
@@ -1964,7 +1964,7 @@ window.A2 = A2;
 /* ── app.js ── */
 /* Anki2 r1 — 画面。データは core.js の A2.S にある */
 "use strict";
-const APP_VERSION = "r7.91"; window.APP_VER_APP = APP_VERSION;
+const APP_VERSION = "r7.92"; window.APP_VER_APP = APP_VERSION;
 const $ = id => document.getElementById(id), esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const CATS0 = [ { id: "study", name: "学習系" }, { id: "regime", name: "体制系" }, { id: "culture", name: "教養系" } ];
 // r6.66 分類は自由に足す・名前を変える・並べ替える・消せる(cfg "cats" に入れて同期する)
@@ -4915,10 +4915,23 @@ function aiHtml(){ const ims = AI.out.trim() ? parseImport(AI.out) : [];
     ${ims.map((im, bi) => `<div class="aiim">${ntWarnHtml(im.nt, (im.notes[0] || {}).f)}<div class="note">${ims.length > 1 ? (bi + 1) + "つ目:" : ""}ノートタイプ <b>${esc(im.willInstall ? im.ntName : ntLabel(im.nt))}</b>${im.willInstall ? "(まだ入っていないので、取り込むときに入れる)" : im.ntName && im.ntName !== im.nt.name ? `(「${esc(im.ntName)}」がないので、これにする)` : ""}・デッキ ${im.deckNew && im.mk ? `<b>${esc(im.deckName)}</b>(新しく作る)<button class="linkx" data-aimkdeck="0">やめる(今あるデッキに入れる)</button>` : `<b>${esc(im.deck.name)}</b>${im.deckNew ? `(書いてある「${esc(im.deckName)}」はないので、${im.why === "same" ? "名前の最後が同じこのデッキ" : "上で選んだデッキ"}に入れる)<button class="linkx" data-aimkdeck="1">「${esc(im.deckName)}」を新しく作って入れる</button>` : ""}`}・${im.notes.length}枚${im.notes.filter(n => n.dup).length ? `・<b style="color:var(--shu)">もうあるもの ${im.notes.filter(n => n.dup).length}</b>` : ""}・重複は「${A2.dupKeys(im.nt).map(esc).join("と")}」が同じもの</div>
       ${im.warn.length ? `<div class="mkneed" style="margin:.3rem 0">${im.warn.slice(0, 4).map(esc).join("<br>")}</div>` : ""}
       ${im.notes.some(n => n.deckTo) ? `<div class="note">デッキは書いていないので、使うノートタイプから決めた:${[...new Set(im.notes.filter(n => n.deckTo).map(n => n.deckTo.name))].map(esc).join("・")}${im.notes.some(n => !n.deckTo) ? `(決まらない ${im.notes.filter(n => !n.deckTo).length}枚は ${esc(im.deck.name)})` : ""}</div>` : ""}<div class="aiil">${im.notes.slice(0, 40).map(n => `<div class="aiir${n.dup ? " dup" : ""}"><b>${esc(String(n.f[im.nt.fields[0]] || "").replace(/<[^>]*>/g, "").slice(0, 40))}</b><span>${esc(String(n.f[im.nt.fields[1]] || "").replace(/<[^>]*>/g, "").slice(0, 40))}</span>${n.dup ? "<em>もうある</em>" : ""}</div>`).join("")}</div></div>`).join("")}
-    ${ims.length ? `<div class="row" style="margin-top:.5rem"><button class="btn" data-aiimport>${AI.dest === "wh" ? ims.reduce((a, im) => a + im.notes.filter(n => !n.dup && !whDup(im.nt, n.f)).length, 0) + "件を倉庫に入れる" : ims.reduce((a, im) => a + im.notes.filter(n => !n.dup).length, 0) + "枚を取り込む" + ((m => m ? "・" + m + "枚に足す" : "")(ims.reduce((a, im) => a + im.notes.filter(n => n.mg).length, 0)))}</button>${ims.some(im => im.notes.some(n => n.dup && !n.mg)) ? '<label class="note"><input type="checkbox" id="ai-dup"> もうあるものも取り込む</label>' : ""}</div>` : ""}</div>`; }
-async function addNoteNow(ntId, deckId, f, tags, sgo){ const nt = A2.S.notetypes.get(ntId), now = Date.now(), note = { id: "n" + now + Math.floor(Math.random() * 1000), guid: A2.uid(), nt: ntId, f: Object.assign({}, f), tags, mod: now };
+    ${ims.length ? `<div class="row" style="margin-top:.5rem"><button class="btn" data-aiimport${AI.busy ? " disabled" : ""}>${AI.busy ? esc(AI.busy) : AI.dest === "wh" ? ims.reduce((a, im) => a + im.notes.filter(n => !n.dup && !whDup(im.nt, n.f)).length, 0) + "件を倉庫に入れる" : ims.reduce((a, im) => a + im.notes.filter(n => !n.dup).length, 0) + "枚を取り込む" + ((m => m ? "・" + m + "枚に足す" : "")(ims.reduce((a, im) => a + im.notes.filter(n => n.mg).length, 0)))}</button>${ims.some(im => im.notes.some(n => n.dup && !n.mg)) ? '<label class="note"><input type="checkbox" id="ai-dup"> もうあるものも取り込む</label>' : ""}</div>` : ""}</div>`; }
+/* r7.92 取り込みの本体(押したときの入口は data-aiimport)。入れる直前に、欄がぜんぶ同じノートがもうないかを1枚ずつ見る(同じものを2回貼ったとき・途中で止まってもう1回押したときも、二重にならない) */
+function aiBusyPaint(){ document.querySelectorAll("[data-aiimport]").forEach(x => { x.disabled = !!AI.busy; if (AI.busy) x.textContent = AI.busy; }); }
+async function aiImportGo(){ if (window.RSK && parseImport(AI.out).some(im => im.willInstall)) { try { await RSK.install(); } catch (x) { toast("ノートタイプを入れられなかった:" + x.message); return; } }
+  const wh = AI.dest === "wh", ims = parseImport(AI.out), all = ($("ai-dup") || {}).checked; await aiSaveMedia(ims); let n = 0, mN = 0, skip = 0, i = 0; const tot = ims.reduce((a, im) => a + im.notes.length, 0);
+  for (const im of ims) { const deck = im.deckNew && im.mk ? await ensureDeck(im.deckName) : im.deck, have = new Set(); for (const o of (wh ? A2.S.wh : A2.S.notes).values()) if (o.nt === im.nt.id) have.add(fullKeyOf(im.nt, o.f));
+    for (const x of im.notes) { if (++i % 10 === 0) { AI.busy = "入れている… " + i + "/" + tot; aiBusyPaint(); }
+      if (!wh && x.mg) { mN += await mergeNote(x.mg); continue; }
+      const fk = fullKeyOf(im.nt, x.f); if (!all && (x.dup || (wh && whDup(im.nt, x.f)) || (fk && have.has(fk)))) { skip++; continue; }
+      if (wh) { await whPut(im.nt.id, deck.id, x.f, x.tags, x.sgo, i); n++; } else n += await addNoteNow(im.nt.id, (x.deckTo || deck).id, x.f, x.tags, x.sgo); if (fk) have.add(fk); }
+    if (!wh && A2.tts) { const it = im.notes.flatMap(x => A2.tts.of(im.nt, x.f)); if (it.length) A2.tts.kick(it); } }
+  AI.out = ""; se("done"); toast(wh ? n + "件を倉庫に入れた" + (skip ? "(デッキか倉庫にもうある" + skip + "件は入れなかった)" : "") : n + "枚を取り込んだ" + (mN ? "・" + mN + "枚に足した" : "") + (skip ? "(もうある" + skip + "枚は入れなかった)" : "")); }
+/* r7.92 使っていない番号を作る(同じ1ミリ秒に続けて作ると、たまに同じ番号になり、前の1枚が上書きされて消えていた) */
+const freshId = (store, head) => { let id; do id = head + Math.floor(Math.random() * 1000); while (A2.S[store].has(id)); return id; };
+async function addNoteNow(ntId, deckId, f, tags, sgo){ const nt = A2.S.notetypes.get(ntId), now = Date.now(), note = { id: freshId("notes", "n" + now), guid: A2.uid(), nt: ntId, f: Object.assign({}, f), tags, mod: now };
   const ords = A2.genOrds(note, nt); if (!ords.length) return 0; let pos = Math.max(0, ...[...A2.S.cards.values()].map(c => c.pos || 0)) + 1;
-  const cards = ords.map(o => Object.assign({ id: "c" + now + "_" + o + Math.floor(Math.random() * 1000), nid: note.id, deck: deckId, ord: o, st: "新規", pos: pos++, ivl: 0, reps: 0, lapses: 0, flag: 0, mod: now }, sgo ? { sgo } : {}));
+  const cards = ords.map(o => Object.assign({ id: freshId("cards", "c" + now + "_" + o), nid: note.id, deck: deckId, ord: o, st: "新規", pos: pos++, ivl: 0, reps: 0, lapses: 0, flag: 0, mod: now }, sgo ? { sgo } : {}));
   await A2.save("notes", [note]); await A2.save("cards", cards); return cards.length; }
 async function ensureDeck(name){ let d = [...A2.S.decks.values()].find(x => x.name === name); if (d) return d; d = { id: "d" + Date.now() + Math.floor(Math.random() * 1000), name, opt: A2.defaultOpt() }; await A2.save("decks", [d]);
   if (![...A2.S.subjects.values()].some(s => s.name === name.split("::")[0])) await A2.save("subjects", [{ id: "s" + A2.uid(), name: name.split("::")[0], cat: V.cat, c: "#2F4F8A" }]); return d; }
@@ -6244,9 +6257,10 @@ document.addEventListener("click", async e => { if (e.target.closest(".lka")) re
     await A2.setMeta("lastNt", ADD.nt); await A2.setMeta("lastDeck", ADD.deck); { const keep = {}; (t.sticky || []).forEach(f => { if (ADD.f[f] != null) keep[f] = ADD.f[f]; }); ADD.f = keep; } se("add");
     const mm = ADD.memo && A2.S.memos.get(ADD.memo); if (mm) { mm.done = true; mm.made = true; await A2.save("memos", [mm]); delete ADD.memo; } toast(n + "枚を追加した" + (mm ? "(メモは「カードにした」に)" : "")); render(); return; }
   if (d.aidest) { AI.dest = d.aidest; render(); return; }
-  if (b.hasAttribute("data-aiimport") && AI.dest === "wh") { if (window.RSK && parseImport(AI.out).some(im => im.willInstall)) { try { await RSK.install(); } catch (x) { toast("ノートタイプを入れられなかった:" + x.message); return; } } const ims = parseImport(AI.out), all = ($("ai-dup") || {}).checked; await aiSaveMedia(ims); let n = 0, skip = 0, i = 0;
-    for (const im of ims) { const deck = im.deckNew && im.mk ? await ensureDeck(im.deckName) : im.deck; for (const x of im.notes) { if ((x.dup || whDup(im.nt, x.f)) && !all) { skip++; continue; } await whPut(im.nt.id, deck.id, x.f, x.tags, x.sgo, i++); n++; } }
-    AI.out = ""; se("done"); toast(n + "件を倉庫に入れた" + (skip ? "(デッキか倉庫にもうある" + skip + "件は入れなかった)" : "")); render(); return; }
+  /* r7.92 取り込みは1回だけ走らせる。押したらすぐ「入れている…」に変え、入れ終わるまでは何度押しても受けつけない
+     (押しても画面が変わらず、もう1回押すと2つの取り込みが同時に走って、全部のカードが2枚ずつできていた。1/1) */
+  if (b.hasAttribute("data-aiimport")) { if (AI.busy) return; AI.busy = "入れている…"; aiBusyPaint(); await new Promise(r => setTimeout(r, 40));
+    try { await aiImportGo(); } catch (x) { toast("途中で止まった:" + x.message + "。もう1回押すと、残りだけ入る"); } finally { AI.busy = ""; render(); } return; }
   if (b.hasAttribute("data-cmpcopy")) { const t = cmpCode(); try { await navigator.clipboard.writeText(t); toast("コピーした。もう1台の「2台の見比べ」に貼る"); } catch (e) { V.sheet.code = t; render(); toast("コピーできなかったので、下の欄に出した"); } return; }
   if (b.hasAttribute("data-cmpgo")) { V.sheet.code = ($("cmp-in") || {}).value || ""; render(); return; }
   if (d.ntdel) { const t = A2.S.notetypes.get(d.ntdel); if (!t) return; const ns = [...A2.S.notes.values()].filter(n => n.nt === t.id), nids = new Set(ns.map(n => n.id)), cs = [...A2.S.cards.values()].filter(c => nids.has(c.nid));
@@ -6304,7 +6318,6 @@ document.addEventListener("click", async e => { if (e.target.closest(".lka")) re
     if (d.whb === "deck") { const nm = prompt("移すデッキの名前(::で区切る)", ""); if (!nm || !nm.trim()) return; const dk = await ensureDeck(nm.trim()); items.forEach(w => w.deck = dk.id); await A2.save("wh", items); V.whbsel = {}; toast(items.length + "件を「" + dk.name + "」の倉庫に移した"); render(); return; }
     if (d.whb === "del") { if (!confirm(items.length + "件を倉庫から消す?")) return; await A2.remove("wh", items.map(w => w.id), { why: "倉庫から消した" }); V.whbsel = {}; toast(items.length + "件を消した"); render(); return; } }
   if (b.hasAttribute("data-whdel")) { const items = whOf(V.sheet.deck).filter(w => (V.whsel || {})[w.id]); if (!items.length || !confirm(items.length + "件を倉庫から消す?")) return; await A2.remove("wh", items.map(w => w.id), { why: "倉庫から消した" }); V.whsel = {}; toast(items.length + "件を消した"); render(); return; }
-  if (b.hasAttribute("data-aiimport")) { if (window.RSK && parseImport(AI.out).some(im => im.willInstall)) { try { await RSK.install(); } catch (x) { toast("ノートタイプを入れられなかった:" + x.message); return; } } const ims = parseImport(AI.out), all = ($("ai-dup") || {}).checked; await aiSaveMedia(ims); let n = 0, mN = 0; for (const im of ims) { const deck = im.deckNew && im.mk ? await ensureDeck(im.deckName) : im.deck; for (const x of im.notes) { if (x.mg) { mN += await mergeNote(x.mg); continue; } if (x.dup && !all) continue; n += await addNoteNow(im.nt.id, (x.deckTo || deck).id, x.f, x.tags, x.sgo); } if (A2.tts) { const it = im.notes.flatMap(x => A2.tts.of(im.nt, x.f)); if (it.length) A2.tts.kick(it); } } AI.out = ""; se("done"); toast(n + "枚を取り込んだ" + (mN ? "・" + mN + "枚に足した" : "")); render(); return; }
   if (b.dataset.rkcpy != null) { try { await navigator.clipboard.writeText(b.dataset.rkcpy); toast("コピーした:" + b.dataset.rkcpy); } catch (x) { toast("コピーできなかった"); } return; }
   if (b.dataset.flowsym && V.sheet && V.sheet.k === "nt") { const t = A2.S.notetypes.get(V.sheet.id); if (t) await A2.save("notetypes", [Object.assign({}, t, { flowSym: b.dataset.flowsym })]); render(); return; }
   if (b.hasAttribute("data-lknew")) { V.sheet = { k: "link", id: "L" + Date.now() }; render(); return; }
@@ -6488,7 +6501,7 @@ if (document.readyState === "complete") boot1(); else { document.addEventListene
 /* ── exercise.js ── */
 /* Anki2 演習 — 材料(問題集・ばらの問題)・解法の地図・結果・画面いっぱいの演習。データは分野ごとに A2.S.exsub */
 "use strict";
-window.APP_VER_EX = "r7.91";
+window.APP_VER_EX = "r7.92";
 const EXK = [ ["常に", "常に意識", "読んでいるあいだ、ずっと意識すること"], ["もし", "もし〜なら", "何かに出会ったら、こうする"], ["型", "問題の型", "この型の問題が出たら、こう解く"], ["手順", "手順", "この順番で進める"] ];
 let EXV = { fview: "flow", fopen: [], flink: null, fsx: {}, sub: null, tab: "材料", area: null, kind: "常に", mat: null, run: null, mopen: {}, mstep: {}, adding: false };
 /* r5.17 お試し:EXV.trial = { sid, doc(写し), subj?, ent? } のあいだは、その分野の記録を写しに向ける。写しは保存しない */
@@ -8678,7 +8691,7 @@ document.addEventListener("input", e => { const t = e.target; if (!V.sheet) retu
    ・変わった分のファイルがたまったら、どれかの端末が全体のファイル(sync/notes/… など)にまとめ直し、古いものを片づける
    ・記録は1件ずつ見比べて、新しいほうを残す。消した印も伝える。復習の記録は足すだけ */
 "use strict";
-window.APP_VER_SYNC = "r7.91";
+window.APP_VER_SYNC = "r7.92";
 const SYNC = { busy: false, err: "", last: 0, timer: null, note: "", again: false, p: null };
 const STORES_SYNC = ["notetypes", "decks", "subjects", "stages", "notes", "cards", "revlog", "exsub", "memos", "wh", "cfg"];   // 先に入れ物(ノートタイプ・デッキ)、次にノート、それからカードと記録
 const conn = () => A2.S.meta.conn || null;
