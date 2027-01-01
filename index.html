@@ -214,6 +214,22 @@ html.spane .rvfull .cardbox{min-height:0}
 html.spane .today,html.spane .todaybar{display:none}
 html.spane .rvfull .rvstick{margin:0 -.8rem .3rem;padding:.3rem .8rem}
 html.spane #rv-wrap.rvfull{min-height:0;height:calc(100dvh - .3rem - 6px);padding-bottom:0}
+/* r7.93 カードを広く見せるノートタイプ(nt.wide。完全解説など、裏の全部を1画面で見るもの)。そのカードのあいだだけ、時計・目盛りを隠し、下の道具を記号だけにする */
+html.rvwide .rvfull .rvtop{margin:0;font-size:.85rem;gap:.35rem}
+html.rvwide .rvfull .rvtop .back{padding:.2rem .6rem;font-size:.85rem;white-space:nowrap}
+html.rvwide .rvfull .rvtop .cnt{white-space:nowrap}
+html.rvwide .rvfull .rvtop button{white-space:nowrap}
+html.rvwide #rv-wrap.rvfull{min-height:0;height:calc(100dvh - 8px);padding-bottom:calc(.3rem + env(safe-area-inset-bottom,0px))}
+html.rvwide .rvfull .cardbox{min-height:0}
+html.rvwide .seekrow,html.rvwide .rwline,html.rvwide #rvtime,html.rvwide .fliprow,html.rvwide .poltag,html.rvwide #rv-ctl > p.note{display:none !important}
+html.rvwide .rvfull .rvstick{margin:0 -.8rem .35rem;padding:.35rem .8rem}
+html.rvwide #rv-box.cardbox.rvf{margin:0 0 .35rem}
+html.rvwide #rv-ctl .ansbar{margin:0 0 .35rem}
+html.rvwide #rv-ctl .ans{padding:.35rem .2rem .45rem}
+html.rvwide #rv-ctl .btn.showans{margin:0 0 .35rem;padding:.8rem}
+html.rvwide #rv-ctl .rvtools2{gap:.35rem;margin:0}
+html.rvwide #rv-ctl .rvtools2 .tl{font-size:0;padding:.25rem 0;min-height:0}
+html.rvwide #rv-ctl .rvtools2 .tl i{font-size:1.05rem;font-style:normal}
 .acmd{margin:.6rem 0;border:1.5px solid var(--ink);border-radius:4px;padding:.5rem .7rem;background:var(--white)}
 .acmdh{display:flex;align-items:baseline;gap:.6rem;margin:0 0 .3rem}.acmdh b{font-size:.95rem;letter-spacing:.1em}.acmdh span{font-size:.85rem}.acmdh small{color:var(--sub);margin-left:.4rem}
 .acmdk{display:flex;gap:1.2rem;margin:0 0 .35rem}.acmdk span{font-size:.75rem;color:var(--sub)}.acmdk b{font-size:1.25rem;color:var(--ink);margin-right:.25rem;font-variant-numeric:tabular-nums}
@@ -1956,7 +1972,7 @@ A2.fixFromRecord = async items => { const fix = []; items.forEach(({ c, r }) => 
     fix.push(x); }); if (fix.length) await A2.save("cards", fix); return fix.length; };
 /* 記録が正:カードの状態が復習の記録と食い違っていたら、記録どおりに直す(全部の端末で自動に) */
 A2.healFromRecords = async () => { const au = A2.audit(); if (!au.bad.length) return 0; return await A2.fixFromRecord(au.bad); };
-A2.VER = "r7.92";
+A2.VER = "r7.93";
 window.A2 = A2;
 
 </script>
@@ -1964,7 +1980,7 @@ window.A2 = A2;
 /* ── app.js ── */
 /* Anki2 r1 — 画面。データは core.js の A2.S にある */
 "use strict";
-const APP_VERSION = "r7.92"; window.APP_VER_APP = APP_VERSION;
+const APP_VERSION = "r7.93"; window.APP_VER_APP = APP_VERSION;
 const $ = id => document.getElementById(id), esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const CATS0 = [ { id: "study", name: "学習系" }, { id: "regime", name: "体制系" }, { id: "culture", name: "教養系" } ];
 // r6.66 分類は自由に足す・名前を変える・並べ替える・消せる(cfg "cats" に入れて同期する)
@@ -2672,7 +2688,7 @@ async function cssWithMedia(css){ css = String(css || ""); const names = new Set
   const map = {}; for (const n of names) map[n] = await A2.mediaUrl(n); return css.replace(/url\(\s*["']?([^"')]+)["']?\s*\)/g, (m, n) => map[n.trim()] ? `url("${map[n.trim()]}")` : m); }
 async function showInFrame(frame, card, back, fOver){ if (!frame || !card) return; const note = A2.S.notes.get(card.nid), nt = note && A2.S.notetypes.get(note.nt); if (!nt) return; const html = await withMedia(A2.cardHtml(card, back, fOver)), css = await cssWithMedia(nt.css);
   const h = A2.history(card.id), info = { flowSym: nt.flowSym || "hide", id: card.id, back: !!back, state: card.st, reps: card.reps || 0, lapses: card.lapses || 0, ivl: card.ivl || 0, stability: card.s || null, difficulty: card.d || null, history: h.map(r => ({ t: r.t, grade: r.g, sec: Math.round((r.ms || 0) / 1000), x: r.x || null, src: A2.revSrc(r) })), stage: A2.stageInfo(card) };
-  const isRv = frame.id === "rv-frame", media = await fieldMedia(fOver || note.f);
+  const isRv = frame.id === "rv-frame", media = await fieldMedia(fOver || note.f); if (isRv) document.documentElement.classList.toggle("rvwide", !!nt.wide && !A2.SPANE && !V.duo);   // r7.93
   if (frame.id === "pv-frame" && V.sheet && V.sheet.k === "card") { const Pb = pvState(); if (!back) V.sheet.pvb = {}; else Object.assign(Pb, { ans: 0, hint: "", gmore: false }); pvCtlRender(); }
   const go2 = () => { try { frame.contentWindow.A2CARD = info; frame.contentWindow.A2MEDIA = media; frame.contentWindow.A2PREVIEW = !isRv; } catch (e) {} frame.contentWindow.a2show(html, css, "card card" + (card.ord + 1)); if (isRv && EC.on) ecOnShown(frame, card, back); if (isRv) { zmAfterShow(frame); if (!back) fldAuto(frame, card); if (V.rv && V.rv.upz) setTimeout(() => { try { frame.contentWindow.postMessage({ a2paused: true }, "*"); } catch (e) {} }, 0); } };
   if (frame.contentWindow && frame.contentWindow.a2show) go2(); else frame.addEventListener("load", go2, { once: true });
@@ -6501,7 +6517,7 @@ if (document.readyState === "complete") boot1(); else { document.addEventListene
 /* ── exercise.js ── */
 /* Anki2 演習 — 材料(問題集・ばらの問題)・解法の地図・結果・画面いっぱいの演習。データは分野ごとに A2.S.exsub */
 "use strict";
-window.APP_VER_EX = "r7.92";
+window.APP_VER_EX = "r7.93";
 const EXK = [ ["常に", "常に意識", "読んでいるあいだ、ずっと意識すること"], ["もし", "もし〜なら", "何かに出会ったら、こうする"], ["型", "問題の型", "この型の問題が出たら、こう解く"], ["手順", "手順", "この順番で進める"] ];
 let EXV = { fview: "flow", fopen: [], flink: null, fsx: {}, sub: null, tab: "材料", area: null, kind: "常に", mat: null, run: null, mopen: {}, mstep: {}, adding: false };
 /* r5.17 お試し:EXV.trial = { sid, doc(写し), subj?, ent? } のあいだは、その分野の記録を写しに向ける。写しは保存しない */
@@ -8691,7 +8707,7 @@ document.addEventListener("input", e => { const t = e.target; if (!V.sheet) retu
    ・変わった分のファイルがたまったら、どれかの端末が全体のファイル(sync/notes/… など)にまとめ直し、古いものを片づける
    ・記録は1件ずつ見比べて、新しいほうを残す。消した印も伝える。復習の記録は足すだけ */
 "use strict";
-window.APP_VER_SYNC = "r7.92";
+window.APP_VER_SYNC = "r7.93";
 const SYNC = { busy: false, err: "", last: 0, timer: null, note: "", again: false, p: null };
 const STORES_SYNC = ["notetypes", "decks", "subjects", "stages", "notes", "cards", "revlog", "exsub", "memos", "wh", "cfg"];   // 先に入れ物(ノートタイプ・デッキ)、次にノート、それからカードと記録
 const conn = () => A2.S.meta.conn || null;
