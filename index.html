@@ -1328,6 +1328,7 @@ const A2 = {};
 /* ───── 日付(1日の切り替わりは午前4時) ───── */
 A2.ROLL = 4;
 A2.dayOf = ms => { const d = new Date(ms - A2.ROLL * 3600e3); return Math.floor((d.getTime() - d.getTimezoneOffset() * 60e3) / 86400e3); };
+A2.tmrMs = now => { const D = A2.dayOf(now) + 1; let t = D * 86400e3 + A2.ROLL * 3600e3 + new Date(now).getTimezoneOffset() * 60e3; while (A2.dayOf(t) < D) t += 3600e3; while (A2.dayOf(t - 60e3) >= D) t -= 3600e3; return Math.max(t, now + 6 * 3600e3); };   // 次の日の始まり(夜遅くに答えたときは6時間後から)
 A2.today = () => A2.dayOf(Date.now());
 A2.dayStr = day => { const d = new Date(day * 86400e3); return (d.getUTCMonth() + 1) + "/" + d.getUTCDate(); };
 A2.uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
@@ -1519,7 +1520,7 @@ A2.schedule = (c, G, now) => { now = now || Date.now(); const o = A2.optOf(c), W
   const steps = parseSteps(o.steps).length ? parseSteps(o.steps) : [1, 10], relearn = parseSteps(o.relearn).length ? parseSteps(o.relearn) : [10];
   const out = { s: c.s, d: c.d, st: c.st, step: c.step || 0 };
   if (c.st === "新規" || !c.s) { out.s = fS0(G, W); out.d = fD0(G, W); }
-  else if (c.st === "学習中" || c.st === "再学習") { out.s = fSs(c.s, G, W); out.d = fDn(c.d || 5, G, W); }
+  else if ((c.st === "学習中" || c.st === "再学習") && !(c.lastDay != null && today > c.lastDay)) { out.s = fSs(c.s, G, W); out.d = fDn(c.d || 5, G, W); }   // r7.96 日をまたいで答えた学習中は、下の日をまたいだ式(記録から計算し直すときと同じ)
   else { const t = Math.max(0, today - (c.lastDay != null ? c.lastDay : today - (c.ivl || 0))), r = A2.R(t, Math.max(.1, c.s), W); out.d = fDn(c.d || 5, G, W); out.s = G === 1 ? fSf(c.d || 5, c.s, r, W) : fSr(c.d || 5, c.s, r, G, W); }
   if (c.st === "新規" || c.st === "学習中" || c.st === "再学習") { const st = c.st === "再学習" ? relearn : steps, i = c.st === "新規" ? 0 : Math.min(c.step || 0, st.length - 1);
     if (G === 1) { out.st = c.st === "再学習" ? "再学習" : "学習中"; out.step = 0; out.wait = st[0]; }
@@ -1974,7 +1975,7 @@ A2.fixFromRecord = async items => { const fix = []; items.forEach(({ c, r }) => 
     fix.push(x); }); if (fix.length) await A2.save("cards", fix); return fix.length; };
 /* 記録が正:カードの状態が復習の記録と食い違っていたら、記録どおりに直す(全部の端末で自動に) */
 A2.healFromRecords = async () => { const au = A2.audit(); if (!au.bad.length) return 0; return await A2.fixFromRecord(au.bad); };
-A2.VER = "r7.95";
+A2.VER = "r7.96";
 window.A2 = A2;
 
 </script>
@@ -1982,7 +1983,7 @@ window.A2 = A2;
 /* ── app.js ── */
 /* Anki2 r1 — 画面。データは core.js の A2.S にある */
 "use strict";
-const APP_VERSION = "r7.95"; window.APP_VER_APP = APP_VERSION;
+const APP_VERSION = "r7.96"; window.APP_VER_APP = APP_VERSION;
 const $ = id => document.getElementById(id), esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const CATS0 = [ { id: "study", name: "学習系" }, { id: "regime", name: "体制系" }, { id: "culture", name: "教養系" } ];
 // r6.66 分類は自由に足す・名前を変える・並べ替える・消せる(cfg "cats" に入れて同期する)
@@ -2130,7 +2131,7 @@ window.a2LatexMiss = function (img) { var s = img.getAttribute('src') || ''; if 
 window.a2LoadTikz = function () { if (window.__a2tz) return; window.__a2tz = 1; var base = 'https://cdn.jsdelivr.net/npm/@drgrice1/tikzjax@1.0.0-beta20/dist/';
   var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = base + 'fonts.css'; document.head.appendChild(l); var sc = document.createElement('script'); sc.src = base + 'tikzjax.js'; document.head.appendChild(sc); };
 window.a2 = { record: function (o) { parent.postMessage({ a2api: "record", arg: o, cid: (window.A2CARD || {}).id }, "*"); }, setTime: function (sec) { parent.postMessage({ a2api: "setTime", arg: +sec, cid: (window.A2CARD || {}).id }, "*"); },
-  suggest: function (g) { parent.postMessage({ a2api: "suggest", arg: g, cid: (window.A2CARD || {}).id }, "*"); }, answer: function (g) { parent.postMessage({ a2api: "answer", arg: g, cid: (window.A2CARD || {}).id }, "*"); }, flip: function () { parent.postMessage({ a2api: "flip", cid: (window.A2CARD || {}).id }, "*"); },
+  suggest: function (g) { parent.postMessage({ a2api: "suggest", arg: g, cid: (window.A2CARD || {}).id }, "*"); }, answer: function (g, o) { parent.postMessage({ a2api: "answer", arg: g, opt: o && o.tmr ? { tmr: 1 } : null, cid: (window.A2CARD || {}).id }, "*"); }, flip: function () { parent.postMessage({ a2api: "flip", cid: (window.A2CARD || {}).id }, "*"); },
   bar: function (list) { var a = null; try { a = list == null ? null : JSON.parse(JSON.stringify(list)); } catch (x) {} parent.postMessage({ a2api: "bar", arg: a, cid: (window.A2CARD || {}).id }, "*"); },
   onBar: function (fn) { window.__a2barFn = typeof fn === "function" ? fn : null; },
   pause: function (on) { parent.postMessage({ a2api: "pause", arg: !!on, cid: (window.A2CARD || {}).id }, "*"); },
@@ -2645,7 +2646,7 @@ window.addEventListener("message", e => { const d = e.data; if (!d || !d.a2api |
   else if (d.a2api === "pause") rvPause(r, d.arg, "card");
   else if (d.a2api === "upause") rvUserPause(d.arg);   // r6.68+ カードの一時停止:止めている間は、経過・このカードの時間を進めない
   else if (d.a2api === "suggest") { r.sug = [1, 2, 3, 4].includes(+d.arg) ? +d.arg : null; if (r.back) { const el = $("rv-ctl"); if (el) el.innerHTML = rvCtl(); } }
-  else if (d.a2api === "answer") { if ([1, 2, 3, 4].includes(+d.arg)) { r.back = true; answer(+d.arg); } }
+  else if (d.a2api === "answer") { if ([1, 2, 3, 4].includes(+d.arg)) { r.back = true; r.tmr = d.opt && d.opt.tmr ? c.id : null; answer(+d.arg); } }
   else if (d.a2api === "fld") { fldLast("card"); }
   else if (d.a2api === "key") { const P = typeof d.arg === "string" && duoTop(); if (P && P(d.arg, d.rep, A2.PANE)) return; if (!V.sheet && typeof d.arg === "string") rvKey({ key: d.arg, repeat: !!d.rep, preventDefault(){} }); }
   else if (d.a2api === "bar") { r.bar = barNorm(d.arg); r.barSent = 0; if (!r.back) { const el = $("rv-ctl"); if (el) el.innerHTML = rvCtl(); } }
@@ -3882,13 +3883,14 @@ async function answer(k){ if (TOY.open) toyClose(true); const r = V.rv, c = rvCu
   const rw0 = rwPre(c), gm0 = gmPre(c), wrote = autoWrite(note, nt, k, sec); if (gm0) snap.gm = gm0.snap; if (wrote) toast("記録を書き換えた(" + wrote + ")");
   const last = c.st === "復習" ? c.ivl : 0, today = A2.dayOf(now);
   Object.assign(c, { s: o.s, d: o.d, st: o.st, step: o.step, reps: (c.reps || 0) + 1, lastDay: today, mod: now }); if (o.lapse) c.lapses = (c.lapses || 0) + 1;
-  if (o.st === "復習") { c.ivl = o.ivl; c.dueDay = today + o.ivl; delete c.dueMs; } else { c.dueMs = now + o.wait * 60e3; if (k === 1) r.again++; }
+  const tmr = r.tmr === c.id && o.st !== "復習"; r.tmr = null;   // r7.96 MD の解き直しで「明日へ」:今日はもう出さない(明日の0時、夜遅くなら6時間後から)
+  if (o.st === "復習") { c.ivl = o.ivl; c.dueDay = today + o.ivl; delete c.dueMs; } else { c.dueMs = tmr ? A2.tmrMs(now) : now + o.wait * 60e3; if (k === 1 && !tmr) r.again++; }
   if (c.st === "新規") delete c.pos;
   const opt = A2.optOf(c);
   if (o.lapse && c.lapses >= (+opt.leech || 8) && !note.tags.includes("leech")) { note.tags.push("leech"); toast("何度も忘れているので「leech」のタグを付けた(作り直しを考えるとよい)"); }
   const srdSib = (A2.S.notetypes.get((A2.S.notes.get(c.nid) || {}).nt) || {}).gen === "srd";   // そろばんの段は、同じノートでも別々の練習。1つやっても他の段は延期しない
   if (opt.burySib && !srdSib) for (const s of A2.S.cards.values()) if (s.nid === c.nid && s.id !== c.id && !s.susp && (s.st === "新規" || s.st === "復習")) { snap.sibs.push(JSON.parse(JSON.stringify(s))); s.bury = true; s.buryDay = today; s.burySib = true; }
-  const rl = { id: "r" + now, cid: c.id, t: now, g: k, ivl: o.st === "復習" ? o.ivl : -Math.round(o.wait * 60), last, ms: Math.round(sec * 1000), kind: snap.c.st === "新規" || snap.c.st === "学習中" ? 0 : snap.c.st === "再学習" ? 2 : 1, w: rvWay() }; if (k === 1 && mdFirst(snap.c)) rl.seen = 1;
+  const rl = { id: "r" + now, cid: c.id, t: now, g: k, ivl: o.st === "復習" ? o.ivl : tmr ? -Math.round((c.dueMs - now) / 1000) : -Math.round(o.wait * 60), last, ms: Math.round(sec * 1000), kind: snap.c.st === "新規" || snap.c.st === "学習中" ? 0 : snap.c.st === "再学習" ? 2 : 1, w: rvWay() }; if (k === 1 && mdFirst(snap.c)) rl.seen = 1; if (tmr) rl.tmr = 1;
   if (r.back && r.backFor === c.id && r.backT0) rl.bk = Math.max(0, now - r.backT0); r.backFor = null;   // r7.72 裏を見てから評価するまでの時間(ミリ秒)
   if (r.polG === c.id) { rl.pol = 1; const pe = (r.polish || []).find(x => x.id === c.id); if (pe) pe.rid = rl.id; } r.polG = null;   // r7.82 飛ばした(長押し・S)。戻ってきてまた飛ばすと pol が回数になる
   rl.src = "a2"; if (r.px) rl.x = Object.assign({}, r.px); if (r.pSec) { rl.x = Object.assign(rl.x || {}, { shownSec: Math.round(sec) }); rl.ms = Math.round(r.pSec * 1000); } snap.px = r.px; snap.pSec = r.pSec; snap.sug = r.sug; r.px = null; r.pSec = null; r.sug = null;
@@ -6522,7 +6524,7 @@ if (document.readyState === "complete") boot1(); else { document.addEventListene
 /* ── exercise.js ── */
 /* Anki2 演習 — 材料(問題集・ばらの問題)・解法の地図・結果・画面いっぱいの演習。データは分野ごとに A2.S.exsub */
 "use strict";
-window.APP_VER_EX = "r7.95";
+window.APP_VER_EX = "r7.96";
 const EXK = [ ["常に", "常に意識", "読んでいるあいだ、ずっと意識すること"], ["もし", "もし〜なら", "何かに出会ったら、こうする"], ["型", "問題の型", "この型の問題が出たら、こう解く"], ["手順", "手順", "この順番で進める"] ];
 let EXV = { fview: "flow", fopen: [], flink: null, fsx: {}, sub: null, tab: "材料", area: null, kind: "常に", mat: null, run: null, mopen: {}, mstep: {}, adding: false };
 /* r5.17 お試し:EXV.trial = { sid, doc(写し), subj?, ent? } のあいだは、その分野の記録を写しに向ける。写しは保存しない */
@@ -8712,7 +8714,7 @@ document.addEventListener("input", e => { const t = e.target; if (!V.sheet) retu
    ・変わった分のファイルがたまったら、どれかの端末が全体のファイル(sync/notes/… など)にまとめ直し、古いものを片づける
    ・記録は1件ずつ見比べて、新しいほうを残す。消した印も伝える。復習の記録は足すだけ */
 "use strict";
-window.APP_VER_SYNC = "r7.95";
+window.APP_VER_SYNC = "r7.96";
 const SYNC = { busy: false, err: "", last: 0, timer: null, note: "", again: false, p: null };
 const STORES_SYNC = ["notetypes", "decks", "subjects", "stages", "notes", "cards", "revlog", "exsub", "memos", "wh", "cfg"];   // 先に入れ物(ノートタイプ・デッキ)、次にノート、それからカードと記録
 const conn = () => A2.S.meta.conn || null;
